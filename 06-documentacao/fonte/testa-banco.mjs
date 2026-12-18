@@ -18,8 +18,8 @@ await falha('negar sem motivo', `update solicitacao set status='negada'`);
 await db.exec(`update solicitacao set status='negada',resposta='x'`); await db.exec(ins); console.log('ok, nova solicitação após resposta');
 
 await db.exec(`insert into papel(nome,gramatura,espessura_folha_mm) values('Sulfite 75',75,0.1);
-insert into modelo(papel_id,nome,largura_capa_mm,altura_capa_mm,largura_miolo_mm,altura_miolo_mm,folhas,espessura_capa_mm,furos,lado_furo_mm,espaco_furos_mm,margem_furo_mm,comprimento_wireo_mm,preco_base_centavos)
-  select id,'A5',145,215,140,210,96,1.9,16,0.8,11.88,5,190,8000 from papel;
+insert into modelo(papel_id,nome,largura_capa_mm,altura_capa_mm,largura_miolo_mm,altura_miolo_mm,folhas,espessura_capa_mm,maximo_furos,lado_furo_mm,espaco_furos_mm,margem_vertical_mm,margem_furo_mm,comprimento_wireo_mm,preco_base_centavos)
+  select id,'A5',145,215,140,210,96,1.9,16,8,2.5,20,3,190,8000 from papel;
 insert into parte(modelo_id,codigo,nome) select id,c,c from modelo, unnest(array['textos_frente','textos_verso','elastico','tag']) c;
 insert into opcao(parte_id,nome,valor) select id,'Com '||codigo,'{}' from parte where codigo in ('elastico','tag');`);
 const area = (cod, face, largura) => `insert into area_personalizavel(parte_id,face,tipo,x_mm,y_mm,largura_mm,altura_mm) select id,'${face}','texto',12,6,${largura},203 from parte where codigo='${cod}'`;
@@ -30,5 +30,5 @@ await falha('área sem nenhum item permitido', `update area_personalizavel set q
 const opcao = (c) => `(select o.id from opcao o join parte p on p.id=o.parte_id where p.codigo='${c}')`;
 await db.exec(`insert into dependencia values(${opcao('tag')},${opcao('elastico')})`); console.log('ok, tag depende do elástico');
 await falha('opção que depende de si mesma', `insert into dependencia values(${opcao('tag')},${opcao('tag')})`);
-await falha('modelo sem furos', `update modelo set furos=0`);
+await falha('modelo sem furos', `update modelo set maximo_furos=0`);
 if (process.exitCode) console.log('Há falhas.');

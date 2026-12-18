@@ -2,6 +2,8 @@
 // e roda pelo Playwright (função que recebe a página). Salva em imagens/.
 async (pg) => {
   const D = '/home/luigi/src/pessoal/Maunz/06-documentacao/fonte/imagens/';
+  // Fecha navegadores que sobraram de uma execução que falhou: com o 3D rodando, deixam tudo lento.
+  for (const c of pg.context().browser().contexts()) if (c !== pg.context()) await c.close();
   const ctx = await pg.context().browser().newContext({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: 1.5 });
   const p = await ctx.newPage(); p.setDefaultTimeout(5000);
   const desenho = (tipo) => p.evaluate((tipo) => {

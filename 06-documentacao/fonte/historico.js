@@ -13,4 +13,5 @@ module.exports = [
   ['1.10', '18/12/2026', 'Zoom e posição da imagem de fundo, com a opção de ocupar a capa toda.'],
   ['1.11', '18/12/2026', 'Fotos só como imagem de fundo: sai o botão Adicionar imagem dos textos.'],
   ['1.12', '18/12/2026', 'Protótipo mantido só em formato de site.'],
+  ['1.13', '18/12/2026', 'Furos de 0,8 cm com 0,25 cm entre eles; a quantidade sai da altura da capa.'],
 ];

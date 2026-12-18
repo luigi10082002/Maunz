@@ -5,7 +5,13 @@ export const modelo = {
   miolo: { largura: 140, altura: 210, folhas: 96 },
   capa: { largura: 145, altura: 215, espessura: 1.9 },
   // Um furo para cada argola: os furos seguem o wire-o ao longo dos 19 cm, centralizados na altura.
-  wireo: { comprimento: 190, furos: 16, furo: 0.8, margem: 5 },
+  // Furos quadrados de 8 mm, com 2,5 mm livres entre um e o outro e pelo menos 20 mm das bordas de cima
+  // e de baixo. A quantidade é a que cabe na altura da capa, até 16. 'borda' vai da borda do lado do
+  // wire-o até o furo (Proposto); 'margem' é a distância até o centro do furo.
+  wireo: {
+    furo: 8, espaco: 2.5, margemVertical: 20, borda: 3, maximo: 16, comprimento: 190,
+    get margem() { return this.borda + this.furo / 2; },
+  },
   // Elástico chato nº 12, cortado do rolo de 10 m e preso por 2 ilhós com 2 arruelas no verso.
   // Corte = altura + 2 × grossura + 2 × ilhós até a borda + 2 × sobra para prender − tensão.
   elastico: { largura: 7, distancia: 18, ilhos: 15, prender: 15, tensao: 30, hex: '#1f2f57' },
@@ -176,6 +182,8 @@ export function faixaDaFace(face) {
 
 // Centro de cada furo, em mm a partir do topo da capa. Cada argola do wire-o passa por um furo.
 export function furosDoWireo(alturaCapa) {
-  const { comprimento, furos } = modelo.wireo, passo = comprimento / furos;
-  return Array.from({ length: furos }, (_, i) => (alturaCapa - comprimento) / 2 + (i + 0.5) * passo);
+  const { furo, espaco, margemVertical, maximo } = modelo.wireo, passo = furo + espaco;
+  const furos = Math.min(maximo, Math.floor((alturaCapa - 2 * margemVertical + espaco) / passo));
+  const ocupado = furos * furo + (furos - 1) * espaco;
+  return Array.from({ length: furos }, (_, i) => (alturaCapa - ocupado) / 2 + furo / 2 + i * passo);
 }

@@ -25,7 +25,7 @@ Endereço: http://localhost:8765/caderno-3d.html. O build continua gerando um ar
 - Gira, aproxima e mostra frente, wire-o, verso e caderno aberto.
 - Troca estampa (ou cor única), cor, impressão (colorida ou preto e branco), acabamento (BOPP brilhante ou fosco, com ou sem folha glossy), miolo (75 g ou 90 g, pautado ou liso) e wire-o (5/8", 7/8", 1 1/8" ou 1 1/4", branco).
 - Adicionais opcionais: elástico azul-escuro com 2 ilhós, tag espelhada (precisa do elástico), tassel, letra do nome (precisa do tassel), 4 ponteiras e saco plástico. Tirar um adicional tira os que dependem dele. Com o caderno aberto, o elástico (e a tag) fica esticado na contracapa, e o tassel desliza pela argola do wire-o até o lado da contracapa, sem se soltar do arame. O cordão sai da argola para fora, e o pingente pende além do arame, sem atravessar as argolas de baixo.
-- Mostra 16 furos quadrados de 0,8 mm, um embaixo de cada argola do wire-o, ao longo dos 19 cm (11,9 mm entre furos).
+- Mostra furos quadrados de 0,8 cm, com 0,25 cm entre eles e pelo menos 2 cm das bordas de cima e de baixo: a quantidade é a que cabe na altura da capa, até 16 (16 no A5), com uma argola do wire-o em cada furo.
 - Aceita até 10 textos em cada face. Cada texto novo procura um espaço livre, e dá para duplicar, excluir e mudar a ordem das camadas (em **Posição**).
 - Fotos entram só como **imagem de fundo**, na etapa Capa. Desde 18/12/2026 não há botão **Adicionar imagem** nos textos nem no editor 2D.
 - Avisa quando a imagem de fundo perde qualidade na impressão: abaixo de 300 dpi pode perder nitidez; abaixo de 200, sai borrada.
