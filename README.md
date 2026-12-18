@@ -8,7 +8,7 @@ Pasta de amadurecimento da ideia: do conceito bruto até a decisão de seguir, m
 | `02-pesquisa/` | Mercado, concorrentes e dados, sempre com fonte e data |
 | `03-validacao/` | Entrevistas, testes e resultados com pessoas reais |
 | `04-negocio/` | Modelo de receita, custos, preço, aspectos legais e riscos |
-| `05-produto/` | Escopo da primeira versão, funcionalidades, roteiro e protótipo. Em `marcos/`, cópias completas de estágios aprovados para poder voltar a eles |
+| `05-produto/` | Escopo da primeira versão, funcionalidades, roteiro e protótipo |
 | `06-documentacao/` | Documento de desenvolvimento (DOCX), esquema do banco (SQL) e as fontes que geram os dois |
 
 ## Convenções
@@ -19,7 +19,7 @@ Pasta de amadurecimento da ideia: do conceito bruto até a decisão de seguir, m
 
 ## Marcos
 
-- `05-produto/marcos/2026-12-18-caderno-wireo/`: caderno wire-o com etapas para o celular, imagem de fundo e tassel por fora do arame, aprovado pelo usuário em 18/12/2026, com protótipo, DOCX 1.11, fontes e telas. Substituiu o marco de 17/12/2026. O README da pasta explica o estágio e como voltar a ele.
+- Etiqueta git `marco-2026-12-18`: caderno wire-o com etapas para o celular, imagem de fundo e tassel por fora do arame, aprovado em 18/12/2026. O README do marco, dentro da etiqueta (`05-produto/marcos/2026-12-18-caderno-wireo/README.md`), descreve o estado e como voltar a ele.
 
 ## Status
 

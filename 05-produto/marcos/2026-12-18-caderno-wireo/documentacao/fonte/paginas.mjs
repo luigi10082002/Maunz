@@ -1,5 +1,0 @@
-import * as m from 'mupdf'; import fs from 'node:fs'; import { Resvg } from '@resvg/resvg-js';
-const doc = m.Document.openDocument(fs.readFileSync('saida/final.pdf'), 'application/pdf'); const n = doc.countPages(); fs.rmSync('saida/paginas', { recursive: true, force: true }); fs.mkdirSync('saida/paginas');
-const ims = []; for (let i = 0; i < n; i++) { const px = doc.loadPage(i).toPixmap(m.Matrix.scale(1, 1), m.ColorSpace.DeviceRGB, false); ims.push([Buffer.from(px.asPNG()).toString('base64'), px.getWidth(), px.getHeight()]); }
-for (let k = 0; k < n; k += 8) { const g = ims.slice(k, k + 8); const [, w, h] = ims[0]; fs.writeFileSync(`saida/paginas/f${String(k / 8 + 1).padStart(2, '0')}.png`, new Resvg(`<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${w * 4 + 50}" height="${h * 2 + 30}"><rect width="100%" height="100%" fill="#888"/>${g.map(([b], i) => `<image x="${10 + (i % 4) * (w + 10)}" y="${10 + (i > 3) * (h + 10)}" width="${w}" height="${h}" xlink:href="data:image/png;base64,${b}"/>`).join('')}</svg>`).render().asPng()); }
-console.log(n, 'páginas');

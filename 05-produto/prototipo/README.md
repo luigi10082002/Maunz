@@ -4,7 +4,7 @@ Mostra ao cliente como o caderno fica antes da produção. **Não salva pedidos*
 
 ## Marco salvo
 
-O estágio aprovado em 18/12/2026 (caderno wire-o com etapas para o celular e imagem de fundo) está guardado em `../marcos/2026-12-18-caderno-wireo/`, com instruções para voltar a ele.
+O estágio aprovado em 18/12/2026 (caderno wire-o com etapas para o celular e imagem de fundo) está guardado no git, na etiqueta `marco-2026-12-18`. Para ver: `git show marco-2026-12-18:05-produto/marcos/2026-12-18-caderno-wireo/README.md`.
 
 ## Abrir
 
