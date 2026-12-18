@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<title>Monte seu caderno</title>
+<style>
+:root { --fundo:#dce4e3; --painel:#fff; --tinta:#1c2b30; --suave:#566a70; --linha:#cbd6d6; --acao:#1f5560; color-scheme:light; }
+* { box-sizing:border-box; }
+[hidden] { display:none !important; }
+body { margin:0; background:var(--fundo); color:var(--tinta); font:16px/1.45 "Avenir Next","Segoe UI",Roboto,system-ui,sans-serif; }
+main { display:grid; grid-template-columns:minmax(0,1fr) 400px; height:100dvh; }
+.palco { position:relative; min-height:0; min-width:0; }
+#cena { position:absolute; inset:0 0 72px; cursor:grab; -webkit-mask-image:linear-gradient(#000 92%,transparent); mask-image:linear-gradient(#000 92%,transparent); }
+#cena:active { cursor:grabbing; }
+#cena canvas { display:block; touch-action:none; }
+#sem3d { position:absolute; inset:25% 24px auto; max-width:440px; margin:auto; display:grid; gap:10px; }
+.vistas { position:absolute; inset:auto 0 16px; display:flex; justify-content:center; gap:4px; }
+.vistas button { font:inherit; font-size:15px; min-height:44px; padding:0 16px; border:0; border-radius:8px; background:transparent; color:var(--tinta); cursor:pointer; }
+.vistas button:hover { background:#ffffff80; }
+.vistas button[aria-pressed=true] { background:var(--painel); font-weight:600; }
+.painel { background:var(--painel); overflow-y:auto; padding:28px 28px 32px; }
+h1 { font-size:25px; line-height:1.2; margin:0 0 6px; letter-spacing:-.01em; text-wrap:balance; }
+p { margin:0; }
+.nota { color:var(--suave); font-size:14px; }
+fieldset { border:0; padding:0; margin:26px 0 0; min-width:0; }
+legend { font-weight:600; padding:0; margin-bottom:10px; }
+.opcoes { display:flex; flex-wrap:wrap; gap:8px; }
+.opcoes label { position:relative; display:flex; align-items:center; gap:8px; min-height:44px; padding:0 14px; border:1px solid var(--linha); border-radius:8px; cursor:pointer; font-size:15px; }
+.opcoes label:hover { border-color:var(--suave); }
+.opcoes label:has(:checked) { border-color:var(--acao); box-shadow:inset 0 0 0 1px var(--acao); font-weight:600; }
+.opcoes label:has(:focus-visible), button:focus-visible { outline:3px solid #e39a3b; outline-offset:2px; }
+.opcoes input { position:absolute; opacity:0; inset:0; margin:0; cursor:pointer; }
+.opcoes i { width:20px; height:20px; border-radius:50%; box-shadow:inset 0 0 0 1px #0003; flex:none; }
+.opcoes i.vazia { background:linear-gradient(135deg,#fff 46%,#b23b3b 46% 54%,#fff 54%); }
+#estampa { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); }
+#estampa label { flex-direction:column; gap:4px; padding:5px 5px 7px; font-size:13px; letter-spacing:-.01em; }
+#estampa label:has(:checked) { font-weight:400; box-shadow:inset 0 0 0 2px var(--acao); }
+#estampa canvas { width:100%; aspect-ratio:1; border-radius:4px; display:block; }
+#medida { margin-top:10px; }
+.opcional { font-weight:400; color:var(--suave); }
+.acoes { display:flex; flex-wrap:wrap; gap:8px; margin:10px 0; }
+.botao { font:inherit; font-size:15px; min-height:44px; padding:8px 16px; line-height:1.3; border:1px solid var(--acao); border-radius:8px; background:var(--painel); color:var(--acao); font-weight:600; cursor:pointer; }
+.botao:hover { background:#eaf1f1; }
+#textos + .privado { margin-top:12px; }
+#cena.sobre-texto { cursor:pointer; }
+#grade { display:grid; grid-template-columns:repeat(3,44px); width:max-content; border:1px solid var(--linha); border-radius:8px; }
+#grade label { position:relative; width:44px; height:44px; display:grid; place-items:center; cursor:pointer; }
+#grade input { position:absolute; inset:0; opacity:0; margin:0; width:100%; height:100%; cursor:pointer; }
+#grade i { width:10px; height:10px; border-radius:50%; background:#9fb0b3; }
+#grade label:hover i { background:var(--suave); }
+#grade :checked + i { width:20px; height:20px; background:var(--acao); }
+#grade label:has(:focus-visible) { outline:3px solid #e39a3b; border-radius:8px; }
+.outra { display:inline-flex; align-items:center; gap:10px; min-height:44px; margin-top:8px; cursor:pointer; font-size:15px; }
+.outra input { width:44px; height:32px; padding:0; border:1px solid var(--linha); border-radius:6px; background:none; cursor:pointer; }
+.outra.ativa { font-weight:600; }
+#letra { font:inherit; font-size:20px; font-weight:600; text-align:center; text-transform:uppercase; color:inherit; }
+#glossy, #pauta { margin-top:8px; }
+.opcoes .precisa { font-size:13px; font-weight:400; color:var(--suave); }
+.opcoes label:has(:disabled) { opacity:.5; cursor:default; }
+.opcoes label:has(:disabled) input { cursor:default; }
+.escala { display:flex; align-items:center; gap:10px; margin-top:22px; min-height:44px; cursor:pointer; }
+.escala input { width:20px; height:20px; accent-color:var(--acao); margin:0; }
+.final { margin-top:18px; padding-top:20px; border-top:1px solid var(--linha); display:grid; gap:10px; }
+.vistas .principal { background:var(--acao); color:#fff; font-weight:600; margin:0 6px; }
+.vistas .principal:hover { background:#17434c; }
+.vistas button:disabled { opacity:.4; cursor:default; }
+#editor2d { position:absolute; inset:0 0 72px; display:flex; flex-direction:column; }
+.barra { display:flex; justify-content:center; padding:14px 16px 0; min-height:66px; }
+.barra > div { display:flex; align-items:center; gap:4px; }
+#barraVazia { gap:8px; }
+#barraTexto { background:var(--painel); border-radius:10px; padding:4px; flex-wrap:wrap; justify-content:center; }
+#barraTexto button { font:inherit; font-size:15px; min-height:44px; min-width:44px; padding:0 8px; border:0; border-radius:7px; background:none; color:inherit; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:8px; white-space:nowrap; }
+#barraTexto button:hover { background:#eaf1f1; }
+#barraTexto button[aria-expanded=true], #barraTexto button[aria-pressed=true] { background:#d5e4e4; font-weight:600; }
+#barraTexto i { width:20px; height:20px; border-radius:50%; box-shadow:inset 0 0 0 1px #0003; }
+#barraTexto i.vazia { background:linear-gradient(135deg,#fff 46%,#b23b3b 46% 54%,#fff 54%); }
+.passos { display:flex; align-items:center; }
+.passos button { font-size:20px !important; padding:0 !important; }
+.medida, #medidaImagem { white-space:nowrap; font-size:15px; font-variant-numeric:tabular-nums; }
+#medidaImagem { min-width:100px; text-align:center; }
+#tamanho { font:inherit; width:40px; height:36px; padding:0; text-align:center; border:1px solid var(--linha); border-radius:6px; background:none; color:inherit; appearance:textfield; -moz-appearance:textfield; }
+#tamanho::-webkit-inner-spin-button { display:none; }
+#tamanho:focus-visible, .ajustes input:focus-visible { outline:3px solid #e39a3b; outline-offset:2px; }
+.liga { display:flex; flex-wrap:wrap; gap:8px; }
+.liga button { font:inherit; font-size:15px; min-height:44px; padding:0 14px; border:1px solid var(--linha); border-radius:8px; background:none; color:inherit; cursor:pointer; }
+.liga button:hover { border-color:var(--suave); }
+.liga button[aria-pressed=true] { border-color:var(--acao); box-shadow:inset 0 0 0 1px var(--acao); background:#eaf1f1; }
+.ajustes { display:grid; gap:8px; width:min(470px,100%); }
+.linha { display:grid; grid-template-columns:140px minmax(0,1fr); align-items:center; gap:10px; min-height:40px; font-size:15px; }
+.linha input[type=range] { width:100%; margin:0; accent-color:var(--acao); }
+#painelOpcoes { position:absolute; top:74px; left:50%; transform:translateX(-50%); z-index:3; width:max-content; max-width:min(520px,calc(100% - 32px)); background:var(--painel); border-radius:10px; padding:14px; box-shadow:0 8px 28px #1c2b3033; }
+#painelOpcoes.embaixo { top:auto; bottom:38px; }
+.faces { display:flex; justify-content:center; gap:4px; padding-top:8px; }
+.faces button { font:inherit; font-size:15px; min-height:44px; padding:0 16px; border:0; border-bottom:3px solid transparent; background:none; color:#42555b; cursor:pointer; }
+.faces button:hover { color:var(--tinta); }
+.faces button[aria-pressed=true] { border-color:var(--acao); color:var(--tinta); font-weight:600; }
+#textos .sub { margin:14px 0 0; font-size:15px; font-weight:600; }
+#textos .acoes { margin:8px 0 0; flex-wrap:nowrap; }
+#textos .acoes .botao { flex:1 1 0; padding:0 6px; white-space:nowrap; }
+.itens button { display:block; width:100%; min-height:44px; padding:0 4px; border:0; border-bottom:1px solid var(--linha); background:none; font:inherit; font-size:15px; color:inherit; text-align:left; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; cursor:pointer; }
+.itens button:hover { background:#eaf1f1; }
+.posicionar { display:flex; align-items:center; gap:14px; }
+.posicionar .liga { flex-direction:column; }
+.liga button:disabled { opacity:.45; cursor:default; }
+#mesa { flex:1; min-height:0; display:grid; place-items:center; overflow:hidden; }
+#folha { position:relative; isolation:isolate; flex:none; box-shadow:0 10px 30px #1c2b3038; border-radius:3px; }
+#folha canvas { position:absolute; inset:0; width:100%; height:100%; border-radius:3px; }
+#camada { pointer-events:none; }
+.caixa { position:absolute; touch-action:none; cursor:move; outline:0 solid #e39a3b; user-select:none; -webkit-user-select:none; }
+.caixa:hover { outline-width:1.5px; }
+.caixa.ativa { outline-width:2px; }
+.caixa:focus-visible { outline-width:3px; }
+.caixa.escrevendo { pointer-events:none; }
+.caixa span { display:none; position:absolute; width:14px; height:14px; border-radius:50%; background:#fff; border:2px solid #b8741c; }
+.caixa.ativa:not(.escrevendo) span { display:block; }
+/* Em itens pequenos fica uma alça só, para sobrar espaço de arrastar. */
+.caixa.ativa.pequena .canto:not(.dir.baixo) { display:none; }
+/* A área de toque cresce para fora, para não cobrir textos pequenos. */
+.caixa span::before { content:""; position:absolute; inset:-14px; }
+.esq { left:-8px; } .dir { right:-8px; } .cima { top:-8px; } .baixo { bottom:-8px; }
+.meioX { left:50%; margin-left:-7px; } .meioY { top:50%; margin-top:-7px; }
+.meioX.cima, .meioX.baixo { cursor:ns-resize; } .meioY { cursor:ew-resize; }
+.caixa .lado { border-radius:4px; }
+.caixa .altura { width:26px; margin-left:-13px; border-radius:7px; }
+.caixa.ativa.pequena .lado { display:none; }
+.esq::before { right:0 !important; left:-22px !important; } .dir::before { left:0 !important; right:-22px !important; }
+.cima::before { bottom:0 !important; top:-22px !important; } .baixo::before { top:0 !important; bottom:-22px !important; }
+.esq.cima, .dir.baixo { cursor:nwse-resize; } .dir.cima, .esq.baixo { cursor:nesw-resize; }
+.caixa .giro { left:50%; bottom:-34px; margin-left:-9px; width:18px; height:18px; cursor:grab; background:#e39a3b; border-color:#fff; box-shadow:0 1px 4px #0006; }
+.caixa.dentro .giro { bottom:18px; }
+.giro::before { inset:-10px -13px -16px !important; }
+#margem { position:absolute; border:1.5px dashed #fff; outline:1.5px dashed #0007; pointer-events:none; }
+#guiaX, #guiaY { position:absolute; background:#e0318c; pointer-events:none; z-index:200; }
+#guiaX { top:0; bottom:0; width:2px; margin-left:-1px; } #guiaY { left:0; right:0; height:2px; margin-top:-1px; }
+#escrita { position:absolute; z-index:201; border:0; padding:0; margin:0; background:none; outline:none; font-size:40px; white-space:pre; overflow:hidden; resize:none; }
+#escrita::placeholder { color:inherit; opacity:.45; }
+#dica { min-height:24px; padding:0 16px 6px; text-align:center; font-size:15px; color:#42555b; }
+#dica.alerta { color:#8f2626; font-weight:600; }
+/* Etapas: uma parte do caderno de cada vez. */
+.cabeca { margin-bottom:14px; }
+.etapas { display:flex; gap:2px; margin:0 -28px; padding:0 22px; border-bottom:1px solid var(--linha); background:var(--painel); overflow-x:auto; scrollbar-width:none; }
+.etapas button { flex:1 0 auto; font:inherit; font-size:15px; min-height:48px; padding:0 10px; border:0; border-bottom:3px solid transparent; background:none; color:var(--suave); cursor:pointer; }
+.etapas button[aria-selected=true] { border-color:var(--acao); color:var(--tinta); font-weight:600; }
+.etapas button .feito { color:var(--acao); margin-left:3px; }
+.etapa fieldset:first-child { margin-top:20px; }
+.sub { font-size:14px; color:var(--suave); margin:10px 0 6px; }
+fieldset > .sub:first-of-type { margin-top:0; }
+.escolhido { font-weight:400; color:var(--suave); }
+.botao.largo { width:100%; margin-top:4px; }
+.botao.cheio { width:100%; margin-top:28px; min-height:52px; background:var(--acao); color:#fff; font-size:16px; }
+.botao.cheio:hover { background:#17434c; }
+/* Cor: só as bolinhas, grandes. O nome aparece no título. */
+#cor { display:grid; grid-template-columns:repeat(6,minmax(0,48px)); gap:6px; }
+#cor label { width:100%; aspect-ratio:1; min-height:0; padding:0; justify-content:center; border-radius:50%; }
+#cor label span { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
+#cor i { width:72%; height:72%; }
+#cor label:has(:checked) { box-shadow:inset 0 0 0 3px var(--acao); }
+/* Adicionais: uma linha por item, com caixa de marcar e explicação. */
+#adicionais { display:grid; gap:8px; }
+#adicionais label { position:relative; display:grid; grid-template-columns:24px 1fr; column-gap:12px; align-items:center; min-height:56px; padding:8px 14px; border:1px solid var(--linha); border-radius:10px; cursor:pointer; }
+#adicionais input { position:absolute; inset:0; opacity:0; margin:0; cursor:pointer; }
+#adicionais .caixinha { grid-row:span 2; width:22px; height:22px; border:2px solid var(--suave); border-radius:5px; display:grid; place-items:center; }
+#adicionais label:has(:checked) { border-color:var(--acao); box-shadow:inset 0 0 0 1px var(--acao); }
+#adicionais label:has(:checked) .caixinha { background:var(--acao); border-color:var(--acao); }
+#adicionais label:has(:checked) .caixinha::after { content:""; width:6px; height:11px; border:solid #fff; border-width:0 2.5px 2.5px 0; transform:translateY(-1px) rotate(45deg); }
+#adicionais label:has(:focus-visible) { outline:3px solid #e39a3b; outline-offset:2px; }
+#adicionais label:has(:disabled) { opacity:.55; cursor:default; }
+#adicionais strong { font-size:15px; }
+#adicionais small { font-size:13px; color:var(--suave); }
+/* Imagem de fundo: uma linha por face, com a miniatura da face. */
+#fundos { display:grid; gap:8px; }
+.fundo { display:grid; grid-template-columns:44px 1fr auto auto; gap:10px; align-items:center; }
+.fundo canvas { width:44px; height:65px; border-radius:3px; box-shadow:0 0 0 1px var(--linha); }
+.fundo strong { font-size:15px; }
+.fundo .botao { min-height:44px; padding:0 12px; }
+fieldset.dispensado .opcoes { opacity:.45; }
+.ajuste { margin:-2px 0 6px 54px; }
+.ajuste summary { min-height:44px; display:flex; align-items:center; cursor:pointer; color:var(--acao); font-weight:600; font-size:15px; }
+.ajuste .cobrir { display:flex; align-items:center; gap:10px; min-height:44px; font-size:15px; }
+.ajuste .cobrir input { width:22px; height:22px; accent-color:var(--acao); }
+.ajuste .faixa { display:grid; gap:2px; margin:4px 0 8px; font-size:14px; color:var(--suave); }
+.ajuste input[type=range] { width:100%; min-height:32px; accent-color:var(--acao); }
+.aviso { color:#a33b2b; }
+/* Resumo em lista. */
+#resumo { display:grid; grid-template-columns:auto 1fr; gap:8px 14px; margin:20px 0 0; font-size:15px; }
+#resumo dt { color:var(--suave); }
+#resumo dd { margin:0; }
+@media (max-width:820px) {
+  .palco[data-modo="2d"] { position:fixed; inset:0; height:100dvh; z-index:5; }
+  body:has(.palco[data-modo="2d"]) { overflow:hidden; }
+  #editor2d { bottom:58px; }
+  #mesa { order:1; } #dica { order:2; min-height:44px; display:grid; place-items:center; font-size:14px; line-height:1.3; }
+  #painelOpcoes { order:3; position:static; transform:none; width:auto; max-width:none; border-radius:0; box-shadow:none; border-bottom:1px solid var(--linha); max-height:40dvh; overflow-y:auto; }
+  .barra { order:4; padding:0; min-height:56px; background:var(--painel); overflow-x:auto; justify-content:safe center; }
+  #barraTexto { border-radius:0; gap:0; }
+  #barraTexto button { padding:0 8px; }
+  #barraTexto { flex-wrap:nowrap; }
+  .linha { grid-template-columns:120px minmax(0,1fr); }
+  .linha:has(.opcoes) { grid-template-columns:1fr; gap:4px; }
+  .vistas button { padding:0 11px; white-space:nowrap; }
+  .posicionar { flex-wrap:wrap; justify-content:center; }
+  .posicionar .liga { flex-direction:row; }
+  .posicionar .liga button { white-space:nowrap; padding:0 10px; }
+  #vistas3d { gap:0; }
+  main { display:block; height:auto; }
+  .palco { position:sticky; top:0; height:44dvh; background:var(--fundo); z-index:1; }
+  #cena { inset:0 0 56px; }
+  .vistas { bottom:6px; }
+  .painel { overflow:visible; padding:14px 18px 32px; }
+  #abrir2d { display:none; }
+  h1 { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
+  .cabeca { margin-bottom:8px; }
+  .etapas { position:sticky; top:44dvh; z-index:2; margin:0 -18px; padding:0 8px; }
+  .etapas button { padding:0 8px; font-size:14px; }
+  #estampa { gap:6px; }
+  #estampa label { font-size:12px; padding:4px 4px 6px; }
+}
+</style>
+</head>
+<body>
+<main>
+  <section class="palco" data-modo="3d" aria-label="Seu caderno">
+    <div id="cena"></div>
+    <div id="sem3d" hidden>
+      <p><strong>O navegador não liberou o 3D.</strong></p>
+      <p>Feche todas as janelas do navegador e abra de novo. Se continuar, ative a aceleração gráfica nas configurações, em Sistema, e reinicie o navegador.</p>
+      <p>Enquanto isso, você pode montar a capa em 2D.</p>
+      <p class="nota" id="motivo"></p>
+    </div>
+    <div id="editor2d" hidden>
+      <div class="barra">
+        <div id="barraVazia">
+          <button type="button" class="botao" data-novo="texto">Adicionar texto</button>
+        </div>
+        <div id="barraTexto" role="toolbar" aria-label="Formatação do texto" hidden>
+          <button type="button" data-so="texto" data-abre="fonte" aria-label="Fonte"><span id="nomeFonte"></span></button>
+          <span class="passos">
+            <button type="button" id="menor" aria-label="Diminuir">−</button>
+            <label data-so="texto" class="medida"><input type="number" id="tamanho" min="4" max="60" aria-label="Tamanho da letra em milímetros"> mm</label>
+            <output data-so="imagem" id="medidaImagem" aria-label="Tamanho da imagem"></output>
+            <button type="button" id="maior" aria-label="Aumentar">+</button>
+          </span>
+          <button type="button" data-so="texto" data-abre="cor"><i id="amostraCor"></i>Cor</button>
+          <button type="button" data-so="texto" data-abre="fundo"><i id="amostraFundo"></i>Fundo</button>
+          <button type="button" data-so="texto" data-abre="estilo">Estilo</button>
+          <button type="button" data-so="texto" data-abre="giro">Orientação</button>
+          <button type="button" data-so="imagem" data-abre="formato">Formato</button>
+          <button type="button" data-so="imagem" data-abre="recorte">Recorte</button>
+          <button type="button" data-so="imagem" id="girarImagem">Girar</button>
+          <button type="button" data-abre="posicao">Posição</button>
+          <button type="button" data-so="imagem" id="trocarImagem">Trocar</button>
+          <button type="button" id="duplicar">Duplicar</button>
+          <button type="button" id="excluir">Excluir</button>
+        </div>
+      </div>
+      <div class="faces" role="group" aria-label="Parte do caderno">
+        <button type="button" data-face="frente">Frente</button>
+        <button type="button" data-face="verso">Verso</button>
+      </div>
+      <div id="painelOpcoes" hidden>
+        <div data-painel="fonte" class="opcoes" id="fonte" role="radiogroup" aria-label="Fonte"></div>
+        <div data-painel="cor">
+          <div class="opcoes" id="corTexto" role="radiogroup" aria-label="Cor da letra"></div>
+          <label class="outra"><input type="color" id="outraCor" value="#8a4fa0"> Escolher outra cor</label>
+        </div>
+        <div data-painel="fundo">
+          <div class="opcoes" id="corFundo" role="radiogroup" aria-label="Cor do fundo"></div>
+          <label class="outra"><input type="color" id="outroFundo" value="#8a4fa0"> Escolher outra cor</label>
+        </div>
+        <div data-painel="estilo" class="ajustes">
+          <div class="liga">
+            <button type="button" data-liga="negrito"><b>Negrito</b></button>
+            <button type="button" data-liga="italico"><em>Itálico</em></button>
+            <button type="button" data-liga="sublinhado"><u>Sublinhado</u></button>
+            <button type="button" data-liga="maiusculas">MAIÚSCULAS</button>
+          </div>
+          <div class="linha"><span>Alinhar</span><div class="opcoes" id="alinhar" role="radiogroup" aria-label="Alinhamento"></div></div>
+          <div class="linha"><span>Efeito</span><div class="opcoes" id="efeito" role="radiogroup" aria-label="Efeito"></div></div>
+          <label class="linha"><span>Espaço entre letras</span><input type="range" data-campo="espaco" min="-0.05" max="0.6" step="0.01"></label>
+          <label class="linha"><span>Espaço entre linhas</span><input type="range" data-campo="entrelinha" min="0.8" max="2.4" step="0.05"></label>
+          <label class="linha"><span>Opacidade</span><input type="range" data-campo="opacidade" min="0.1" max="1" step="0.05"></label>
+        </div>
+        <div data-painel="formato" class="liga">
+          <button type="button" data-formato="original">Original</button>
+          <button type="button" data-formato="quadrada">Quadrada</button>
+          <button type="button" data-formato="redonda">Redonda</button>
+          <button type="button" data-formato="inteira">Cobrir a face</button>
+          <button type="button" data-liga="moldura">Borda branca</button>
+        </div>
+        <div data-painel="recorte" class="ajustes">
+          <label class="linha"><span>Zoom</span><input type="range" data-campo="zoom" min="1" max="4" step="0.02"></label>
+          <label class="linha"><span>Horizontal</span><input type="range" data-campo="rx" min="-1" max="1" step="0.02"></label>
+          <label class="linha"><span>Vertical</span><input type="range" data-campo="ry" min="-1" max="1" step="0.02"></label>
+          <label class="linha"><span>Opacidade</span><input type="range" data-campo="opacidade" min="0.1" max="1" step="0.05"></label>
+        </div>
+        <div data-painel="giro" class="opcoes" id="giro" role="radiogroup" aria-label="Orientação"></div>
+        <div data-painel="posicao" class="posicionar">
+          <div id="grade" role="radiogroup" aria-label="Posições prontas"></div>
+          <div class="opcoes"><label><input type="radio" name="posicao" id="posAuto" value="auto"><span>Automática</span></label></div>
+          <div class="liga">
+            <button type="button" id="paraFrente">Trazer para a frente</button>
+            <button type="button" id="paraTras">Enviar para trás</button>
+          </div>
+        </div>
+      </div>
+      <input type="file" id="arquivoImagem" accept="image/*" hidden>
+      <div id="mesa">
+        <div id="folha">
+          <canvas id="fundo" role="img" aria-label="Frente da capa"></canvas>
+          <canvas id="camada" aria-hidden="true"></canvas>
+          <div id="margem" hidden></div><div id="guiaX" hidden></div><div id="guiaY" hidden></div>
+          <textarea id="escrita" rows="1" autocomplete="off" spellcheck="false" hidden></textarea>
+        </div>
+      </div>
+      <p id="dica" aria-live="polite"></p>
+    </div>
+    <div class="vistas" id="acoes2d" hidden>
+      <button type="button" id="desfazer">Desfazer</button>
+      <button type="button" id="refazer">Refazer</button>
+      <button type="button" class="principal" id="ver3d">Ver em 3D</button>
+    </div>
+    <div class="vistas" id="vistas3d">
+      <button type="button" class="principal" id="abrir2d">Editar capa</button>
+      <button type="button" data-vista="frente" aria-pressed="true">Frente</button>
+      <button type="button" data-vista="lateral" aria-pressed="false">Wire-o</button>
+      <button type="button" data-vista="verso" aria-pressed="false">Verso</button>
+      <button type="button" data-vista="aberto" aria-pressed="false">Aberto</button>
+    </div>
+  </section>
+  <section class="painel">
+    <div class="cabeca">
+      <h1>Monte seu caderno</h1>
+      <p class="nota" id="ajudaEtapa" aria-live="polite"></p>
+    </div>
+    <div class="etapas" role="tablist" aria-label="Etapas">
+      <button type="button" role="tab" data-etapa="capa">Capa</button>
+      <button type="button" role="tab" data-etapa="textos">Textos</button>
+      <button type="button" role="tab" data-etapa="miolo">Miolo</button>
+      <button type="button" role="tab" data-etapa="extras">Extras</button>
+      <button type="button" role="tab" data-etapa="resumo">Resumo</button>
+    </div>
+    <div class="etapa" role="tabpanel" data-painel-etapa="capa">
+      <fieldset>
+        <legend>Imagem de fundo <span class="opcional">(opcional)</span></legend>
+        <div id="fundos"></div>
+        <p class="nota" id="notaFundo" aria-live="polite"></p>
+        <p class="nota aviso" id="avisoFundo" aria-live="polite" hidden></p>
+        <input type="file" id="arquivoFundo" accept="image/*" hidden>
+        <p class="nota privado">Neste protótipo, as imagens ficam só no seu aparelho.</p>
+      </fieldset>
+      <fieldset><legend>Estampa</legend><div class="opcoes" id="estampa"></div></fieldset>
+      <fieldset><legend>Cor: <span id="nomeCor" class="escolhido"></span></legend><div class="opcoes" id="cor"></div></fieldset>
+      <fieldset><legend>Impressão</legend><div class="opcoes" id="impressao"></div></fieldset>
+      <fieldset>
+        <legend>Acabamento</legend>
+        <p class="sub">Película BOPP</p><div class="opcoes" id="acabamento"></div>
+        <p class="sub">Folha glossy <span class="opcional">(mais brilho)</span></p><div class="opcoes" id="glossy"></div>
+      </fieldset>
+    </div>
+    <div class="etapa" role="tabpanel" data-painel-etapa="textos">
+      <fieldset>
+        <legend>Textos <span class="opcional">(opcional)</span></legend>
+        <button type="button" class="botao largo" id="editarCapa">Abrir a capa para editar</button>
+        <div id="textos"></div>
+      </fieldset>
+    </div>
+    <div class="etapa" role="tabpanel" data-painel-etapa="miolo">
+      <fieldset><legend>Papel</legend><div class="opcoes" id="gramatura"></div></fieldset>
+      <fieldset><legend>Folhas</legend><div class="opcoes" id="pauta"></div><p class="nota" id="medida" aria-live="polite"></p></fieldset>
+      <fieldset><legend>Wire-o <span class="opcional">(branco)</span></legend><div class="opcoes" id="wireo"></div><p class="nota">Na dúvida, fique com 1 1/8", o padrão.</p></fieldset>
+    </div>
+    <div class="etapa" role="tabpanel" data-painel-etapa="extras">
+      <fieldset>
+        <legend>Adicionais <span class="opcional">(opcional)</span></legend>
+        <div id="adicionais"></div>
+        <label class="outra" id="campoLetra" hidden><input type="text" id="letra" maxlength="1" autocomplete="off" aria-label="Letra do tassel"> Letra do tassel</label>
+        <p class="nota" id="corte" aria-live="polite" hidden></p>
+      </fieldset>
+    </div>
+    <div class="etapa" role="tabpanel" data-painel-etapa="resumo">
+      <dl id="resumo" aria-live="polite"></dl>
+      <label class="escala"><input type="checkbox" id="caneta"> Comparar com uma caneta de 14 cm</label>
+      <p class="nota"><strong>Definido pela papelaria:</strong> <span id="fixos"></span></p>
+      <p class="nota">A cor e a textura podem variar um pouco na peça impressa.</p>
+    </div>
+    <button type="button" class="botao cheio" id="seguir"></button>
+  </section>
+</main>
+<script type="module">/*CODIGO*/</script>
+</body>
+</html>

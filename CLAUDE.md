@@ -1,0 +1,33 @@
+# Maunz
+
+## Toda alteração entra na documentação
+
+Uma alteração no protótipo, nas regras ou no escopo só está pronta quando a documentação acompanha. Na mesma entrega:
+
+1. Atualize `06-documentacao/fonte/conteudo.js` nos pontos afetados: requisitos, regras, casos de uso, personalizador, telas, critérios de aceite, questões em aberto e apêndices.
+2. Se a mudança afetar dados, atualize também `schema.js` e `testa-banco.mjs`.
+3. Se a tela mudou, refaça as capturas com `telas.js`.
+4. Registre a versão em `historico.js`: aumente o segundo número e descreva o que mudou.
+5. Rode `bash 06-documentacao/fonte/gerar.sh` e confira as páginas geradas em `saida/paginas/`.
+6. Atualize os `.md` relacionados, como `05-produto/prototipo/README.md`.
+7. Na resposta, mande o link do arquivo alterado e o do DOCX.
+
+Nunca edite o DOCX nem o `esquema.sql` direto: eles são gerados.
+
+Marque como **Definido** só o que o usuário ou a papelaria decidiu. Recomendação técnica é **Proposto**. Os códigos (RF, RN, UC, CA) são permanentes: item novo recebe o próximo número livre.
+
+## Protótipo só como site
+
+O protótipo fica só no formato de site, servido localmente (`python3 -m http.server 8765` em `05-produto/prototipo`, endereço http://localhost:8765/caderno-3d.html). Não publique em outro lugar nem transforme em app sem o usuário pedir.
+
+## Equipe de subagentes
+
+Para demandas do Maunz com várias etapas, a sessão principal coordena três subagentes (definidos em `~/.claude-pessoal/agents/`):
+
+| Subagente | Papel |
+|---|---|
+| `maunz-arquiteto` | Antes: impacto em RF, RN, UC, CA, dados e telas, e plano técnico. Depois: `conteudo.js`, `schema.js`, `historico.js`, `gerar.sh` e `.md` relacionados. |
+| `maunz-dev-fullstack` | Código do protótipo (`05-produto/prototipo/src`) e, depois, do sistema final. Roda o build. |
+| `maunz-qa` | Testes a partir dos critérios de aceite, Playwright no celular (360 px) e no computador (1280 px), `testa-banco.mjs`, capturas com `telas.js` e conferência das páginas do DOCX. |
+
+Fluxo: arquiteto (plano) → QA (testes que falham) → dev (implementação) → QA (validação e capturas) → arquiteto (documentação e DOCX) → sessão principal (resposta com os links).
