@@ -135,6 +135,16 @@ public sealed class CadastrosBancoTestes(BancoFixture banco)
     }
 
     [Fact]
+    public async Task Fornecedor_aceita_prazo_zero_e_recusa_prazo_negativo_e_condicao_vazia()
+    {
+        await using var c = await ContextoMigradoAsync();
+        await Sql(c, $"INSERT INTO fornecedor (nome, prazo_entrega_dias, condicao_pagamento) VALUES ('F0', 0, '30 dias')");
+        await Sql(c, $"INSERT INTO fornecedor (nome) VALUES ('F1')");
+        await Assert.ThrowsAsync<PostgresException>(() => Sql(c, $"INSERT INTO fornecedor (nome, prazo_entrega_dias) VALUES ('F2', -1)"));
+        await Assert.ThrowsAsync<PostgresException>(() => Sql(c, $"INSERT INTO fornecedor (nome, condicao_pagamento) VALUES ('F3', '  ')"));
+    }
+
+    [Fact]
     public async Task Cliente_recusa_cpf_com_pontuacao_ou_tamanho_errado()
     {
         await using var c = await ContextoMigradoAsync();
@@ -202,7 +212,7 @@ public sealed class CadastrosBancoTestes(BancoFixture banco)
     {
         var conexao = await banco.CriarBancoAsync();
         await using var c1 = await ContextoMigradoAsync(conexao);
-        var f = new Fornecedor("F", null, null, null, null, null, DateTimeOffset.UtcNow);
+        var f = new Fornecedor("F", null, null, null, null, null, null, null, DateTimeOffset.UtcNow);
         c1.Add(f);
         await c1.SaveChangesAsync();
 

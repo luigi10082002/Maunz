@@ -164,6 +164,8 @@ public sealed class MaunzDbContext(DbContextOptions<MaunzDbContext> opcoes) : Db
             e.Property(x => x.Telefone).HasColumnName("telefone").HasMaxLength(20);
             e.Property(x => x.Email).HasColumnName("email").HasMaxLength(254);
             e.Property(x => x.Observacao).HasColumnName("observacao");
+            e.Property(x => x.PrazoEntregaDias).HasColumnName("prazo_entrega_dias");
+            e.Property(x => x.CondicaoPagamento).HasColumnName("condicao_pagamento").HasMaxLength(120);
         });
 
         m.Entity<Insumo>(e =>
