@@ -50,8 +50,14 @@ await falha('apagar histórico de situação', `delete from historico_status`);
 
 // Cadastros
 await falha('cliente sem contato', `insert into cliente(nome) values('Sem contato')`);
+await falha('cliente com nome só de espaços', `insert into cliente(nome,telefone) values('  ','1')`);
+await falha('cliente com e-mail vazio', `insert into cliente(nome,email) values('Vazio','')`);
 await ok('cliente só com telefone, sem conta', `insert into cliente(nome,telefone) values('Balcão','11999990000')`);
 await falha('duas contas ligadas ao mesmo usuário', `insert into cliente(usuario_id,nome,email) select id,'x','x@x.com' from usuario where lower(email)='a@x.com'`);
+await falha('e-mail de cliente repetido entre ativos', `insert into cliente(nome,email) values('Outro','a@X.com')`);
+await ok('e-mail igual ao de cliente excluído', `insert into cliente(nome,email,excluido_em) values('Velho','z@x.com',now()); insert into cliente(nome,email) values('Novo','Z@x.com')`);
+await ok('cliente com CPF de 11 dígitos', `insert into cliente(nome,telefone,cpf) values('Com CPF','11988880000','12345678901')`);
+await falha('CPF com letras', `insert into cliente(nome,telefone,cpf) values('CPF ruim','11988880001','123.456.789')`);
 await ok('pedido do balcão', `insert into pedido(cliente_id,canal) select id,'balcao' from cliente where nome='Balcão'`);
 await falha('canal que não existe', `insert into pedido(cliente_id,canal) select id,'telefone' from cliente where nome='Balcão'`);
 await falha('versão do registro zero', `update cliente set versao=0`);

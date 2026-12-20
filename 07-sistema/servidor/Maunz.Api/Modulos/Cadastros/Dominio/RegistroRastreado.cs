@@ -1,0 +1,33 @@
+namespace Maunz.Api.Modulos.Cadastros.Dominio;
+
+/// <summary>Rastro comum dos cadastros: quem criou e alterou, versão para a concorrência otimista e exclusão lógica.</summary>
+public abstract class RegistroRastreado
+{
+    public Guid Id { get; protected set; } = Guid.CreateVersion7();
+    public DateTimeOffset CriadoEm { get; protected set; }
+    public Guid? CriadoPor { get; protected set; }
+    public DateTimeOffset AtualizadoEm { get; protected set; }
+    public Guid? AtualizadoPor { get; protected set; }
+    public int Versao { get; protected set; } = 1;
+    public DateTimeOffset? ExcluidoEm { get; protected set; }
+
+    protected void Criar(Guid? usuarioId, DateTimeOffset agora)
+    {
+        CriadoEm = AtualizadoEm = agora;
+        CriadoPor = AtualizadoPor = usuarioId;
+    }
+
+    /// <summary>Marca uma alteração: sobe a versão e anota quem e quando.</summary>
+    protected void Alterar(Guid? usuarioId, DateTimeOffset agora)
+    {
+        Versao++;
+        AtualizadoEm = agora;
+        AtualizadoPor = usuarioId;
+    }
+
+    public void Excluir(Guid? usuarioId, DateTimeOffset agora)
+    {
+        ExcluidoEm = agora;
+        Alterar(usuarioId, agora);
+    }
+}
