@@ -1,0 +1,29 @@
+using Testcontainers.PostgreSql;
+
+namespace Maunz.Api.Testes.Apoio;
+
+/// <summary>Um PostgreSQL real por execução. Cada teste pede o seu próprio banco, criado do zero.</summary>
+public sealed class BancoFixture : IAsyncLifetime
+{
+    private readonly PostgreSqlContainer _container = new PostgreSqlBuilder("postgres:17-alpine").Build();
+
+    public Task InitializeAsync() => _container.StartAsync();
+
+    public Task DisposeAsync() => _container.DisposeAsync().AsTask();
+
+    public async Task<string> CriarBancoAsync()
+    {
+        var nome = "teste_" + Guid.NewGuid().ToString("N");
+        await using var conexao = new Npgsql.NpgsqlConnection(_container.GetConnectionString());
+        await conexao.OpenAsync();
+        await using var comando = new Npgsql.NpgsqlCommand($"CREATE DATABASE {nome}", conexao);
+        await comando.ExecuteNonQueryAsync();
+        return new Npgsql.NpgsqlConnectionStringBuilder(_container.GetConnectionString()) { Database = nome }.ConnectionString;
+    }
+}
+
+[CollectionDefinition(Nome)]
+public sealed class BancoColecao : ICollectionFixture<BancoFixture>
+{
+    public const string Nome = "banco";
+}

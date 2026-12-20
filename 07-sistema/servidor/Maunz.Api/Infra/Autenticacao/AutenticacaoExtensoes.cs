@@ -1,0 +1,66 @@
+using System.Security.Claims;
+using System.Text.Json;
+using Maunz.Api.Modulos.Usuarios.Dominio;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Authorization;
+
+namespace Maunz.Api.Infra.Autenticacao;
+
+public static class AutenticacaoExtensoes
+{
+    /// <summary>
+    /// Valida o token do Keycloak (JWT Bearer) e cria uma política por papel do realm.
+    /// Sem política na rota, vale a padrão: pessoa autenticada.
+    /// </summary>
+    public static IServiceCollection AddAutenticacaoMaunz(this IServiceCollection servicos, IConfiguration config)
+    {
+        var secao = config.GetSection("Autenticacao");
+
+        servicos.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+            .AddJwtBearer(o =>
+            {
+                o.Authority = secao["Authority"];
+                o.RequireHttpsMetadata = secao.GetValue("ExigirHttps", true);
+                o.MapInboundClaims = false;
+                o.TokenValidationParameters.NameClaimType = "name";
+                o.TokenValidationParameters.RoleClaimType = ClaimTypes.Role;
+                // O token de acesso do Keycloak traz "account" como audiência; só confere se houver uma configurada.
+                var audiencia = secao["Audiencia"];
+                o.TokenValidationParameters.ValidateAudience = !string.IsNullOrWhiteSpace(audiencia);
+                o.TokenValidationParameters.ValidAudience = audiencia;
+                o.Events = new JwtBearerEvents { OnTokenValidated = c => { CopiarPapeisDoRealm(c.Principal); return Task.CompletedTask; } };
+            });
+
+        servicos.AddAuthorizationBuilder()
+            .SetFallbackPolicy(new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build())
+            .AddPolicies();
+
+        return servicos;
+    }
+
+    private static AuthorizationBuilder AddPolicies(this AuthorizationBuilder builder)
+    {
+        foreach (var papel in Enum.GetValues<PapelAcesso>())
+            builder.AddPolicy(papel.Nome(), p => p.RequireRole(papel.Nome()));
+        return builder;
+    }
+
+    /// <summary>Transforma <c>realm_access.roles</c> do Keycloak em claims de papel.</summary>
+    private static void CopiarPapeisDoRealm(ClaimsPrincipal? principal)
+    {
+        var json = principal?.FindFirst("realm_access")?.Value;
+        if (json is null || principal?.Identity is not ClaimsIdentity identidade) return;
+
+        try
+        {
+            using var doc = JsonDocument.Parse(json);
+            if (!doc.RootElement.TryGetProperty("roles", out var papeis)) return;
+            foreach (var papel in papeis.EnumerateArray())
+                if (papel.GetString() is { } nome) identidade.AddClaim(new Claim(ClaimTypes.Role, nome));
+        }
+        catch (JsonException)
+        {
+            // Claim malformada: a pessoa fica sem papéis.
+        }
+    }
+}

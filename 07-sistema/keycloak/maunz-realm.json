@@ -1,0 +1,106 @@
+{
+  "realm": "maunz",
+  "enabled": true,
+  "displayName": "Maunz (desenvolvimento)",
+  "sslRequired": "none",
+  "registrationAllowed": false,
+  "loginWithEmailAllowed": true,
+  "duplicateEmailsAllowed": false,
+  "roles": {
+    "realm": [
+      {
+        "name": "cliente",
+        "description": "Quem personaliza e pede o caderno"
+      },
+      {
+        "name": "papeleiro",
+        "description": "Quem recebe e produz os pedidos"
+      },
+      {
+        "name": "estoque",
+        "description": "Cuida do estoque"
+      },
+      {
+        "name": "financeiro",
+        "description": "Cuida dos recebimentos"
+      },
+      {
+        "name": "admin",
+        "description": "Administra o sistema"
+      }
+    ]
+  },
+  "users": [
+    {
+      "username": "cliente.dev",
+      "enabled": true,
+      "emailVerified": true,
+      "firstName": "Cliente",
+      "lastName": "Dev",
+      "email": "cliente.dev@maunz.local",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "dev123",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "cliente"
+      ]
+    },
+    {
+      "username": "papeleiro.dev",
+      "enabled": true,
+      "emailVerified": true,
+      "firstName": "Papeleiro",
+      "lastName": "Dev",
+      "email": "papeleiro.dev@maunz.local",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "dev123",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "papeleiro"
+      ]
+    }
+  ],
+  "clients": [
+    {
+      "clientId": "maunz-web",
+      "name": "Maunz (site)",
+      "enabled": true,
+      "publicClient": true,
+      "protocol": "openid-connect",
+      "standardFlowEnabled": true,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "redirectUris": [
+        "http://localhost:5173/*",
+        "http://127.0.0.1:5173/*"
+      ],
+      "webOrigins": [
+        "http://localhost:5173",
+        "http://127.0.0.1:5173"
+      ],
+      "attributes": {
+        "pkce.code.challenge.method": "S256",
+        "post.logout.redirect.uris": "http://localhost:5173/*"
+      }
+    },
+    {
+      "clientId": "maunz-dev-teste",
+      "name": "Só desenvolvimento: token por senha, para testar a API pela linha de comando",
+      "enabled": true,
+      "publicClient": true,
+      "protocol": "openid-connect",
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": true,
+      "redirectUris": [],
+      "webOrigins": []
+    }
+  ]
+}

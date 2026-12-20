@@ -8,6 +8,7 @@ Pasta de amadurecimento da ideia: do conceito bruto até a decisão de seguir, m
 | `02-pesquisa/` | Mercado, concorrentes e dados, sempre com fonte e data |
 | `03-validacao/` | Entrevistas, testes e resultados com pessoas reais |
 | `04-negocio/` | Modelo de receita, custos, preço, aspectos legais e riscos |
+| `07-sistema/` | Código do sistema final (servidor .NET, banco, Keycloak, tela React); veja o README da pasta |
 | `05-produto/` | Escopo da primeira versão, funcionalidades, roteiro e protótipo |
 | `06-documentacao/` | Documento de desenvolvimento (DOCX), esquema do banco (SQL) e as fontes que geram os dois |
 

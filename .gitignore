@@ -4,3 +4,9 @@ node_modules/
 # Saída do gerar.sh. O entregue.docx fica: o gerar.sh compara o DOCX com ele.
 06-documentacao/fonte/saida/*
 !06-documentacao/fonte/saida/entregue.docx
+
+# Sistema (07-sistema)
+bin/
+obj/
+.env
+dist/

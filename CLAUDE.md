@@ -20,6 +20,10 @@ Marque como **Definido** só o que o usuário ou a papelaria decidiu. Recomenda�
 
 O protótipo fica só no formato de site, servido localmente (`python3 -m http.server 8765` em `05-produto/prototipo`, endereço http://localhost:8765/caderno-3d.html). Não publique em outro lugar nem transforme em app sem o usuário pedir.
 
+## Código do sistema
+
+O sistema final fica em `07-sistema/` (servidor .NET 10, web React, docker-compose). Ambiente: `docker compose up -d` na pasta; testes: `dotnet test` em `07-sistema` (usa Testcontainers; veja o README da pasta). Mudanças ali também entram na documentação.
+
 ## Equipe de subagentes
 
 Para demandas do Maunz com várias etapas, a sessão principal coordena três subagentes (definidos em `~/.claude-pessoal/agents/`):

@@ -1,0 +1,86 @@
+# Maunz: sistema (07-sistema)
+
+Base técnica do sistema final: servidor ASP.NET Core, banco PostgreSQL, login Keycloak e tela React. O protótipo do 3D continua em `05-produto/prototipo/`.
+
+## Pré-requisitos
+
+.NET SDK 10, Node 24 (npm) e Docker.
+
+## Subir tudo
+
+```bash
+cp .env.exemplo .env            # valores só para desenvolvimento
+docker compose up -d            # PostgreSQL 17, Keycloak 26.8 (importa o realm maunz) e RabbitMQ 4
+cd servidor/Maunz.Api
+dotnet run --launch-profile http   # http://localhost:5080, aplica a migração ao iniciar (só em Development)
+```
+
+Em outro terminal:
+
+```bash
+cd web
+npm ci
+npm run dev                     # http://localhost:5173
+```
+
+O Keycloak leva cerca de 30 segundos para ficar pronto. Endereços úteis: API `http://localhost:5080/saude`, OpenAPI `http://localhost:5080/openapi/v1.json`, Keycloak `http://localhost:8080` (admin / `admin_dev`), RabbitMQ `http://localhost:15672` (maunz / `maunz_dev`).
+
+Para derrubar: `docker compose down` (acrescente `-v` para apagar os dados).
+
+## Usuários de desenvolvimento (SÓ PARA DESENVOLVIMENTO)
+
+Criados pelo realm `keycloak/maunz-realm.json`. As senhas são óbvias de propósito e nunca devem ir para produção.
+
+| Usuário | Senha | Papel |
+|---|---|---|
+| `cliente.dev` | `dev123` | cliente |
+| `papeleiro.dev` | `dev123` | papeleiro |
+
+O client `maunz-web` (público, PKCE) é o do site. O client `maunz-dev-teste` existe só para obter token por senha pela linha de comando:
+
+```bash
+curl -s -d grant_type=password -d client_id=maunz-dev-teste -d username=papeleiro.dev -d password=dev123 \
+  -d "scope=openid profile email" http://localhost:8080/realms/maunz/protocol/openid-connect/token
+```
+
+## Testes
+
+```bash
+dotnet test        # na pasta 07-sistema; sobe um PostgreSQL real pelo Testcontainers
+```
+
+Os testes não usam o Keycloak: geram tokens assinados com uma chave só dos testes. Se o Testcontainers falhar ao baixar a imagem do Ryuk com `unauthorized` (credenciais antigas no `~/.docker/config.json`), rode com `TESTCONTAINERS_RYUK_DISABLED=true`.
+
+## Tipos do front
+
+Com a API rodando: `cd web && npm run gerar-tipos` (gera `src/api/esquema.d.ts` a partir do OpenAPI; o arquivo vai para o repositório).
+
+## Migrações
+
+```bash
+dotnet tool install -g dotnet-ef --version 10.*
+cd servidor/Maunz.Api
+dotnet ef migrations add NomeDaMigracao -o Infra/Banco/Migracoes
+```
+
+Os enums do PostgreSQL, o índice por `lower(email)` e o gatilho da auditoria estão em SQL na migração `Inicial`: o EF não os gera sozinho.
+
+## Configuração
+
+`appsettings.json` + variáveis de ambiente (`ConnectionStrings__Maunz`, `Autenticacao__Authority`, `Cors__Origens__0`, `Banco__MigrarAoIniciar`). Nada da papelaria fica no código: nome, telefone e regras vêm da tabela `papelaria`.
+
+## Estrutura
+
+```
+07-sistema/
+  Maunz.sln
+  docker-compose.yml, .env.exemplo
+  keycloak/maunz-realm.json        realm importado no Keycloak (papéis, clients, usuários de dev)
+  servidor/
+    Maunz.Api/
+      Modulos/Usuarios/            módulo 1: Dominio, Aplicacao, Entrega (rota /api/v1/eu)
+      Modulos/Cadastros|Pedidos|Receber/   vazios, com README do que vem
+      Infra/                       banco (DbContext, migrações), autenticação JWT e políticas por papel
+    Maunz.Api.Testes/              xUnit + Testcontainers + WebApplicationFactory
+  web/                             React + TypeScript + Vite, login com oidc-client-ts
+```

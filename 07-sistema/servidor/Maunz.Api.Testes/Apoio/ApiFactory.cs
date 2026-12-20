@@ -1,0 +1,55 @@
+using Maunz.Api.Infra;
+using Maunz.Api.Infra.Banco;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.IdentityModel.Protocols.OpenIdConnect;
+
+namespace Maunz.Api.Testes.Apoio;
+
+/// <summary>A API inteira, com o banco do teste e a chave de teste no lugar do Keycloak.</summary>
+public sealed class ApiFactory(string conexao) : WebApplicationFactory<Program>
+{
+    protected override void ConfigureWebHost(IWebHostBuilder builder)
+    {
+        builder.ConfigureAppConfiguration((_, config) => config.AddInMemoryCollection(new Dictionary<string, string?>
+        {
+            ["ConnectionStrings:Maunz"] = conexao,
+            ["Autenticacao:Authority"] = "",
+            ["Banco:MigrarAoIniciar"] = "true",
+        }));
+
+        builder.ConfigureServices(servicos =>
+        {
+            servicos.AddSingleton<IRotas, RotasDeTeste>();
+            servicos.PostConfigure<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme, o =>
+            {
+                o.Configuration = new OpenIdConnectConfiguration { Issuer = GeradorDeToken.Emissor }; // evita buscar o discovery
+                o.TokenValidationParameters.IssuerSigningKey = GeradorDeToken.Chave;
+                o.TokenValidationParameters.ValidIssuer = GeradorDeToken.Emissor;
+            });
+        });
+    }
+
+    public HttpClient ClienteCom(string token)
+    {
+        var cliente = CreateClient();
+        cliente.DefaultRequestHeaders.Authorization = new("Bearer", token);
+        return cliente;
+    }
+
+    public async Task<T> NoBancoAsync<T>(Func<MaunzDbContext, Task<T>> consulta)
+    {
+        await using var escopo = Services.CreateAsyncScope();
+        return await consulta(escopo.ServiceProvider.GetRequiredService<MaunzDbContext>());
+    }
+
+    /// <summary>Rota só dos testes, para provar a política por papel.</summary>
+    private sealed class RotasDeTeste : IRotas
+    {
+        public void Mapear(IEndpointRouteBuilder rotas) =>
+            rotas.MapGet("/teste/papeleiro", () => Results.Ok()).RequireAuthorization("papeleiro");
+    }
+}

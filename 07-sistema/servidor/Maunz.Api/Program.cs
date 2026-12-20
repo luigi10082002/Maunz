@@ -1,0 +1,56 @@
+using Maunz.Api.Infra;
+using Maunz.Api.Infra.Autenticacao;
+using Maunz.Api.Infra.Banco;
+using Maunz.Api.Modulos.Usuarios;
+using Maunz.Api.Modulos.Usuarios.Aplicacao;
+using Microsoft.AspNetCore.Diagnostics;
+using Microsoft.EntityFrameworkCore;
+
+var builder = WebApplication.CreateBuilder(args);
+var config = builder.Configuration;
+
+builder.Services.AddDbContext<MaunzDbContext>(o =>
+    o.UseNpgsql(config.GetConnectionString("Maunz"), MaunzDbContext.MapearEnums));
+builder.Services.AddSingleton(TimeProvider.System);
+builder.Services.AddAutenticacaoMaunz(config);
+builder.Services.AddProblemDetails();
+builder.Services.AddOpenApi();
+builder.Services.AddHealthChecks();
+builder.Services.AddUsuarios();
+builder.Services.AddCors(o => o.AddDefaultPolicy(p =>
+    p.WithOrigins(config.GetSection("Cors:Origens").Get<string[]>() ?? [])
+        .AllowAnyHeader().AllowAnyMethod()));
+
+var app = builder.Build();
+
+if (config.GetValue<bool>("Banco:MigrarAoIniciar"))
+{
+    await using var escopo = app.Services.CreateAsyncScope();
+    await escopo.ServiceProvider.GetRequiredService<MaunzDbContext>().MigrarAsync();
+}
+
+app.UseExceptionHandler(erro => erro.Run(async http =>
+{
+    var excecao = http.Features.Get<IExceptionHandlerFeature>()?.Error;
+    var (status, titulo) = excecao is TokenInvalidoException
+        ? (StatusCodes.Status400BadRequest, excecao.Message)
+        : (StatusCodes.Status500InternalServerError, "Erro inesperado.");
+    http.Response.StatusCode = status;
+    await http.RequestServices.GetRequiredService<IProblemDetailsService>().WriteAsync(new ProblemDetailsContext
+    {
+        HttpContext = http,
+        ProblemDetails = { Status = status, Title = titulo },
+    });
+}));
+app.UseStatusCodePages();
+app.UseCors();
+app.UseAuthentication();
+app.UseAuthorization();
+
+app.MapHealthChecks("/saude").AllowAnonymous();
+app.MapOpenApi().AllowAnonymous();
+foreach (var rotas in app.Services.GetServices<IRotas>()) rotas.Mapear(app);
+
+app.Run();
+
+public partial class Program;
