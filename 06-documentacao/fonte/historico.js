@@ -24,4 +24,5 @@ module.exports = [
   ['1.21', '20/12/2026', 'Sprint 3, P2: tabelas do catálogo e da ficha técnica no sistema; textos obrigatórios do catálogo não aceitam vazio.'],
   ['1.22', '20/12/2026', 'Sprint 3, P3: API de clientes; convenções de edição dos cadastros (versão, texto vazio e valor repetido).'],
   ['1.23', '20/12/2026', 'Sprint 3, P4: API de fornecedores; fornecedor ganha prazo de entrega em dias e condição de pagamento.'],
+  ['1.24', '20/12/2026', 'Sprint 3, P5: API de insumos, com a lista de fornecedores de cada insumo e o principal.'],
 ];

@@ -10,6 +10,9 @@ public static class CadastrosModulo
         servicos
             .AddSingleton<IValidator<ClienteEntrada>, ClienteValidador>()
             .AddSingleton<IValidator<FornecedorEntrada>, FornecedorValidador>()
+            .AddSingleton<IValidator<InsumoEntrada>, InsumoValidador>()
+            .AddSingleton<IValidator<InsumoFornecedoresEntrada>, InsumoFornecedoresValidador>()
             .AddSingleton<IRotas, ClienteRotas>()
-            .AddSingleton<IRotas, FornecedorRotas>();
+            .AddSingleton<IRotas, FornecedorRotas>()
+            .AddSingleton<IRotas, InsumoRotas>();
 }

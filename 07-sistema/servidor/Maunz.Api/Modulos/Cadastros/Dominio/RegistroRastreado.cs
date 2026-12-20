@@ -25,6 +25,16 @@ public abstract class RegistroRastreado
         AtualizadoPor = usuarioId;
     }
 
+    private readonly List<string> _relacoesAlteradas = [];
+
+    /// <summary>Listas ligadas (ex.: fornecedores do insumo) trocadas nesta gravação, para a auditoria citar pelo nome.</summary>
+    public IEnumerable<string> RelacoesAlteradas() => _relacoesAlteradas;
+
+    protected void MarcarRelacao(string nome)
+    {
+        if (!_relacoesAlteradas.Contains(nome)) _relacoesAlteradas.Add(nome);
+    }
+
     public void Excluir(Guid? usuarioId, DateTimeOffset agora)
     {
         ExcluidoEm = agora;
