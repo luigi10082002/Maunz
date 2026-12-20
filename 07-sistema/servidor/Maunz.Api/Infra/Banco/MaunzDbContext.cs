@@ -14,6 +14,17 @@ public sealed class MaunzDbContext(DbContextOptions<MaunzDbContext> opcoes) : Db
     public DbSet<Fornecedor> Fornecedores => Set<Fornecedor>();
     public DbSet<Insumo> Insumos => Set<Insumo>();
     public DbSet<InsumoFornecedor> InsumoFornecedores => Set<InsumoFornecedor>();
+    public DbSet<Papel> Papeis => Set<Papel>();
+    public DbSet<Modelo> Modelos => Set<Modelo>();
+    public DbSet<Parte> Partes => Set<Parte>();
+    public DbSet<Opcao> Opcoes => Set<Opcao>();
+    public DbSet<Incompatibilidade> Incompatibilidades => Set<Incompatibilidade>();
+    public DbSet<Dependencia> Dependencias => Set<Dependencia>();
+    public DbSet<AreaPersonalizavel> Areas => Set<AreaPersonalizavel>();
+    public DbSet<Fonte> Fontes => Set<Fonte>();
+    public DbSet<AreaFonte> AreaFontes => Set<AreaFonte>();
+    public DbSet<FichaTecnica> Fichas => Set<FichaTecnica>();
+    public DbSet<FichaTecnicaItem> FichaItens => Set<FichaTecnicaItem>();
 
     /// <summary>Liga os enums do banco ao C#. Usado aqui e nas opções do EF.</summary>
     public static void MapearEnums(Npgsql.EntityFrameworkCore.PostgreSQL.Infrastructure.NpgsqlDbContextOptionsBuilder o)
@@ -21,6 +32,11 @@ public sealed class MaunzDbContext(DbContextOptions<MaunzDbContext> opcoes) : Db
         o.MapEnum<PapelAcesso>("papel_acesso");
         o.MapEnum<AcaoAuditoria>("acao_auditoria");
         o.MapEnum<UnidadeMedida>("unidade_medida");
+        o.MapEnum<PermissaoParte>("permissao_parte");
+        o.MapEnum<FacePeca>("face_peca");
+        o.MapEnum<TipoArea>("tipo_area");
+        o.MapEnum<OrigemConsumo>("origem_consumo");
+        o.MapEnum<TipoConsumo>("tipo_consumo");
     }
 
     protected override void OnModelCreating(ModelBuilder m)
@@ -28,6 +44,11 @@ public sealed class MaunzDbContext(DbContextOptions<MaunzDbContext> opcoes) : Db
         m.HasPostgresEnum<PapelAcesso>("papel_acesso");
         m.HasPostgresEnum<AcaoAuditoria>("acao_auditoria");
         m.HasPostgresEnum<UnidadeMedida>("unidade_medida");
+        m.HasPostgresEnum<PermissaoParte>("permissao_parte");
+        m.HasPostgresEnum<FacePeca>("face_peca");
+        m.HasPostgresEnum<TipoArea>("tipo_area");
+        m.HasPostgresEnum<OrigemConsumo>("origem_consumo");
+        m.HasPostgresEnum<TipoConsumo>("tipo_consumo");
 
         m.Entity<Usuario>(e =>
         {
@@ -95,6 +116,8 @@ public sealed class MaunzDbContext(DbContextOptions<MaunzDbContext> opcoes) : Db
         });
 
         MapearCadastros(m);
+        MapearCatalogo(m);
+        MapearFichaTecnica(m);
     }
 
     private static void MapearRastro<T>(Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<T> e) where T : RegistroRastreado
@@ -170,6 +193,218 @@ public sealed class MaunzDbContext(DbContextOptions<MaunzDbContext> opcoes) : Db
             e.Property(x => x.CodigoFornecedor).HasColumnName("codigo_fornecedor").HasMaxLength(40);
             e.Property(x => x.UltimoCusto).HasColumnName("ultimo_custo").HasColumnType("numeric(12,4)");
             e.Property(x => x.Preferido).HasColumnName("preferido").HasDefaultValue(false);
+        });
+    }
+
+    private static void MapearCatalogo(ModelBuilder m)
+    {
+        m.Entity<Papel>(e =>
+        {
+            e.ToTable("papel", t =>
+            {
+                t.HasCheckConstraint("ck_papel_gramatura", "gramatura > 0");
+                t.HasCheckConstraint("ck_papel_espessura_folha_mm", "espessura_folha_mm > 0");
+            });
+            e.HasKey(x => x.Id);
+            e.Property(x => x.Id).HasColumnName("id").HasDefaultValueSql("gen_random_uuid()");
+            e.Property(x => x.Nome).HasColumnName("nome").HasMaxLength(80);
+            e.HasIndex(x => x.Nome).IsUnique();
+            e.Property(x => x.Gramatura).HasColumnName("gramatura");
+            e.Property(x => x.EspessuraFolhaMm).HasColumnName("espessura_folha_mm").HasColumnType("numeric(5,3)");
+        });
+
+        m.Entity<Modelo>(e =>
+        {
+            e.ToTable("modelo", t =>
+            {
+                t.HasCheckConstraint("ck_modelo_versao", "versao > 0");
+                t.HasCheckConstraint("ck_modelo_largura_capa_mm", "largura_capa_mm > 0");
+                t.HasCheckConstraint("ck_modelo_altura_capa_mm", "altura_capa_mm > 0");
+                t.HasCheckConstraint("ck_modelo_largura_miolo_mm", "largura_miolo_mm > 0");
+                t.HasCheckConstraint("ck_modelo_altura_miolo_mm", "altura_miolo_mm > 0");
+                t.HasCheckConstraint("ck_modelo_folhas", "folhas > 0");
+                t.HasCheckConstraint("ck_modelo_espessura_capa_mm", "espessura_capa_mm > 0");
+                t.HasCheckConstraint("ck_modelo_maximo_furos", "maximo_furos > 0");
+                t.HasCheckConstraint("ck_modelo_lado_furo_mm", "lado_furo_mm > 0");
+                t.HasCheckConstraint("ck_modelo_espaco_furos_mm", "espaco_furos_mm > 0");
+                t.HasCheckConstraint("ck_modelo_margem_vertical_mm", "margem_vertical_mm >= 0");
+                t.HasCheckConstraint("ck_modelo_margem_furo_mm", "margem_furo_mm > 0");
+                t.HasCheckConstraint("ck_modelo_comprimento_wireo_mm", "comprimento_wireo_mm > 0");
+                t.HasCheckConstraint("ck_modelo_sobra_dobra_mm", "sobra_dobra_mm >= 0");
+                t.HasCheckConstraint("ck_modelo_preco_base", "preco_base >= 0");
+                t.HasCheckConstraint("ck_modelo_prazo_dias_uteis", "prazo_dias_uteis > 0");
+            });
+            MapearRastro(e);
+            e.Property(x => x.PapelId).HasColumnName("papel_id");
+            e.HasOne<Papel>().WithMany().HasForeignKey(x => x.PapelId).OnDelete(DeleteBehavior.NoAction);
+            e.Property(x => x.Nome).HasColumnName("nome").HasMaxLength(120);
+            e.Property(x => x.Descricao).HasColumnName("descricao");
+            e.Property(x => x.TipoPeca).HasColumnName("tipo_peca").HasMaxLength(30).HasDefaultValue("caderno");
+            e.Property(x => x.Encadernacao).HasColumnName("encadernacao").HasMaxLength(30).HasDefaultValue("wire-o");
+            e.Property(x => x.LarguraCapaMm).HasColumnName("largura_capa_mm").HasColumnType("numeric(6,2)");
+            e.Property(x => x.AlturaCapaMm).HasColumnName("altura_capa_mm").HasColumnType("numeric(6,2)");
+            e.Property(x => x.LarguraMioloMm).HasColumnName("largura_miolo_mm").HasColumnType("numeric(6,2)");
+            e.Property(x => x.AlturaMioloMm).HasColumnName("altura_miolo_mm").HasColumnType("numeric(6,2)");
+            e.Property(x => x.Folhas).HasColumnName("folhas");
+            e.Property(x => x.EspessuraCapaMm).HasColumnName("espessura_capa_mm").HasColumnType("numeric(5,2)");
+            e.Property(x => x.MaximoFuros).HasColumnName("maximo_furos");
+            e.Property(x => x.LadoFuroMm).HasColumnName("lado_furo_mm").HasColumnType("numeric(4,2)");
+            e.Property(x => x.EspacoFurosMm).HasColumnName("espaco_furos_mm").HasColumnType("numeric(5,2)");
+            e.Property(x => x.MargemVerticalMm).HasColumnName("margem_vertical_mm").HasColumnType("numeric(5,2)");
+            e.Property(x => x.MargemFuroMm).HasColumnName("margem_furo_mm").HasColumnType("numeric(4,2)");
+            e.Property(x => x.ComprimentoWireoMm).HasColumnName("comprimento_wireo_mm").HasColumnType("numeric(6,2)");
+            e.Property(x => x.SobraDobraMm).HasColumnName("sobra_dobra_mm").HasColumnType("numeric(5,2)");
+            e.Property(x => x.PrecoBase).HasColumnName("preco_base").HasColumnType("numeric(12,2)");
+            e.Property(x => x.PrazoDiasUteis).HasColumnName("prazo_dias_uteis");
+            e.Property(x => x.Publicado).HasColumnName("publicado").HasDefaultValue(false);
+        });
+
+        m.Entity<Parte>(e =>
+        {
+            e.ToTable("parte");
+            e.HasKey(x => x.Id);
+            e.Property(x => x.Id).HasColumnName("id").HasDefaultValueSql("gen_random_uuid()");
+            e.Property(x => x.ModeloId).HasColumnName("modelo_id");
+            e.HasOne<Modelo>().WithMany().HasForeignKey(x => x.ModeloId).OnDelete(DeleteBehavior.Cascade);
+            e.Property(x => x.Codigo).HasColumnName("codigo").HasMaxLength(30);
+            e.Property(x => x.Nome).HasColumnName("nome").HasMaxLength(60);
+            e.Property(x => x.Permissao).HasColumnName("permissao").HasDefaultValue(PermissaoParte.Fixa);
+            e.Property(x => x.Obrigatoria).HasColumnName("obrigatoria").HasDefaultValue(false);
+            e.Property(x => x.Ordem).HasColumnName("ordem").HasDefaultValue((short)0);
+            e.HasIndex(x => new { x.ModeloId, x.Codigo }).IsUnique();
+        });
+
+        m.Entity<Opcao>(e =>
+        {
+            e.ToTable("opcao");
+            e.HasKey(x => x.Id);
+            e.Property(x => x.Id).HasColumnName("id").HasDefaultValueSql("gen_random_uuid()");
+            e.Property(x => x.ParteId).HasColumnName("parte_id");
+            e.HasOne<Parte>().WithMany().HasForeignKey(x => x.ParteId).OnDelete(DeleteBehavior.Cascade);
+            e.Property(x => x.Nome).HasColumnName("nome").HasMaxLength(80);
+            e.Property(x => x.Valor).HasColumnName("valor").HasColumnType("jsonb");
+            e.Property(x => x.Acrescimo).HasColumnName("acrescimo").HasColumnType("numeric(12,2)").HasDefaultValue(0m);
+            e.Property(x => x.Padrao).HasColumnName("padrao").HasDefaultValue(false);
+            e.Property(x => x.Ativo).HasColumnName("ativo").HasDefaultValue(true);
+            e.Property(x => x.Ordem).HasColumnName("ordem").HasDefaultValue((short)0);
+            // Índice único parcial (uma opção padrão por parte) criado na migração.
+            e.HasIndex(x => x.ParteId).HasDatabaseName("opcao_parte");
+        });
+
+        m.Entity<Incompatibilidade>(e =>
+        {
+            e.ToTable("incompatibilidade", t => t.HasCheckConstraint("ck_incompatibilidade_ordem", "opcao_a_id < opcao_b_id"));
+            e.HasKey(x => x.Id);
+            e.Property(x => x.Id).HasColumnName("id").HasDefaultValueSql("gen_random_uuid()");
+            e.Property(x => x.OpcaoAId).HasColumnName("opcao_a_id");
+            e.Property(x => x.OpcaoBId).HasColumnName("opcao_b_id");
+            e.HasOne<Opcao>().WithMany().HasForeignKey(x => x.OpcaoAId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne<Opcao>().WithMany().HasForeignKey(x => x.OpcaoBId).OnDelete(DeleteBehavior.Cascade);
+            e.Property(x => x.Mensagem).HasColumnName("mensagem").HasMaxLength(200);
+            e.HasIndex(x => new { x.OpcaoAId, x.OpcaoBId }).IsUnique();
+        });
+
+        m.Entity<Dependencia>(e =>
+        {
+            e.ToTable("dependencia", t => t.HasCheckConstraint("ck_dependencia_propria", "opcao_id <> requer_opcao_id"));
+            e.HasKey(x => new { x.OpcaoId, x.RequerOpcaoId });
+            e.Property(x => x.OpcaoId).HasColumnName("opcao_id");
+            e.Property(x => x.RequerOpcaoId).HasColumnName("requer_opcao_id");
+            e.HasOne<Opcao>().WithMany().HasForeignKey(x => x.OpcaoId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne<Opcao>().WithMany().HasForeignKey(x => x.RequerOpcaoId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        m.Entity<AreaPersonalizavel>(e =>
+        {
+            e.ToTable("area_personalizavel", t =>
+            {
+                t.HasCheckConstraint("ck_area_personalizavel_largura_mm", "largura_mm > 0");
+                t.HasCheckConstraint("ck_area_personalizavel_altura_mm", "altura_mm > 0");
+                t.HasCheckConstraint("ck_area_personalizavel_quantidade_maxima", "quantidade_maxima > 0");
+                t.HasCheckConstraint("ck_area_personalizavel_limite_caracteres", "limite_caracteres > 0");
+                t.HasCheckConstraint("ck_area_personalizavel_tamanho", "tamanho_max_mm >= tamanho_min_mm");
+            });
+            e.HasKey(x => x.Id);
+            e.Property(x => x.Id).HasColumnName("id").HasDefaultValueSql("gen_random_uuid()");
+            e.Property(x => x.ParteId).HasColumnName("parte_id");
+            e.HasOne<Parte>().WithOne().HasForeignKey<AreaPersonalizavel>(x => x.ParteId).OnDelete(DeleteBehavior.Cascade);
+            e.Property(x => x.Face).HasColumnName("face").HasDefaultValue(FacePeca.Frente);
+            e.Property(x => x.Tipo).HasColumnName("tipo");
+            e.Property(x => x.XMm).HasColumnName("x_mm").HasColumnType("numeric(6,2)");
+            e.Property(x => x.YMm).HasColumnName("y_mm").HasColumnType("numeric(6,2)");
+            e.Property(x => x.LarguraMm).HasColumnName("largura_mm").HasColumnType("numeric(6,2)");
+            e.Property(x => x.AlturaMm).HasColumnName("altura_mm").HasColumnType("numeric(6,2)");
+            e.Property(x => x.PosicaoLivre).HasColumnName("posicao_livre").HasDefaultValue(false);
+            e.Property(x => x.CorLivre).HasColumnName("cor_livre").HasDefaultValue(false);
+            e.Property(x => x.QuantidadeMaxima).HasColumnName("quantidade_maxima").HasDefaultValue((short)10);
+            e.Property(x => x.LimiteCaracteres).HasColumnName("limite_caracteres");
+            e.Property(x => x.TamanhoMinMm).HasColumnName("tamanho_min_mm").HasColumnType("numeric(5,2)");
+            e.Property(x => x.TamanhoMaxMm).HasColumnName("tamanho_max_mm").HasColumnType("numeric(5,2)");
+        });
+
+        m.Entity<Fonte>(e =>
+        {
+            e.ToTable("fonte");
+            e.HasKey(x => x.Id);
+            e.Property(x => x.Id).HasColumnName("id").HasDefaultValueSql("gen_random_uuid()");
+            e.Property(x => x.Nome).HasColumnName("nome").HasMaxLength(60);
+            e.HasIndex(x => x.Nome).IsUnique();
+            e.Property(x => x.Arquivo).HasColumnName("arquivo");
+            e.Property(x => x.Licenca).HasColumnName("licenca").HasMaxLength(80);
+        });
+
+        m.Entity<AreaFonte>(e =>
+        {
+            e.ToTable("area_fonte");
+            e.HasKey(x => new { x.AreaId, x.FonteId });
+            e.Property(x => x.AreaId).HasColumnName("area_id");
+            e.Property(x => x.FonteId).HasColumnName("fonte_id");
+            e.HasOne<AreaPersonalizavel>().WithMany().HasForeignKey(x => x.AreaId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne<Fonte>().WithMany().HasForeignKey(x => x.FonteId).OnDelete(DeleteBehavior.NoAction);
+        });
+    }
+
+    private static void MapearFichaTecnica(ModelBuilder m)
+    {
+        m.Entity<FichaTecnica>(e =>
+        {
+            e.ToTable("ficha_tecnica", t =>
+            {
+                t.HasCheckConstraint("ck_ficha_tecnica_versao", "versao > 0");
+                t.HasCheckConstraint("ck_ficha_tecnica_numero", "numero > 0");
+            });
+            MapearRastro(e);
+            e.Property(x => x.ModeloId).HasColumnName("modelo_id");
+            e.HasOne<Modelo>().WithMany().HasForeignKey(x => x.ModeloId).OnDelete(DeleteBehavior.NoAction);
+            e.Property(x => x.Numero).HasColumnName("numero");
+            e.Property(x => x.Vigente).HasColumnName("vigente").HasDefaultValue(false);
+            e.Property(x => x.Observacao).HasColumnName("observacao");
+            e.HasIndex(x => new { x.ModeloId, x.Numero }).IsUnique();
+            // Índice único parcial (uma ficha vigente por modelo) criado na migração.
+        });
+
+        m.Entity<FichaTecnicaItem>(e =>
+        {
+            e.ToTable("ficha_tecnica_item", t =>
+            {
+                t.HasCheckConstraint("ck_ficha_tecnica_item_quantidade", "quantidade > 0");
+                t.HasCheckConstraint("ck_ficha_tecnica_item_formula", "formula ~ '^[a-z][a-z0-9_]*$'");
+                t.HasCheckConstraint("ck_ficha_tecnica_item_origem", "(origem = 'base' AND opcao_id IS NULL) OR (origem = 'opcao' AND opcao_id IS NOT NULL)");
+                t.HasCheckConstraint("ck_ficha_tecnica_item_consumo", "(tipo_consumo = 'fixo' AND quantidade IS NOT NULL AND formula IS NULL) OR (tipo_consumo = 'formula' AND formula IS NOT NULL AND quantidade IS NULL)");
+            });
+            e.HasKey(x => x.Id);
+            e.Property(x => x.Id).HasColumnName("id").HasDefaultValueSql("gen_random_uuid()");
+            e.Property(x => x.FichaId).HasColumnName("ficha_id");
+            e.HasOne<FichaTecnica>().WithMany().HasForeignKey(x => x.FichaId).OnDelete(DeleteBehavior.Cascade);
+            e.Property(x => x.InsumoId).HasColumnName("insumo_id");
+            e.HasOne<Insumo>().WithMany().HasForeignKey(x => x.InsumoId).OnDelete(DeleteBehavior.NoAction);
+            e.Property(x => x.Origem).HasColumnName("origem");
+            e.Property(x => x.OpcaoId).HasColumnName("opcao_id");
+            e.HasOne<Opcao>().WithMany().HasForeignKey(x => x.OpcaoId).OnDelete(DeleteBehavior.NoAction);
+            e.Property(x => x.TipoConsumo).HasColumnName("tipo_consumo");
+            e.Property(x => x.Quantidade).HasColumnName("quantidade").HasColumnType("numeric(12,3)");
+            e.Property(x => x.Formula).HasColumnName("formula").HasMaxLength(40);
+            e.HasIndex(x => x.FichaId).HasDatabaseName("ficha_item_ficha");
         });
     }
 }
