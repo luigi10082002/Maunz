@@ -1,6 +1,8 @@
 using Maunz.Api.Infra;
 using Maunz.Api.Infra.Autenticacao;
 using Maunz.Api.Infra.Banco;
+using Maunz.Api.Infra.Rastro;
+using Maunz.Api.Modulos.Cadastros;
 using Maunz.Api.Modulos.Usuarios;
 using Maunz.Api.Modulos.Usuarios.Aplicacao;
 using Microsoft.AspNetCore.Diagnostics;
@@ -9,14 +11,18 @@ using Microsoft.EntityFrameworkCore;
 var builder = WebApplication.CreateBuilder(args);
 var config = builder.Configuration;
 
-builder.Services.AddDbContext<MaunzDbContext>(o =>
-    o.UseNpgsql(config.GetConnectionString("Maunz"), MaunzDbContext.MapearEnums));
+builder.Services.AddScoped<UsuarioAtual>();
+builder.Services.AddScoped<RastroInterceptor>();
+builder.Services.AddDbContext<MaunzDbContext>((sp, o) => o
+    .UseNpgsql(config.GetConnectionString("Maunz"), MaunzDbContext.MapearEnums)
+    .AddInterceptors(sp.GetRequiredService<RastroInterceptor>()));
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddAutenticacaoMaunz(config);
 builder.Services.AddProblemDetails();
 builder.Services.AddOpenApi();
 builder.Services.AddHealthChecks();
 builder.Services.AddUsuarios();
+builder.Services.AddCadastros();
 builder.Services.AddCors(o => o.AddDefaultPolicy(p =>
     p.WithOrigins(config.GetSection("Cors:Origens").Get<string[]>() ?? [])
         .AllowAnyHeader().AllowAnyMethod()));
