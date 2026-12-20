@@ -1,0 +1,18 @@
+# Registro de mudanças
+
+Cada pacote de alterações entra aqui, do mais novo para o mais antigo, com a sprint, as tarefas (#issue) e a versão do documento. Os marcos (`marco-AAAA-MM-DD`) fecham as sprints.
+
+## Não lançado
+
+## 2026-12-20 · Processo de sprints
+- Uma sprint por módulo, com Scrum e quadro Kanban no GitHub: milestones S3 a S11, etiquetas `modulo:*` e `tipo:*`, modelos de issue e de pull request, este registro de mudanças e as tarefas da S3 (#1 a #7). Documento 1.19.
+
+## 2026-12-20 · S2 · Base técnica
+- Base do sistema em `07-sistema/`: API em ASP.NET Core (.NET 10), migração do módulo 1, login pelo Keycloak, `GET /api/v1/eu`, front em React, docker-compose e GitHub Actions. Documento 1.18.
+- Auditoria protegida também contra `TRUNCATE`.
+
+## 2026-12-20 · Modelagem dos módulos 1 a 4
+- Pilha definida (1.14), módulos do ERP e ordem (1.15), modelagem (1.16) e regras de sinal, cancelamento, retenção e ligação de contas (1.17). Marco `marco-2026-12-20`.
+
+## 2026-12-18 · S1 · Protótipo e validação
+- Protótipo do caderno wire-o em 3D aprovado pela papelaria. Marco `marco-2026-12-18`.

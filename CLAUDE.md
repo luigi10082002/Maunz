@@ -24,6 +24,17 @@ O protótipo fica só no formato de site, servido localmente (`python3 -m http.s
 
 O sistema final fica em `07-sistema/` (servidor .NET 10, web React, docker-compose). Ambiente: `docker compose up -d` na pasta; testes: `dotnet test` em `07-sistema` (usa Testcontainers; veja o README da pasta). Mudanças ali também entram na documentação.
 
+## Sprints e Git
+
+Definido pelo usuário em 20/12/2026: uma sprint por módulo do ERP (ordem no capítulo 15 do documento), com Scrum e quadro Kanban no GitHub.
+
+- **Sprint:** um *milestone* no GitHub (`S3 · Cadastros`, `S4 · Pedidos`...). Cada tarefa é uma *issue* com as etiquetas `modulo:*` e `tipo:*` (modelos em `.github/ISSUE_TEMPLATE/`).
+- **Quadro:** colunas Backlog, A fazer, Em andamento, Em revisão e Pronto.
+- **Início da sprint:** o arquiteto detalha as issues; o usuário aprova.
+- **Cada pacote de alterações** (uma issue ou um grupo pequeno): branch `sprint/sN-modulo`, commits que citam a issue (`#n`) e um *pull request* para `main` com `Closes #n`, usando `.github/pull_request_template.md`. Só entra em `main` com o GitHub Actions verde e o QA de acordo.
+- **Registro:** cada pacote entra no `CHANGELOG.md` e numa nova versão do documento.
+- **Fim da sprint:** revisão com o usuário, etiqueta `marco-AAAA-MM-DD` e milestone fechado.
+
 ## Equipe de subagentes
 
 Para demandas do Maunz com várias etapas, a sessão principal coordena três subagentes (definidos em `~/.claude-pessoal/agents/`):
