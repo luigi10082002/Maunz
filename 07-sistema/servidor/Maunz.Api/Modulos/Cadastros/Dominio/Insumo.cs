@@ -1,0 +1,41 @@
+namespace Maunz.Api.Modulos.Cadastros.Dominio;
+
+/// <summary>Unidade de compra e de consumo. O nome em snake_case é o valor do enum <c>unidade_medida</c> no banco.</summary>
+public enum UnidadeMedida
+{
+    Un,
+    M,
+    G,
+    Kg,
+    Folha,
+}
+
+/// <summary>Material usado na produção.</summary>
+public sealed class Insumo : RegistroRastreado
+{
+    private Insumo() { }
+
+    public Insumo(string nome, UnidadeMedida unidade, decimal custoUnitario, decimal estoqueMinimo, Guid? usuarioId, DateTimeOffset agora)
+    {
+        Nome = nome;
+        Unidade = unidade;
+        CustoUnitario = custoUnitario;
+        EstoqueMinimo = estoqueMinimo;
+        Criar(usuarioId, agora);
+    }
+
+    public string Nome { get; private set; } = "";
+    public UnidadeMedida Unidade { get; private set; }
+    public decimal CustoUnitario { get; private set; }
+    public decimal EstoqueMinimo { get; private set; }
+}
+
+/// <summary>Um fornecedor que vende o insumo. Só um por insumo pode ser o preferido.</summary>
+public sealed class InsumoFornecedor(Guid insumoId, Guid fornecedorId, string? codigoFornecedor, decimal? ultimoCusto, bool preferido)
+{
+    public Guid InsumoId { get; private set; } = insumoId;
+    public Guid FornecedorId { get; private set; } = fornecedorId;
+    public string? CodigoFornecedor { get; private set; } = codigoFornecedor;
+    public decimal? UltimoCusto { get; private set; } = ultimoCusto;
+    public bool Preferido { get; private set; } = preferido;
+}

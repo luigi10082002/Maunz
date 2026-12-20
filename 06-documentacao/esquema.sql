@@ -179,9 +179,10 @@ CREATE TABLE area_fonte (
 CREATE TABLE cliente (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   usuario_id uuid UNIQUE REFERENCES usuario(id),
-  nome varchar(120) NOT NULL,
-  email varchar(254),
-  telefone varchar(20),
+  nome varchar(120) NOT NULL CHECK (trim(nome) <> ''),
+  email varchar(254) CHECK (trim(email) <> ''),
+  telefone varchar(20) CHECK (trim(telefone) <> ''),
+  cpf varchar(11) CHECK (cpf ~ '^[0-9]{11}$'),
   observacao text,
   criado_em timestamptz NOT NULL DEFAULT now(),
   criado_por uuid REFERENCES usuario(id),
@@ -191,10 +192,11 @@ CREATE TABLE cliente (
   excluido_em timestamptz,
   CHECK (email IS NOT NULL OR telefone IS NOT NULL)
 );
+CREATE UNIQUE INDEX cliente_email_unico ON cliente (lower(email)) WHERE excluido_em IS NULL;
 
 CREATE TABLE fornecedor (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  nome varchar(120) NOT NULL,
+  nome varchar(120) NOT NULL CHECK (trim(nome) <> ''),
   contato varchar(120),
   telefone varchar(20),
   email varchar(254),
@@ -209,7 +211,7 @@ CREATE TABLE fornecedor (
 
 CREATE TABLE insumo (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  nome varchar(120) NOT NULL,
+  nome varchar(120) NOT NULL CHECK (trim(nome) <> ''),
   unidade unidade_medida NOT NULL,
   custo_unitario numeric(12,4) NOT NULL DEFAULT 0 CHECK (custo_unitario >= 0),
   estoque_minimo numeric(12,3) NOT NULL DEFAULT 0 CHECK (estoque_minimo >= 0),
