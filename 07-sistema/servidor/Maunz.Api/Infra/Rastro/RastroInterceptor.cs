@@ -65,7 +65,8 @@ public sealed class RastroInterceptor(UsuarioAtual atual, TimeProvider relogio) 
         var mudados = entrada.Properties
             .Where(p => p.IsModified && !p.Metadata.IsPrimaryKey())
             .Select(p => p.Metadata.GetColumnName())
-            .Where(c => !rastro.Contains(c));
+            .Where(c => !rastro.Contains(c))
+            .Concat(entrada.Entity.RelacoesAlteradas());
         return JsonSerializer.Serialize(new { campos = mudados });
     }
 }

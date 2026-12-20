@@ -5,7 +5,10 @@ namespace Maunz.Api.Testes.Apoio;
 /// <summary>Um PostgreSQL real por execução. Cada teste pede o seu próprio banco, criado do zero.</summary>
 public sealed class BancoFixture : IAsyncLifetime
 {
-    private readonly PostgreSqlContainer _container = new PostgreSqlBuilder("postgres:17-alpine").Build();
+    // Sem fsync: o banco some no fim da execução, e o disco do WSL travava a criação dos bancos por mais de 15 s (timeout de conexão intermitente).
+    private readonly PostgreSqlContainer _container = new PostgreSqlBuilder("postgres:17-alpine")
+        .WithCommand("-c", "fsync=off", "-c", "synchronous_commit=off", "-c", "full_page_writes=off")
+        .Build();
 
     public Task InitializeAsync() => _container.StartAsync();
 
@@ -20,7 +23,7 @@ public sealed class BancoFixture : IAsyncLifetime
         await using var comando = new Npgsql.NpgsqlCommand($"CREATE DATABASE {nome}", conexao);
         await comando.ExecuteNonQueryAsync();
         // Sem pool: cada banco de teste é usado uma vez e conexões ociosas somadas estourariam o max_connections (100) do contêiner compartilhado.
-        return new Npgsql.NpgsqlConnectionStringBuilder(_container.GetConnectionString()) { Database = nome, Pooling = false }.ConnectionString;
+        return new Npgsql.NpgsqlConnectionStringBuilder(_container.GetConnectionString()) { Database = nome, Pooling = false, Timeout = 60, CommandTimeout = 60 }.ConnectionString;
     }
 }
 

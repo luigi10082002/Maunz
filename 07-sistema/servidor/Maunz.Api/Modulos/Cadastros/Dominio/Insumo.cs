@@ -28,6 +28,23 @@ public sealed class Insumo : RegistroRastreado
     public UnidadeMedida Unidade { get; private set; }
     public decimal CustoUnitario { get; private set; }
     public decimal EstoqueMinimo { get; private set; }
+
+    /// <summary>Troca os dados editáveis. Quem alterou e quando o rastro do SaveChanges anota.</summary>
+    public void Atualizar(string nome, UnidadeMedida unidade, decimal custoUnitario, decimal estoqueMinimo, DateTimeOffset agora)
+    {
+        Nome = nome;
+        Unidade = unidade;
+        CustoUnitario = custoUnitario;
+        EstoqueMinimo = estoqueMinimo;
+        Alterar(null, agora);
+    }
+
+    /// <summary>A lista de fornecedores mudou: sobe a versão e o rastro registra o "alterou".</summary>
+    public void FornecedoresMudaram(DateTimeOffset agora)
+    {
+        MarcarRelacao("fornecedores");
+        Alterar(null, agora);
+    }
 }
 
 /// <summary>Um fornecedor que vende o insumo. Só um por insumo pode ser o preferido.</summary>
