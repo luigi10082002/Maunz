@@ -17,4 +17,5 @@ module.exports = [
   ['1.14', '19/12/2026', 'Tecnologias definidas: C# com ASP.NET Core, PostgreSQL, REST com OpenAPI, React com TypeScript e NetVips para as fotos.'],
   ['1.15', '19/12/2026', 'Módulos do ERP e ordem de construção definidos (2.6, RF60 a RF70, 10.2 e 15).'],
   ['1.16', '19/12/2026', 'Modelagem dos módulos 1 a 4 do ERP: Keycloak, clientes, insumos e fichas técnicas, cobranças e recebimentos. Distribuição de prateleira.'],
+  ['1.17', '20/12/2026', 'Sinal sem vencimento, cancelamento com retenção do custo real, aceite dos termos, retenção de 5 anos e ligação de conta só com e-mail confirmado.'],
 ];

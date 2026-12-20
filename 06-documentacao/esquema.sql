@@ -13,6 +13,7 @@ CREATE TYPE unidade_medida AS ENUM ('un', 'm', 'g', 'kg', 'folha');
 CREATE TYPE origem_consumo AS ENUM ('base', 'opcao');
 CREATE TYPE tipo_consumo AS ENUM ('fixo', 'formula');
 CREATE TYPE tipo_cobranca AS ENUM ('sinal', 'saldo');
+CREATE TYPE causa_devolucao AS ENUM ('desistencia_antes_compra', 'desistencia_depois_compra', 'excedente');
 CREATE TYPE forma_recebimento AS ENUM ('pix', 'dinheiro', 'cartao_debito', 'cartao_credito', 'transferencia', 'outra');
 CREATE TYPE acao_auditoria AS ENUM ('criou', 'alterou', 'excluiu');
 
@@ -43,6 +44,9 @@ CREATE TABLE papelaria (
   telefone varchar(20),
   percentual_sinal numeric(5,2) NOT NULL DEFAULT 50 CHECK (percentual_sinal BETWEEN 0 AND 100),
   dias_retencao_foto smallint CHECK (dias_retencao_foto > 0),
+  anos_retencao_financeiro smallint NOT NULL DEFAULT 5 CHECK (anos_retencao_financeiro > 0),
+  dias_lembrete_sinal smallint NOT NULL DEFAULT 3 CHECK (dias_lembrete_sinal > 0),
+  versao_termos smallint NOT NULL DEFAULT 1 CHECK (versao_termos > 0),
   texto_confirmacao text NOT NULL
 );
 
@@ -285,6 +289,8 @@ CREATE TABLE pedido (
   entrega_prevista date,
   fechado_em timestamptz,
   entregue_em timestamptz,
+  termos_aceitos_em timestamptz,
+  termos_versao smallint,
   criado_em timestamptz NOT NULL DEFAULT now(),
   criado_por uuid REFERENCES usuario(id),
   atualizado_em timestamptz NOT NULL DEFAULT now(),
@@ -420,13 +426,14 @@ CREATE TABLE conta_receber (
   pedido_id uuid NOT NULL REFERENCES pedido(id),
   tipo tipo_cobranca NOT NULL,
   valor numeric(12,2) NOT NULL CHECK (valor > 0),
-  vencimento date NOT NULL,
+  vencimento date,
   cancelada_em timestamptz,
   criado_em timestamptz NOT NULL DEFAULT now(),
   criado_por uuid REFERENCES usuario(id),
   atualizado_em timestamptz NOT NULL DEFAULT now(),
   atualizado_por uuid REFERENCES usuario(id),
-  versao integer NOT NULL DEFAULT 1 CHECK (versao > 0)
+  versao integer NOT NULL DEFAULT 1 CHECK (versao > 0),
+  CHECK (tipo = 'sinal' OR vencimento IS NOT NULL)
 );
 CREATE UNIQUE INDEX conta_receber_tipo_unica ON conta_receber (pedido_id, tipo) WHERE cancelada_em IS NULL;
 CREATE INDEX conta_receber_vencimento ON conta_receber (vencimento) WHERE cancelada_em IS NULL;
@@ -455,9 +462,12 @@ CREATE TABLE devolucao (
   valor numeric(12,2) NOT NULL CHECK (valor > 0),
   forma forma_recebimento NOT NULL REFERENCES forma_pagamento(forma),
   devolvido_em date NOT NULL,
+  causa causa_devolucao NOT NULL,
+  custo_retido numeric(12,2) NOT NULL DEFAULT 0 CHECK (custo_retido >= 0),
   motivo text NOT NULL,
   chave_idempotencia varchar(64) NOT NULL UNIQUE,
   criado_em timestamptz NOT NULL DEFAULT now(),
-  criado_por uuid REFERENCES usuario(id)
+  criado_por uuid REFERENCES usuario(id),
+  CHECK (causa = 'desistencia_depois_compra' OR custo_retido = 0)
 );
 CREATE INDEX devolucao_pedido ON devolucao (pedido_id);
