@@ -1,6 +1,6 @@
 -- Maunz: esquema do banco de dados (PostgreSQL)
 
-CREATE TYPE papel_usuario AS ENUM ('cliente', 'papeleiro');
+CREATE TYPE papel_acesso AS ENUM ('cliente', 'papeleiro', 'estoque', 'financeiro', 'admin');
 CREATE TYPE permissao_parte AS ENUM ('fixa', 'lista', 'livre');
 CREATE TYPE face_peca AS ENUM ('frente', 'verso');
 CREATE TYPE tipo_area AS ENUM ('texto', 'imagem');
@@ -8,38 +8,33 @@ CREATE TYPE tipo_arquivo AS ENUM ('foto', 'referencia', 'estampa', 'impressao');
 CREATE TYPE status_pedido AS ENUM ('rascunho', 'enviado', 'aguardando_sinal', 'sinal_pago', 'em_producao', 'pronto', 'entregue', 'cancelado');
 CREATE TYPE tipo_solicitacao AS ENUM ('alteracao', 'cancelamento');
 CREATE TYPE status_solicitacao AS ENUM ('pendente', 'aguardando_cliente', 'aceita', 'negada', 'recusada_cliente', 'retirada');
-CREATE TYPE tipo_pagamento AS ENUM ('sinal', 'restante', 'devolucao');
+CREATE TYPE canal_pedido AS ENUM ('site', 'balcao', 'whatsapp');
+CREATE TYPE unidade_medida AS ENUM ('un', 'm', 'g', 'kg', 'folha');
+CREATE TYPE origem_consumo AS ENUM ('base', 'opcao');
+CREATE TYPE tipo_consumo AS ENUM ('fixo', 'formula');
+CREATE TYPE tipo_cobranca AS ENUM ('sinal', 'saldo');
+CREATE TYPE forma_recebimento AS ENUM ('pix', 'dinheiro', 'cartao_debito', 'cartao_credito', 'transferencia', 'outra');
+CREATE TYPE acao_auditoria AS ENUM ('criou', 'alterou', 'excluiu');
 
 -- Contas e configuração
 
 CREATE TABLE usuario (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  keycloak_sub uuid NOT NULL UNIQUE,
   nome varchar(120) NOT NULL,
   email varchar(254) NOT NULL,
   telefone varchar(20),
-  senha_hash text NOT NULL,
-  papel papel_usuario NOT NULL DEFAULT 'cliente',
   ativo boolean NOT NULL DEFAULT true,
-  criado_em timestamptz NOT NULL DEFAULT now()
+  criado_em timestamptz NOT NULL DEFAULT now(),
+  atualizado_em timestamptz NOT NULL DEFAULT now()
 );
 CREATE UNIQUE INDEX usuario_email_unico ON usuario (lower(email));
 
-CREATE TABLE sessao (
-  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+CREATE TABLE usuario_papel (
   usuario_id uuid NOT NULL REFERENCES usuario(id) ON DELETE CASCADE,
-  token_hash char(64) NOT NULL UNIQUE,
-  expira_em timestamptz NOT NULL,
-  criado_em timestamptz NOT NULL DEFAULT now()
-);
-CREATE INDEX sessao_usuario ON sessao (usuario_id);
-
-CREATE TABLE token_recuperacao (
-  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  usuario_id uuid NOT NULL REFERENCES usuario(id) ON DELETE CASCADE,
-  token_hash char(64) NOT NULL UNIQUE,
-  expira_em timestamptz NOT NULL,
-  usado_em timestamptz,
-  criado_em timestamptz NOT NULL DEFAULT now()
+  papel papel_acesso NOT NULL,
+  atualizado_em timestamptz NOT NULL DEFAULT now(),
+  PRIMARY KEY (usuario_id, papel)
 );
 
 CREATE TABLE papelaria (
@@ -50,6 +45,19 @@ CREATE TABLE papelaria (
   dias_retencao_foto smallint CHECK (dias_retencao_foto > 0),
   texto_confirmacao text NOT NULL
 );
+
+CREATE TABLE auditoria (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  usuario_id uuid REFERENCES usuario(id),
+  tabela varchar(60) NOT NULL,
+  registro_id uuid NOT NULL,
+  acao acao_auditoria NOT NULL,
+  alteracoes jsonb,
+  criado_em timestamptz NOT NULL DEFAULT now()
+);
+CREATE FUNCTION somente_insercao() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'A tabela % só aceita inclusão.', TG_TABLE_NAME; END $$;
+CREATE TRIGGER auditoria_imutavel BEFORE UPDATE OR DELETE ON auditoria FOR EACH ROW EXECUTE FUNCTION somente_insercao();
+CREATE INDEX auditoria_registro ON auditoria (tabela, registro_id, criado_em);
 
 -- Catálogo
 
@@ -80,10 +88,15 @@ CREATE TABLE modelo (
   margem_furo_mm numeric(4,2) NOT NULL CHECK (margem_furo_mm > 0),
   comprimento_wireo_mm numeric(6,2) NOT NULL CHECK (comprimento_wireo_mm > 0),
   sobra_dobra_mm numeric(5,2) CHECK (sobra_dobra_mm >= 0),
-  preco_base_centavos integer NOT NULL CHECK (preco_base_centavos >= 0),
+  preco_base numeric(12,2) NOT NULL CHECK (preco_base >= 0),
   prazo_dias_uteis smallint CHECK (prazo_dias_uteis > 0),
   publicado boolean NOT NULL DEFAULT false,
-  criado_em timestamptz NOT NULL DEFAULT now()
+  criado_em timestamptz NOT NULL DEFAULT now(),
+  criado_por uuid REFERENCES usuario(id),
+  atualizado_em timestamptz NOT NULL DEFAULT now(),
+  atualizado_por uuid REFERENCES usuario(id),
+  versao integer NOT NULL DEFAULT 1 CHECK (versao > 0),
+  excluido_em timestamptz
 );
 
 CREATE TABLE parte (
@@ -102,7 +115,7 @@ CREATE TABLE opcao (
   parte_id uuid NOT NULL REFERENCES parte(id) ON DELETE CASCADE,
   nome varchar(80) NOT NULL,
   valor jsonb NOT NULL,
-  acrescimo_centavos integer NOT NULL DEFAULT 0,
+  acrescimo numeric(12,2) NOT NULL DEFAULT 0,
   padrao boolean NOT NULL DEFAULT false,
   ativo boolean NOT NULL DEFAULT true,
   ordem smallint NOT NULL DEFAULT 0
@@ -157,6 +170,93 @@ CREATE TABLE area_fonte (
   PRIMARY KEY (area_id, fonte_id)
 );
 
+-- Cadastros
+
+CREATE TABLE cliente (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  usuario_id uuid UNIQUE REFERENCES usuario(id),
+  nome varchar(120) NOT NULL,
+  email varchar(254),
+  telefone varchar(20),
+  observacao text,
+  criado_em timestamptz NOT NULL DEFAULT now(),
+  criado_por uuid REFERENCES usuario(id),
+  atualizado_em timestamptz NOT NULL DEFAULT now(),
+  atualizado_por uuid REFERENCES usuario(id),
+  versao integer NOT NULL DEFAULT 1 CHECK (versao > 0),
+  excluido_em timestamptz,
+  CHECK (email IS NOT NULL OR telefone IS NOT NULL)
+);
+
+CREATE TABLE fornecedor (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  nome varchar(120) NOT NULL,
+  contato varchar(120),
+  telefone varchar(20),
+  email varchar(254),
+  observacao text,
+  criado_em timestamptz NOT NULL DEFAULT now(),
+  criado_por uuid REFERENCES usuario(id),
+  atualizado_em timestamptz NOT NULL DEFAULT now(),
+  atualizado_por uuid REFERENCES usuario(id),
+  versao integer NOT NULL DEFAULT 1 CHECK (versao > 0),
+  excluido_em timestamptz
+);
+
+CREATE TABLE insumo (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  nome varchar(120) NOT NULL,
+  unidade unidade_medida NOT NULL,
+  custo_unitario numeric(12,4) NOT NULL DEFAULT 0 CHECK (custo_unitario >= 0),
+  estoque_minimo numeric(12,3) NOT NULL DEFAULT 0 CHECK (estoque_minimo >= 0),
+  criado_em timestamptz NOT NULL DEFAULT now(),
+  criado_por uuid REFERENCES usuario(id),
+  atualizado_em timestamptz NOT NULL DEFAULT now(),
+  atualizado_por uuid REFERENCES usuario(id),
+  versao integer NOT NULL DEFAULT 1 CHECK (versao > 0),
+  excluido_em timestamptz
+);
+CREATE UNIQUE INDEX insumo_nome_unico ON insumo (lower(nome)) WHERE excluido_em IS NULL;
+
+CREATE TABLE insumo_fornecedor (
+  insumo_id uuid NOT NULL REFERENCES insumo(id) ON DELETE CASCADE,
+  fornecedor_id uuid NOT NULL REFERENCES fornecedor(id) ON DELETE CASCADE,
+  codigo_fornecedor varchar(40),
+  ultimo_custo numeric(12,4) CHECK (ultimo_custo >= 0),
+  preferido boolean NOT NULL DEFAULT false,
+  PRIMARY KEY (insumo_id, fornecedor_id)
+);
+CREATE UNIQUE INDEX insumo_fornecedor_preferido ON insumo_fornecedor (insumo_id) WHERE preferido;
+
+CREATE TABLE ficha_tecnica (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  modelo_id uuid NOT NULL REFERENCES modelo(id),
+  numero smallint NOT NULL CHECK (numero > 0),
+  vigente boolean NOT NULL DEFAULT false,
+  observacao text,
+  criado_em timestamptz NOT NULL DEFAULT now(),
+  criado_por uuid REFERENCES usuario(id),
+  atualizado_em timestamptz NOT NULL DEFAULT now(),
+  atualizado_por uuid REFERENCES usuario(id),
+  versao integer NOT NULL DEFAULT 1 CHECK (versao > 0),
+  UNIQUE (modelo_id, numero)
+);
+CREATE UNIQUE INDEX ficha_vigente_unica ON ficha_tecnica (modelo_id) WHERE vigente;
+
+CREATE TABLE ficha_tecnica_item (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  ficha_id uuid NOT NULL REFERENCES ficha_tecnica(id) ON DELETE CASCADE,
+  insumo_id uuid NOT NULL REFERENCES insumo(id),
+  origem origem_consumo NOT NULL,
+  opcao_id uuid REFERENCES opcao(id),
+  tipo_consumo tipo_consumo NOT NULL,
+  quantidade numeric(12,3) CHECK (quantidade > 0),
+  formula varchar(40) CHECK (formula ~ '^[a-z][a-z0-9_]*$'),
+  CHECK ((origem = 'base' AND opcao_id IS NULL) OR (origem = 'opcao' AND opcao_id IS NOT NULL)),
+  CHECK ((tipo_consumo = 'fixo' AND quantidade IS NOT NULL AND formula IS NULL) OR (tipo_consumo = 'formula' AND formula IS NOT NULL AND quantidade IS NULL))
+);
+CREATE INDEX ficha_item_ficha ON ficha_tecnica_item (ficha_id);
+
 -- Arquivos
 
 CREATE TABLE arquivo (
@@ -178,15 +278,18 @@ CREATE INDEX arquivo_usuario ON arquivo (usuario_id);
 CREATE TABLE pedido (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   numero integer GENERATED ALWAYS AS IDENTITY UNIQUE,
-  cliente_id uuid NOT NULL REFERENCES usuario(id),
+  cliente_id uuid NOT NULL REFERENCES cliente(id),
+  canal canal_pedido NOT NULL DEFAULT 'site',
   versao_vigente_id uuid,
   status status_pedido NOT NULL DEFAULT 'rascunho',
   entrega_prevista date,
-  insumos_comprados_em timestamptz,
   fechado_em timestamptz,
   entregue_em timestamptz,
   criado_em timestamptz NOT NULL DEFAULT now(),
-  atualizado_em timestamptz NOT NULL DEFAULT now()
+  criado_por uuid REFERENCES usuario(id),
+  atualizado_em timestamptz NOT NULL DEFAULT now(),
+  atualizado_por uuid REFERENCES usuario(id),
+  versao integer NOT NULL DEFAULT 1 CHECK (versao > 0)
 );
 CREATE INDEX pedido_cliente ON pedido (cliente_id, criado_em DESC);
 CREATE INDEX pedido_status ON pedido (status, atualizado_em);
@@ -196,8 +299,8 @@ CREATE TABLE pedido_versao (
   pedido_id uuid NOT NULL REFERENCES pedido(id) ON DELETE CASCADE,
   numero smallint NOT NULL CHECK (numero > 0),
   criado_por uuid NOT NULL REFERENCES usuario(id),
-  ajuste_centavos integer NOT NULL DEFAULT 0,
-  total_centavos integer NOT NULL CHECK (total_centavos >= 0),
+  ajuste numeric(12,2) NOT NULL DEFAULT 0,
+  total numeric(12,2) NOT NULL CHECK (total >= 0),
   aceito_cliente_em timestamptz,
   aceito_papeleiro_em timestamptz,
   criado_em timestamptz NOT NULL DEFAULT now(),
@@ -219,7 +322,7 @@ CREATE TABLE item_versao (
   personalizacao jsonb NOT NULL DEFAULT '{}',
   grossura_mm numeric(6,2) NOT NULL CHECK (grossura_mm > 0),
   corte_elastico_mm numeric(6,1) CHECK (corte_elastico_mm > 0),
-  preco_unitario_centavos integer NOT NULL CHECK (preco_unitario_centavos >= 0),
+  preco_unitario numeric(12,2) NOT NULL CHECK (preco_unitario >= 0),
   UNIQUE (versao_id, sequencia)
 );
 
@@ -228,8 +331,16 @@ CREATE TABLE item_opcao (
   parte_codigo varchar(30) NOT NULL,
   opcao_id uuid NOT NULL REFERENCES opcao(id),
   nome_opcao varchar(80) NOT NULL,
-  acrescimo_centavos integer NOT NULL DEFAULT 0,
+  acrescimo numeric(12,2) NOT NULL DEFAULT 0,
   PRIMARY KEY (item_id, parte_codigo)
+);
+
+CREATE TABLE item_consumo (
+  item_id uuid NOT NULL REFERENCES item_versao(id) ON DELETE CASCADE,
+  insumo_id uuid NOT NULL REFERENCES insumo(id),
+  quantidade numeric(12,3) NOT NULL CHECK (quantidade > 0),
+  custo_unitario numeric(12,4) NOT NULL CHECK (custo_unitario >= 0),
+  PRIMARY KEY (item_id, insumo_id)
 );
 
 CREATE TABLE item_arquivo (
@@ -261,19 +372,6 @@ CREATE TABLE solicitacao_arquivo (
   PRIMARY KEY (solicitacao_id, arquivo_id)
 );
 
-CREATE TABLE pagamento (
-  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  pedido_id uuid NOT NULL REFERENCES pedido(id),
-  tipo tipo_pagamento NOT NULL,
-  valor_centavos integer NOT NULL CHECK (valor_centavos > 0),
-  forma varchar(30) NOT NULL,
-  pago_em date NOT NULL,
-  registrado_por uuid NOT NULL REFERENCES usuario(id),
-  estornado_em timestamptz,
-  criado_em timestamptz NOT NULL DEFAULT now()
-);
-CREATE INDEX pagamento_pedido ON pagamento (pedido_id);
-
 CREATE TABLE comentario (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   pedido_id uuid NOT NULL REFERENCES pedido(id) ON DELETE CASCADE,
@@ -293,14 +391,73 @@ CREATE TABLE historico_status (
   criado_em timestamptz NOT NULL DEFAULT now()
 );
 CREATE INDEX historico_pedido ON historico_status (pedido_id, criado_em);
+CREATE TRIGGER historico_imutavel BEFORE UPDATE OR DELETE ON historico_status FOR EACH ROW EXECUTE FUNCTION somente_insercao();
 
 CREATE TABLE notificacao (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   usuario_id uuid NOT NULL REFERENCES usuario(id),
   pedido_id uuid REFERENCES pedido(id) ON DELETE CASCADE,
   tipo varchar(40) NOT NULL,
-  tentativas smallint NOT NULL DEFAULT 0,
+  tentativas smallint NOT NULL DEFAULT 0 CHECK (tentativas >= 0),
+  ultimo_erro text,
+  proxima_tentativa_em timestamptz NOT NULL DEFAULT now(),
   enviado_em timestamptz,
   criado_em timestamptz NOT NULL DEFAULT now()
 );
-CREATE INDEX notificacao_fila ON notificacao (criado_em) WHERE enviado_em IS NULL;
+CREATE INDEX notificacao_fila ON notificacao (proxima_tentativa_em) WHERE enviado_em IS NULL;
+
+-- Contas a receber
+
+CREATE TABLE forma_pagamento (
+  forma forma_recebimento PRIMARY KEY,
+  nome varchar(40) NOT NULL,
+  ativo boolean NOT NULL DEFAULT true,
+  maximo_parcelas smallint NOT NULL DEFAULT 1 CHECK (maximo_parcelas BETWEEN 1 AND 24)
+);
+
+CREATE TABLE conta_receber (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  pedido_id uuid NOT NULL REFERENCES pedido(id),
+  tipo tipo_cobranca NOT NULL,
+  valor numeric(12,2) NOT NULL CHECK (valor > 0),
+  vencimento date NOT NULL,
+  cancelada_em timestamptz,
+  criado_em timestamptz NOT NULL DEFAULT now(),
+  criado_por uuid REFERENCES usuario(id),
+  atualizado_em timestamptz NOT NULL DEFAULT now(),
+  atualizado_por uuid REFERENCES usuario(id),
+  versao integer NOT NULL DEFAULT 1 CHECK (versao > 0)
+);
+CREATE UNIQUE INDEX conta_receber_tipo_unica ON conta_receber (pedido_id, tipo) WHERE cancelada_em IS NULL;
+CREATE INDEX conta_receber_vencimento ON conta_receber (vencimento) WHERE cancelada_em IS NULL;
+
+CREATE TABLE recebimento (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  conta_id uuid NOT NULL REFERENCES conta_receber(id),
+  valor numeric(12,2) NOT NULL CHECK (valor > 0),
+  forma forma_recebimento NOT NULL REFERENCES forma_pagamento(forma),
+  parcelas smallint NOT NULL DEFAULT 1 CHECK (parcelas BETWEEN 1 AND 24),
+  recebido_em date NOT NULL,
+  chave_idempotencia varchar(64) NOT NULL UNIQUE,
+  estornado_por uuid REFERENCES usuario(id),
+  estornado_em timestamptz,
+  motivo_estorno text,
+  criado_em timestamptz NOT NULL DEFAULT now(),
+  criado_por uuid REFERENCES usuario(id),
+  CHECK (parcelas = 1 OR forma = 'cartao_credito'),
+  CHECK ((estornado_em IS NULL) = (estornado_por IS NULL))
+);
+CREATE INDEX recebimento_conta ON recebimento (conta_id);
+
+CREATE TABLE devolucao (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  pedido_id uuid NOT NULL REFERENCES pedido(id),
+  valor numeric(12,2) NOT NULL CHECK (valor > 0),
+  forma forma_recebimento NOT NULL REFERENCES forma_pagamento(forma),
+  devolvido_em date NOT NULL,
+  motivo text NOT NULL,
+  chave_idempotencia varchar(64) NOT NULL UNIQUE,
+  criado_em timestamptz NOT NULL DEFAULT now(),
+  criado_por uuid REFERENCES usuario(id)
+);
+CREATE INDEX devolucao_pedido ON devolucao (pedido_id);

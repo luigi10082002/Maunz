@@ -14,4 +14,7 @@ module.exports = [
   ['1.11', '18/12/2026', 'Fotos só como imagem de fundo: sai o botão Adicionar imagem dos textos.'],
   ['1.12', '18/12/2026', 'Protótipo mantido só em formato de site.'],
   ['1.13', '18/12/2026', 'Furos de 0,8 cm com 0,25 cm entre eles; a quantidade sai da altura da capa.'],
+  ['1.14', '19/12/2026', 'Tecnologias definidas: C# com ASP.NET Core, PostgreSQL, REST com OpenAPI, React com TypeScript e NetVips para as fotos.'],
+  ['1.15', '19/12/2026', 'Módulos do ERP e ordem de construção definidos (2.6, RF60 a RF70, 10.2 e 15).'],
+  ['1.16', '19/12/2026', 'Modelagem dos módulos 1 a 4 do ERP: Keycloak, clientes, insumos e fichas técnicas, cobranças e recebimentos. Distribuição de prateleira.'],
 ];
