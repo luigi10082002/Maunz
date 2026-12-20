@@ -105,7 +105,7 @@ public sealed class ClienteRotas : IRotas
     {
         var dados = corpo.Normalizar();
         var validacao = await validador.ValidateAsync(dados, ct);
-        var versao = LerVersao(seNaoMudou) ?? dados.Versao;
+        var versao = CadastroComum.LerVersao(seNaoMudou) ?? dados.Versao;
         if (!validacao.IsValid || versao is null)
         {
             if (versao is null) validacao.Errors.Add(new("versao", "Informe a versão atual (If-Match ou campo versao)."));
@@ -134,27 +134,6 @@ public sealed class ClienteRotas : IRotas
         return Results.Ok(ClienteResposta.De(cliente));
     }
 
-    private static async Task<IResult> Excluir(Guid id, MaunzDbContext banco, TimeProvider relogio, CancellationToken ct)
-    {
-        // Duas tentativas: se alguém editou no meio, recarrega e exclui a versão nova.
-        for (var tentativa = 0; ; tentativa++)
-        {
-            var cliente = await banco.Clientes.SingleOrDefaultAsync(c => c.Id == id, ct);
-            if (cliente is null) return Results.NoContent(); // já excluído (ou nunca existiu): repetir é seguro
-            cliente.Excluir(null, relogio.GetUtcNow());
-            try
-            {
-                await banco.SaveChangesAsync(ct);
-                return Results.NoContent();
-            }
-            catch (DbUpdateConcurrencyException) when (tentativa == 0)
-            {
-                banco.ChangeTracker.Clear();
-            }
-        }
-    }
-
-    /// <summary>If-Match com a versão, com ou sem aspas ("3").</summary>
-    private static int? LerVersao(string? cabecalho) =>
-        int.TryParse(cabecalho?.Trim().Trim('"'), out var v) ? v : null;
+    private static Task<IResult> Excluir(Guid id, MaunzDbContext banco, TimeProvider relogio, CancellationToken ct) =>
+        CadastroComum.ExcluirAsync(banco, banco.Clientes, id, relogio, ct);
 }

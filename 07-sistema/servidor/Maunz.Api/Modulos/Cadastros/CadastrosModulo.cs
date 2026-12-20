@@ -9,5 +9,7 @@ public static class CadastrosModulo
     public static IServiceCollection AddCadastros(this IServiceCollection servicos) =>
         servicos
             .AddSingleton<IValidator<ClienteEntrada>, ClienteValidador>()
-            .AddSingleton<IRotas, ClienteRotas>();
+            .AddSingleton<IValidator<FornecedorEntrada>, FornecedorValidador>()
+            .AddSingleton<IRotas, ClienteRotas>()
+            .AddSingleton<IRotas, FornecedorRotas>();
 }

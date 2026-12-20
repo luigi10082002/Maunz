@@ -6,6 +6,7 @@ Cada pacote de alterações entra aqui, do mais novo para o mais antigo, com a s
 - S3 · P1 (#1): tabelas de clientes, fornecedores, insumos e fornecedores de cada insumo, com testes do banco; textos obrigatórios não aceitam só espaços, contato e CPF vazios são recusados (CPF só com 11 números). Documento 1.20: plano da S3 (CA48 a CA82, RN53 a RN55).
 - S3 · P2 (#1): tabelas do catálogo de modelos e da ficha técnica, com testes do banco.
 - S3 · P3 (#2): API de clientes (listar, buscar, cadastrar, editar com controle de versão e excluir sem apagar), molde dos cadastros.
+- S3 · P4 (#3): API de fornecedores, no molde dos cadastros.
 
 ## 2026-12-20 · Processo de sprints
 - Uma sprint por módulo, com Scrum e quadro Kanban no GitHub: milestones S3 a S11, etiquetas `modulo:*` e `tipo:*`, modelos de issue e de pull request, este registro de mudanças e as tarefas da S3 (#1 a #7). Documento 1.19.

@@ -432,6 +432,11 @@ namespace Maunz.Api.Infra.Banco.Migracoes
                         .HasColumnType("uuid")
                         .HasColumnName("atualizado_por");
 
+                    b.Property<string>("CondicaoPagamento")
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)")
+                        .HasColumnName("condicao_pagamento");
+
                     b.Property<string>("Contato")
                         .HasMaxLength(120)
                         .HasColumnType("character varying(120)")
@@ -465,6 +470,10 @@ namespace Maunz.Api.Infra.Banco.Migracoes
                     b.Property<string>("Observacao")
                         .HasColumnType("text")
                         .HasColumnName("observacao");
+
+                    b.Property<int?>("PrazoEntregaDias")
+                        .HasColumnType("integer")
+                        .HasColumnName("prazo_entrega_dias");
 
                     b.Property<string>("Telefone")
                         .HasMaxLength(20)

@@ -42,6 +42,8 @@ public static class AutenticacaoExtensoes
     {
         foreach (var papel in Enum.GetValues<PapelAcesso>())
             builder.AddPolicy(papel.Nome(), p => p.RequireRole(papel.Nome()));
+        // Fornecedores e insumos: quem compra (estoque) e quem produz (papeleiro).
+        builder.AddPolicy("papeleiro_ou_estoque", p => p.RequireRole(PapelAcesso.Papeleiro.Nome(), PapelAcesso.Estoque.Nome()));
         return builder;
     }
 

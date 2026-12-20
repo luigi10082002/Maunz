@@ -200,6 +200,8 @@ CREATE TABLE fornecedor (
   contato varchar(120),
   telefone varchar(20),
   email varchar(254),
+  prazo_entrega_dias integer CHECK (prazo_entrega_dias >= 0),
+  condicao_pagamento varchar(120) CHECK (trim(condicao_pagamento) <> ''),
   observacao text,
   criado_em timestamptz NOT NULL DEFAULT now(),
   criado_por uuid REFERENCES usuario(id),
