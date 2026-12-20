@@ -67,7 +67,7 @@ CREATE INDEX auditoria_registro ON auditoria (tabela, registro_id, criado_em);
 
 CREATE TABLE papel (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  nome varchar(80) NOT NULL UNIQUE,
+  nome varchar(80) NOT NULL UNIQUE CHECK (trim(nome) <> ''),
   gramatura smallint NOT NULL CHECK (gramatura > 0),
   espessura_folha_mm numeric(5,3) NOT NULL CHECK (espessura_folha_mm > 0)
 );
@@ -75,10 +75,10 @@ CREATE TABLE papel (
 CREATE TABLE modelo (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   papel_id uuid NOT NULL REFERENCES papel(id),
-  nome varchar(120) NOT NULL,
-  descricao text,
-  tipo_peca varchar(30) NOT NULL DEFAULT 'caderno',
-  encadernacao varchar(30) NOT NULL DEFAULT 'wire-o',
+  nome varchar(120) NOT NULL CHECK (trim(nome) <> ''),
+  descricao text CHECK (trim(descricao) <> ''),
+  tipo_peca varchar(30) NOT NULL DEFAULT 'caderno' CHECK (trim(tipo_peca) <> ''),
+  encadernacao varchar(30) NOT NULL DEFAULT 'wire-o' CHECK (trim(encadernacao) <> ''),
   largura_capa_mm numeric(6,2) NOT NULL CHECK (largura_capa_mm > 0),
   altura_capa_mm numeric(6,2) NOT NULL CHECK (altura_capa_mm > 0),
   largura_miolo_mm numeric(6,2) NOT NULL CHECK (largura_miolo_mm > 0),
@@ -106,8 +106,8 @@ CREATE TABLE modelo (
 CREATE TABLE parte (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   modelo_id uuid NOT NULL REFERENCES modelo(id) ON DELETE CASCADE,
-  codigo varchar(30) NOT NULL,
-  nome varchar(60) NOT NULL,
+  codigo varchar(30) NOT NULL CHECK (trim(codigo) <> ''),
+  nome varchar(60) NOT NULL CHECK (trim(nome) <> ''),
   permissao permissao_parte NOT NULL DEFAULT 'fixa',
   obrigatoria boolean NOT NULL DEFAULT false,
   ordem smallint NOT NULL DEFAULT 0,
@@ -117,7 +117,7 @@ CREATE TABLE parte (
 CREATE TABLE opcao (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   parte_id uuid NOT NULL REFERENCES parte(id) ON DELETE CASCADE,
-  nome varchar(80) NOT NULL,
+  nome varchar(80) NOT NULL CHECK (trim(nome) <> ''),
   valor jsonb NOT NULL,
   acrescimo numeric(12,2) NOT NULL DEFAULT 0,
   padrao boolean NOT NULL DEFAULT false,
@@ -131,7 +131,7 @@ CREATE TABLE incompatibilidade (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   opcao_a_id uuid NOT NULL REFERENCES opcao(id) ON DELETE CASCADE,
   opcao_b_id uuid NOT NULL REFERENCES opcao(id) ON DELETE CASCADE,
-  mensagem varchar(200) NOT NULL,
+  mensagem varchar(200) NOT NULL CHECK (trim(mensagem) <> ''),
   CHECK (opcao_a_id < opcao_b_id),
   UNIQUE (opcao_a_id, opcao_b_id)
 );
@@ -163,9 +163,9 @@ CREATE TABLE area_personalizavel (
 
 CREATE TABLE fonte (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  nome varchar(60) NOT NULL UNIQUE,
-  arquivo text NOT NULL,
-  licenca varchar(80) NOT NULL
+  nome varchar(60) NOT NULL UNIQUE CHECK (trim(nome) <> ''),
+  arquivo text NOT NULL CHECK (trim(arquivo) <> ''),
+  licenca varchar(80) NOT NULL CHECK (trim(licenca) <> '')
 );
 
 CREATE TABLE area_fonte (
@@ -239,7 +239,7 @@ CREATE TABLE ficha_tecnica (
   modelo_id uuid NOT NULL REFERENCES modelo(id),
   numero smallint NOT NULL CHECK (numero > 0),
   vigente boolean NOT NULL DEFAULT false,
-  observacao text,
+  observacao text CHECK (trim(observacao) <> ''),
   criado_em timestamptz NOT NULL DEFAULT now(),
   criado_por uuid REFERENCES usuario(id),
   atualizado_em timestamptz NOT NULL DEFAULT now(),

@@ -14,11 +14,13 @@ public sealed class BancoFixture : IAsyncLifetime
     public async Task<string> CriarBancoAsync()
     {
         var nome = "teste_" + Guid.NewGuid().ToString("N");
-        await using var conexao = new Npgsql.NpgsqlConnection(_container.GetConnectionString());
+        var admin = new Npgsql.NpgsqlConnectionStringBuilder(_container.GetConnectionString()) { Pooling = false }.ConnectionString;
+        await using var conexao = new Npgsql.NpgsqlConnection(admin);
         await conexao.OpenAsync();
         await using var comando = new Npgsql.NpgsqlCommand($"CREATE DATABASE {nome}", conexao);
         await comando.ExecuteNonQueryAsync();
-        return new Npgsql.NpgsqlConnectionStringBuilder(_container.GetConnectionString()) { Database = nome }.ConnectionString;
+        // Sem pool: cada banco de teste é usado uma vez e conexões ociosas somadas estourariam o max_connections (100) do contêiner compartilhado.
+        return new Npgsql.NpgsqlConnectionStringBuilder(_container.GetConnectionString()) { Database = nome, Pooling = false }.ConnectionString;
     }
 }
 

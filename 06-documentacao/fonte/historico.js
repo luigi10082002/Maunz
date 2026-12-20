@@ -21,4 +21,5 @@ module.exports = [
   ['1.18', '20/12/2026', 'Base técnica do sistema pronta em 07-sistema (sprint S2): API, banco, Keycloak, tela com login e testes; etapa 1 concluída.'],
   ['1.19', '20/12/2026', 'Sprints por módulo, com Scrum e quadro Kanban no GitHub.'],
   ['1.20', '20/12/2026', 'Plano da Sprint 3 (Cadastros): CA48 a CA82 e regras do cadastro de cliente e da ficha técnica (RN53 a RN55).'],
+  ['1.21', '20/12/2026', 'Sprint 3, P2: tabelas do catálogo e da ficha técnica no sistema; textos obrigatórios do catálogo não aceitam vazio.'],
 ];
