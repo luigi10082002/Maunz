@@ -24,6 +24,13 @@ public sealed class FichaTecnica : RegistroRastreado
     public short Numero { get; private set; }
     public bool Vigente { get; private set; }
     public string? Observacao { get; private set; }
+
+    /// <summary>Liga ou desliga a vigência. Só isso muda numa ficha; os itens e a observação nunca.</summary>
+    public void DefinirVigente(bool vigente, DateTimeOffset agora)
+    {
+        Vigente = vigente;
+        Alterar(null, agora);
+    }
 }
 
 /// <summary>Uma linha da ficha. Fixo traz <c>Quantidade</c>; fórmula traz o nome da fórmula, que nunca é texto avaliado.</summary>

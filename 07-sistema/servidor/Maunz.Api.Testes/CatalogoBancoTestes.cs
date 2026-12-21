@@ -26,9 +26,9 @@ public sealed class CatalogoBancoTestes(BancoFixture banco)
     private static readonly Guid Papel = Guid.NewGuid(), Modelo = Guid.NewGuid(), Parte = Guid.NewGuid(), Insumo = Guid.NewGuid();
 
     /// <summary>Banco migrado com um papel, um modelo, uma parte e um insumo para as linhas de teste.</summary>
-    private async Task<MaunzDbContext> ContextoAsync()
+    private async Task<MaunzDbContext> ContextoAsync(bool vazio = false)
     {
-        var c = new MaunzDbContext(new DbContextOptionsBuilder<MaunzDbContext>().UseNpgsql(await banco.CriarBancoAsync(), MaunzDbContext.MapearEnums).Options);
+        var c = new MaunzDbContext(new DbContextOptionsBuilder<MaunzDbContext>().UseNpgsql(vazio ? await banco.CriarBancoVazioAsync() : await banco.CriarBancoAsync(), MaunzDbContext.MapearEnums).Options);
         await c.MigrarAsync();
         // As medidas do modelo não têm valor padrão no esquema; aqui as do A5 poupam repeti-las em cada INSERT.
         foreach (var (coluna, valor) in MedidasA5)
@@ -429,7 +429,7 @@ public sealed class CatalogoBancoTestes(BancoFixture banco)
     [Fact]
     public async Task Migracao_do_catalogo_aplica_e_reverte_ate_a_inicial_e_ate_os_cadastros()
     {
-        await using var c = await ContextoAsync();
+        await using var c = await ContextoAsync(vazio: true);
         var migrador = c.GetService<IMigrator>();
         const string tabelas = "SELECT count(*)::int AS \"Value\" FROM information_schema.tables WHERE table_schema = 'public' AND table_name IN ('papel','modelo','parte','opcao','incompatibilidade','dependencia','area_personalizavel','fonte','area_fonte','ficha_tecnica','ficha_tecnica_item')";
         const string tipos = "SELECT count(*)::int AS \"Value\" FROM pg_type WHERE typname IN ('permissao_parte','face_peca','tipo_area','origem_consumo','tipo_consumo')";

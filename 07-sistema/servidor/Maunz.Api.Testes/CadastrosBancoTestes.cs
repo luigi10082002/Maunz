@@ -228,7 +228,7 @@ public sealed class CadastrosBancoTestes(BancoFixture banco)
     [Fact]
     public async Task Migracao_dos_cadastros_aplica_e_reverte_ate_a_inicial()
     {
-        await using var c = await ContextoMigradoAsync();
+        await using var c = await ContextoMigradoAsync(await banco.CriarBancoVazioAsync());
         var migrador = c.GetService<IMigrator>();
         const string sqlTabelas = "SELECT count(*)::int AS \"Value\" FROM information_schema.tables WHERE table_schema = 'public' AND table_name IN ('cliente','fornecedor','insumo','insumo_fornecedor')";
 
