@@ -29,6 +29,38 @@ public sealed class Modelo : RegistroRastreado
 
     public Modelo(Guid papelId, string nome, string? descricao, string tipoPeca, string encadernacao, MedidasModelo medidas, decimal precoBase, short? prazoDiasUteis, Guid? usuarioId, DateTimeOffset agora)
     {
+        Preencher(papelId, nome, descricao, tipoPeca, encadernacao, medidas, precoBase, prazoDiasUteis);
+        Criar(usuarioId, agora);
+    }
+
+    /// <summary>Troca os dados básicos. Quem alterou e quando o rastro do SaveChanges anota.</summary>
+    public void Atualizar(Guid papelId, string nome, string? descricao, string tipoPeca, string encadernacao, MedidasModelo medidas, decimal precoBase, short? prazoDiasUteis, bool publicado, DateTimeOffset agora)
+    {
+        Preencher(papelId, nome, descricao, tipoPeca, encadernacao, medidas, precoBase, prazoDiasUteis);
+        Publicado = publicado;
+        Alterar(null, agora);
+    }
+
+    /// <summary>Partes, opções ou áreas mudaram: sobe a versão e a auditoria cita "partes".</summary>
+    public void EstruturaMudou(DateTimeOffset agora)
+    {
+        MarcarRelacao("partes");
+        Alterar(null, agora);
+    }
+
+    /// <summary>Incompatibilidades ou dependências mudaram: sobe a versão e a auditoria cita as duas listas.</summary>
+    public void CombinacoesMudaram(DateTimeOffset agora)
+    {
+        MarcarRelacao("incompatibilidades");
+        MarcarRelacao("dependencias");
+        Alterar(null, agora);
+    }
+
+    public MedidasModelo Medidas() => new(LarguraCapaMm, AlturaCapaMm, LarguraMioloMm, AlturaMioloMm, Folhas, EspessuraCapaMm, MaximoFuros, LadoFuroMm,
+        EspacoFurosMm, MargemVerticalMm, MargemFuroMm, ComprimentoWireoMm, SobraDobraMm);
+
+    private void Preencher(Guid papelId, string nome, string? descricao, string tipoPeca, string encadernacao, MedidasModelo medidas, decimal precoBase, short? prazoDiasUteis)
+    {
         PapelId = papelId;
         Nome = nome;
         Descricao = descricao;
@@ -49,7 +81,6 @@ public sealed class Modelo : RegistroRastreado
         ComprimentoWireoMm = medidas.ComprimentoWireoMm;
         SobraDobraMm = medidas.SobraDobraMm;
         PrazoDiasUteis = prazoDiasUteis;
-        Criar(usuarioId, agora);
     }
 
     public Guid PapelId { get; private set; }
@@ -85,6 +116,15 @@ public sealed class Parte(Guid id, Guid modeloId, string codigo, string nome, Pe
     public PermissaoParte Permissao { get; private set; } = permissao;
     public bool Obrigatoria { get; private set; } = obrigatoria;
     public short Ordem { get; private set; } = ordem;
+
+    public void Atualizar(string codigo, string nome, PermissaoParte permissao, bool obrigatoria, short ordem)
+    {
+        Codigo = codigo;
+        Nome = nome;
+        Permissao = permissao;
+        Obrigatoria = obrigatoria;
+        Ordem = ordem;
+    }
 }
 
 /// <summary>Alternativa cadastrada para uma parte. <c>Valor</c> é JSON (cor, espessura, diâmetro, arquivo da estampa).</summary>
@@ -98,6 +138,23 @@ public sealed class Opcao(Guid id, Guid parteId, string nome, string valor, deci
     public bool Padrao { get; private set; } = padrao;
     public bool Ativo { get; private set; } = ativo;
     public short Ordem { get; private set; } = ordem;
+
+    public void Atualizar(string nome, string valor, decimal acrescimo, bool padrao, bool ativo, short ordem)
+    {
+        Nome = nome;
+        Valor = valor;
+        Acrescimo = acrescimo;
+        Padrao = padrao;
+        Ativo = ativo;
+        Ordem = ordem;
+    }
+
+    /// <summary>Tira a opção do catálogo sem apagar a linha (pedidos e fichas antigos continuam apontando para ela).</summary>
+    public void Desativar()
+    {
+        Ativo = false;
+        Padrao = false;
+    }
 }
 
 /// <summary>Par de opções que não pode ser usado junto. A opção A tem o menor id.</summary>
@@ -134,6 +191,23 @@ public sealed class AreaPersonalizavel(Guid id, Guid parteId, FacePeca face, Tip
     public short? LimiteCaracteres { get; private set; } = limiteCaracteres;
     public decimal? TamanhoMinMm { get; private set; } = tamanhoMinMm;
     public decimal? TamanhoMaxMm { get; private set; } = tamanhoMaxMm;
+
+    public void Atualizar(FacePeca face, TipoArea tipo, decimal xMm, decimal yMm, decimal larguraMm, decimal alturaMm, bool posicaoLivre, bool corLivre,
+        short quantidadeMaxima, short? limiteCaracteres, decimal? tamanhoMinMm, decimal? tamanhoMaxMm)
+    {
+        Face = face;
+        Tipo = tipo;
+        XMm = xMm;
+        YMm = yMm;
+        LarguraMm = larguraMm;
+        AlturaMm = alturaMm;
+        PosicaoLivre = posicaoLivre;
+        CorLivre = corLivre;
+        QuantidadeMaxima = quantidadeMaxima;
+        LimiteCaracteres = limiteCaracteres;
+        TamanhoMinMm = tamanhoMinMm;
+        TamanhoMaxMm = tamanhoMaxMm;
+    }
 }
 
 /// <summary>Fonte disponível para os textos.</summary>

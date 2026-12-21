@@ -31,15 +31,19 @@ public static class Respostas
     public static bool ViolouIndice(DbUpdateException erro, string indice) =>
         erro.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation } pg && pg.ConstraintName == indice;
 
-    /// <summary>Limites da paginação: página mínima 1, tamanho de 1 a 100.</summary>
+    /// <summary>Página de 1 até este valor: mais que isso estouraria o deslocamento (inteiro) e a lista já viria vazia.</summary>
+    public const int PaginaMaxima = 1_000_000;
+
+    /// <summary>Limites da paginação: página de 1 a <see cref="PaginaMaxima"/>, tamanho de 1 a 100.</summary>
     public static (int Pagina, int Tamanho) Limites(int? pagina, int? tamanho) =>
-        (Math.Max(pagina ?? 1, 1), Math.Clamp(tamanho ?? TamanhoPadrao, 1, TamanhoMaximo));
+        (Math.Clamp(pagina ?? 1, 1, PaginaMaxima), Math.Clamp(tamanho ?? TamanhoPadrao, 1, TamanhoMaximo));
 
     /// <summary>Texto para o <c>ILIKE</c> sem tratar % e _ digitados como curinga.</summary>
     public static string Contem(string texto) =>
         "%" + texto.Replace("\\", "\\\\").Replace("%", "\\%").Replace("_", "\\_") + "%";
 
-    private static string Camel(string nome) => nome.Length == 0 ? nome : char.ToLowerInvariant(nome[0]) + nome[1..];
+    /// <summary>camelCase em cada trecho do caminho ("Partes[0].Opcoes[1].Nome" vira "partes[0].opcoes[1].nome").</summary>
+    private static string Camel(string nome) => System.Text.RegularExpressions.Regex.Replace(nome, @"(^|\.)([A-Z])", m => m.Groups[1].Value + char.ToLowerInvariant(m.Groups[2].Value[0]));
 }
 
 public static class Normalizacao
