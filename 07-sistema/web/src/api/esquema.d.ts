@@ -21,16 +21,692 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/clientes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lista os clientes ativos (q busca em nome, e-mail e telefone; tamanho até 100). */
+        get: operations["ListarClientes"];
+        put?: never;
+        /** Cadastra um cliente (nome e telefone ou e-mail). */
+        post: operations["CriarCliente"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/clientes/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Um cliente ativo. */
+        get: operations["ObterCliente"];
+        put?: never;
+        post?: never;
+        /** Exclusão lógica; repetir também devolve 204. */
+        delete: operations["ExcluirCliente"];
+        options?: never;
+        head?: never;
+        /** Troca os dados do cliente. Exige a versão atual (cabeçalho If-Match ou campo versao). */
+        patch: operations["EditarCliente"];
+        trace?: never;
+    };
+    "/api/v1/fornecedores": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lista os fornecedores ativos (q busca em nome, contato, e-mail e telefone; tamanho até 100). */
+        get: operations["ListarFornecedores"];
+        put?: never;
+        /** Cadastra um fornecedor (só o nome é obrigatório). */
+        post: operations["CriarFornecedor"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/fornecedores/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Um fornecedor ativo. */
+        get: operations["ObterFornecedor"];
+        put?: never;
+        post?: never;
+        /** Exclusão lógica (o vínculo com os insumos continua legível); repetir também devolve 204. */
+        delete: operations["ExcluirFornecedor"];
+        options?: never;
+        head?: never;
+        /** Troca os dados do fornecedor. Exige a versão atual (cabeçalho If-Match ou campo versao). */
+        patch: operations["EditarFornecedor"];
+        trace?: never;
+    };
+    "/api/v1/insumos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lista os insumos ativos com os fornecedores de cada um (q busca no nome; tamanho até 100). */
+        get: operations["ListarInsumos"];
+        put?: never;
+        /** Cadastra um insumo (nome e unidade são obrigatórios; custo e estoque mínimo começam em 0). */
+        post: operations["CriarInsumo"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/insumos/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Um insumo ativo, com a lista de fornecedores. */
+        get: operations["ObterInsumo"];
+        put?: never;
+        post?: never;
+        /** Exclusão lógica; repetir também devolve 204. */
+        delete: operations["ExcluirInsumo"];
+        options?: never;
+        head?: never;
+        /** Troca os dados do insumo. Exige a versão atual (cabeçalho If-Match ou campo versao). */
+        patch: operations["EditarInsumo"];
+        trace?: never;
+    };
+    "/api/v1/insumos/{id}/fornecedores": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Troca a lista inteira de fornecedores do insumo. Exige a versão atual (If-Match ou campo versao). Vazia remove todos; no máximo um principal; repetir é seguro. */
+        put: operations["SubstituirFornecedoresDoInsumo"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/modelos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Catálogo: sem login ou como cliente, só os publicados. O papeleiro vê todos e filtra com ?publicado=true|false (q busca no nome; tamanho até 100). */
+        get: operations["ListarModelos"];
+        put?: never;
+        /** Cria o modelo em rascunho (fora do catálogo público), sem partes. */
+        post: operations["CriarModelo"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/modelos/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** O modelo com partes, opções, áreas e combinações. Rascunho responde 404, exceto para o papeleiro; opções inativas só aparecem para ele. */
+        get: operations["ObterModelo"];
+        put?: never;
+        post?: never;
+        /** Exclusão lógica; repetir também devolve 204. */
+        delete: operations["ExcluirModelo"];
+        options?: never;
+        head?: never;
+        /** Troca medidas, papel, preço, prazo e publicado. Exige a versão atual (If-Match ou campo versao). Publicar com algo faltando devolve 422 listando tudo. */
+        patch: operations["EditarModelo"];
+        trace?: never;
+    };
+    "/api/v1/modelos/{id}/partes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Troca partes, opções e áreas numa transação. Exige a versão atual (If-Match ou campo versao). Quem vem com id é preservado; opção que sai e já foi usada numa ficha é desativada, não apagada. */
+        put: operations["SubstituirPartesDoModelo"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/modelos/{id}/incompatibilidades": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Troca as incompatibilidades e as dependências entre opções do modelo. Exige a versão atual (If-Match ou campo versao). Par repetido, opção de outro modelo e ciclo dão 422. */
+        put: operations["SubstituirCombinacoesDoModelo"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/modelos/{id}/fichas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** As fichas do modelo, da mais nova para a mais antiga, com os itens (tamanho até 100). */
+        get: operations["ListarFichasDoModelo"];
+        put?: never;
+        /** Envia uma ficha nova, com o próximo número do modelo. Nasce não vigente; a anterior não muda. */
+        post: operations["CriarFichaDoModelo"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/fichas/{id}/vigencia": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Faz desta a ficha vigente do modelo, trocando a anterior. Repetir não tem efeito novo. */
+        post: operations["TornarFichaVigente"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        AreaEntrada: {
+            face: null | string;
+            tipo: null | string;
+            /** Format: double */
+            xMm: null | number | string;
+            /** Format: double */
+            yMm: null | number | string;
+            /** Format: double */
+            larguraMm: null | number | string;
+            /** Format: double */
+            alturaMm: null | number | string;
+            posicaoLivre: boolean;
+            corLivre: boolean;
+            /** Format: int16 */
+            quantidadeMaxima: null | number | string;
+            /** Format: int16 */
+            limiteCaracteres: null | number | string;
+            /** Format: double */
+            tamanhoMinMm: null | number | string;
+            /** Format: double */
+            tamanhoMaxMm: null | number | string;
+            fontes: null | string[];
+        };
+        AreaResposta: {
+            /** Format: uuid */
+            id: string;
+            face: string;
+            tipo: string;
+            /** Format: double */
+            xMm: number | string;
+            /** Format: double */
+            yMm: number | string;
+            /** Format: double */
+            larguraMm: number | string;
+            /** Format: double */
+            alturaMm: number | string;
+            posicaoLivre: boolean;
+            corLivre: boolean;
+            /** Format: int16 */
+            quantidadeMaxima: number | string;
+            /** Format: int16 */
+            limiteCaracteres: null | number | string;
+            /** Format: double */
+            tamanhoMinMm: null | number | string;
+            /** Format: double */
+            tamanhoMaxMm: null | number | string;
+            fontes: string[];
+        };
+        ClienteEntrada: {
+            nome: null | string;
+            email: null | string;
+            telefone: null | string;
+            cpf: null | string;
+            observacao: null | string;
+            /** Format: int32 */
+            versao?: null | number | string;
+        };
+        ClienteResposta: {
+            /** Format: uuid */
+            id: string;
+            nome: string;
+            email: null | string;
+            telefone: null | string;
+            cpf: null | string;
+            observacao: null | string;
+            /** Format: int32 */
+            versao: number | string;
+            /** Format: date-time */
+            criadoEm: string;
+            /** Format: date-time */
+            atualizadoEm: string;
+        };
+        CombinacoesEntrada: {
+            incompatibilidades: null | components["schemas"]["IncompatibilidadeEntrada"][];
+            dependencias: null | components["schemas"]["DependenciaEntrada"][];
+            /** Format: int32 */
+            versao?: null | number | string;
+        };
+        DependenciaEntrada: {
+            /** Format: uuid */
+            opcaoId: null | string;
+            /** Format: uuid */
+            requerOpcaoId: null | string;
+        };
+        DependenciaResposta: {
+            /** Format: uuid */
+            opcaoId: string;
+            /** Format: uuid */
+            requerOpcaoId: string;
+        };
         EuResposta: {
             /** Format: uuid */
             id: string;
             nome: string;
             email: string;
             papeis: string[];
+        };
+        FichaEntrada: {
+            observacao: null | string;
+            itens: null | components["schemas"]["FichaItemEntrada"][];
+        };
+        FichaItemEntrada: {
+            /** Format: uuid */
+            insumoId: null | string;
+            origem: null | string;
+            /** Format: uuid */
+            opcaoId: null | string;
+            /** Format: double */
+            quantidade: null | number | string;
+            formula: null | string;
+        };
+        FichaItemResposta: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            insumoId: string;
+            insumoNome: string;
+            origem: string;
+            /** Format: uuid */
+            opcaoId: null | string;
+            tipo: string;
+            /** Format: double */
+            quantidade: null | number | string;
+            formula: null | string;
+        };
+        FichaResposta: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            modeloId: string;
+            /** Format: int32 */
+            numero: number | string;
+            vigente: boolean;
+            observacao: null | string;
+            itens: components["schemas"]["FichaItemResposta"][];
+            /** Format: int32 */
+            versao: number | string;
+            /** Format: date-time */
+            criadoEm: string;
+            /** Format: date-time */
+            atualizadoEm: string;
+        };
+        FornecedorEntrada: {
+            nome: null | string;
+            contato: null | string;
+            telefone: null | string;
+            email: null | string;
+            observacao: null | string;
+            /** Format: int32 */
+            prazoEntregaDias?: null | number | string;
+            condicaoPagamento?: null | string;
+            /** Format: int32 */
+            versao?: null | number | string;
+        };
+        FornecedorResposta: {
+            /** Format: uuid */
+            id: string;
+            nome: string;
+            contato: null | string;
+            telefone: null | string;
+            email: null | string;
+            observacao: null | string;
+            /** Format: int32 */
+            prazoEntregaDias: null | number | string;
+            condicaoPagamento: null | string;
+            /** Format: int32 */
+            versao: number | string;
+            /** Format: date-time */
+            criadoEm: string;
+            /** Format: date-time */
+            atualizadoEm: string;
+        };
+        HttpValidationProblemDetails: {
+            type?: null | string;
+            title?: null | string;
+            /** Format: int32 */
+            status?: null | number | string;
+            detail?: null | string;
+            instance?: null | string;
+            errors?: {
+                [key: string]: string[];
+            };
+        };
+        IncompatibilidadeEntrada: {
+            /** Format: uuid */
+            opcaoAId: null | string;
+            /** Format: uuid */
+            opcaoBId: null | string;
+            mensagem: null | string;
+        };
+        IncompatibilidadeResposta: {
+            /** Format: uuid */
+            opcaoAId: string;
+            /** Format: uuid */
+            opcaoBId: string;
+            mensagem: string;
+        };
+        InsumoEntrada: {
+            nome: null | string;
+            unidade: null | string;
+            /** Format: double */
+            custoUnitario: null | number | string;
+            /** Format: double */
+            estoqueMinimo: null | number | string;
+            /** Format: int32 */
+            versao?: null | number | string;
+        };
+        InsumoFornecedorEntrada: {
+            /** Format: uuid */
+            fornecedorId: null | string;
+            codigoFornecedor: null | string;
+            /** Format: double */
+            ultimoCusto: null | number | string;
+            preferido: boolean;
+        };
+        InsumoFornecedoresEntrada: {
+            fornecedores: null | components["schemas"]["InsumoFornecedorEntrada"][];
+            /** Format: int32 */
+            versao?: null | number | string;
+        };
+        InsumoFornecedorResposta: {
+            /** Format: uuid */
+            fornecedorId: string;
+            nome: string;
+            codigoFornecedor: null | string;
+            /** Format: double */
+            ultimoCusto: null | number | string;
+            preferido: boolean;
+        };
+        InsumoResposta: {
+            /** Format: uuid */
+            id: string;
+            nome: string;
+            unidade: string;
+            /** Format: double */
+            custoUnitario: number | string;
+            /** Format: double */
+            estoqueMinimo: number | string;
+            fornecedores: components["schemas"]["InsumoFornecedorResposta"][];
+            /** Format: int32 */
+            versao: number | string;
+            /** Format: date-time */
+            criadoEm: string;
+            /** Format: date-time */
+            atualizadoEm: string;
+        };
+        JsonElement: unknown;
+        ListaPaginadaOfClienteResposta: {
+            itens: components["schemas"]["ClienteResposta"][];
+            /** Format: int32 */
+            total: number | string;
+            /** Format: int32 */
+            pagina: number | string;
+            /** Format: int32 */
+            tamanho: number | string;
+        };
+        ListaPaginadaOfFichaResposta: {
+            itens: components["schemas"]["FichaResposta"][];
+            /** Format: int32 */
+            total: number | string;
+            /** Format: int32 */
+            pagina: number | string;
+            /** Format: int32 */
+            tamanho: number | string;
+        };
+        ListaPaginadaOfFornecedorResposta: {
+            itens: components["schemas"]["FornecedorResposta"][];
+            /** Format: int32 */
+            total: number | string;
+            /** Format: int32 */
+            pagina: number | string;
+            /** Format: int32 */
+            tamanho: number | string;
+        };
+        ListaPaginadaOfInsumoResposta: {
+            itens: components["schemas"]["InsumoResposta"][];
+            /** Format: int32 */
+            total: number | string;
+            /** Format: int32 */
+            pagina: number | string;
+            /** Format: int32 */
+            tamanho: number | string;
+        };
+        ListaPaginadaOfModeloResumo: {
+            itens: components["schemas"]["ModeloResumo"][];
+            /** Format: int32 */
+            total: number | string;
+            /** Format: int32 */
+            pagina: number | string;
+            /** Format: int32 */
+            tamanho: number | string;
+        };
+        MedidasEntrada: {
+            /** Format: double */
+            larguraCapaMm: null | number | string;
+            /** Format: double */
+            alturaCapaMm: null | number | string;
+            /** Format: double */
+            larguraMioloMm: null | number | string;
+            /** Format: double */
+            alturaMioloMm: null | number | string;
+            /** Format: int16 */
+            folhas: null | number | string;
+            /** Format: double */
+            espessuraCapaMm: null | number | string;
+            /** Format: int16 */
+            maximoFuros: null | number | string;
+            /** Format: double */
+            ladoFuroMm: null | number | string;
+            /** Format: double */
+            espacoFurosMm: null | number | string;
+            /** Format: double */
+            margemVerticalMm: null | number | string;
+            /** Format: double */
+            margemFuroMm: null | number | string;
+            /** Format: double */
+            comprimentoWireoMm: null | number | string;
+            /** Format: double */
+            sobraDobraMm: null | number | string;
+        };
+        MedidasModelo: {
+            /** Format: double */
+            larguraCapaMm: number | string;
+            /** Format: double */
+            alturaCapaMm: number | string;
+            /** Format: double */
+            larguraMioloMm: number | string;
+            /** Format: double */
+            alturaMioloMm: number | string;
+            /** Format: int16 */
+            folhas: number | string;
+            /** Format: double */
+            espessuraCapaMm: number | string;
+            /** Format: int16 */
+            maximoFuros: number | string;
+            /** Format: double */
+            ladoFuroMm: number | string;
+            /** Format: double */
+            espacoFurosMm: number | string;
+            /** Format: double */
+            margemVerticalMm: number | string;
+            /** Format: double */
+            margemFuroMm: number | string;
+            /** Format: double */
+            comprimentoWireoMm: number | string;
+            /** Format: double */
+            sobraDobraMm: null | number | string;
+        };
+        ModeloEntrada: {
+            nome: null | string;
+            descricao: null | string;
+            tipoPeca: null | string;
+            encadernacao: null | string;
+            /** Format: uuid */
+            papelId: null | string;
+            medidas: null | components["schemas"]["MedidasEntrada"];
+            /** Format: double */
+            precoBase: null | number | string;
+            /** Format: int16 */
+            prazoDiasUteis: null | number | string;
+            publicado?: null | boolean;
+            /** Format: int32 */
+            versao?: null | number | string;
+        };
+        ModeloResposta: {
+            /** Format: uuid */
+            id: string;
+            nome: string;
+            descricao: null | string;
+            tipoPeca: string;
+            encadernacao: string;
+            /** Format: uuid */
+            papelId: string;
+            medidas: components["schemas"]["MedidasModelo"];
+            /** Format: double */
+            precoBase: number | string;
+            /** Format: int16 */
+            prazoDiasUteis: null | number | string;
+            publicado: boolean;
+            /** Format: int32 */
+            versao: number | string;
+            /** Format: date-time */
+            criadoEm: string;
+            /** Format: date-time */
+            atualizadoEm: string;
+            partes: components["schemas"]["ParteResposta"][];
+            incompatibilidades: components["schemas"]["IncompatibilidadeResposta"][];
+            dependencias: components["schemas"]["DependenciaResposta"][];
+        };
+        ModeloResumo: {
+            /** Format: uuid */
+            id: string;
+            nome: string;
+            descricao: null | string;
+            tipoPeca: string;
+            encadernacao: string;
+            /** Format: double */
+            precoBase: number | string;
+            /** Format: int16 */
+            prazoDiasUteis: null | number | string;
+            publicado: boolean;
+            /** Format: int32 */
+            versao: number | string;
+        };
+        OpcaoEntrada: {
+            /** Format: uuid */
+            id: null | string;
+            nome: null | string;
+            valor: null | components["schemas"]["JsonElement"];
+            /** Format: double */
+            acrescimo: null | number | string;
+            padrao: boolean;
+            ativo?: null | boolean;
+        };
+        OpcaoResposta: {
+            /** Format: uuid */
+            id: string;
+            nome: string;
+            valor: components["schemas"]["JsonElement"];
+            /** Format: double */
+            acrescimo: number | string;
+            padrao: boolean;
+            ativo: boolean;
+        };
+        ParteEntrada: {
+            /** Format: uuid */
+            id: null | string;
+            codigo: null | string;
+            nome: null | string;
+            permissao: null | string;
+            obrigatoria: boolean;
+            opcoes: null | components["schemas"]["OpcaoEntrada"][];
+            area: null | components["schemas"]["AreaEntrada"];
+        };
+        ParteResposta: {
+            /** Format: uuid */
+            id: string;
+            codigo: string;
+            nome: string;
+            permissao: string;
+            obrigatoria: boolean;
+            opcoes: components["schemas"]["OpcaoResposta"][];
+            area: null | components["schemas"]["AreaResposta"];
+        };
+        PartesEntrada: {
+            partes: null | components["schemas"]["ParteEntrada"][];
+            /** Format: int32 */
+            versao?: null | number | string;
         };
         ProblemDetails: {
             type?: null | string;
@@ -78,6 +754,1383 @@ export interface operations {
             };
             /** @description Unauthorized */
             401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    ListarClientes: {
+        parameters: {
+            query?: {
+                q?: string;
+                pagina?: number | string;
+                tamanho?: number | string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ListaPaginadaOfClienteResposta"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    CriarCliente: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ClienteEntrada"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClienteResposta"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
+                };
+            };
+        };
+    };
+    ObterCliente: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClienteResposta"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    ExcluirCliente: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    EditarCliente: {
+        parameters: {
+            query?: never;
+            header?: {
+                "If-Match"?: string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ClienteEntrada"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClienteResposta"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
+                };
+            };
+        };
+    };
+    ListarFornecedores: {
+        parameters: {
+            query?: {
+                q?: string;
+                pagina?: number | string;
+                tamanho?: number | string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ListaPaginadaOfFornecedorResposta"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    CriarFornecedor: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FornecedorEntrada"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FornecedorResposta"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
+                };
+            };
+        };
+    };
+    ObterFornecedor: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FornecedorResposta"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    ExcluirFornecedor: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    EditarFornecedor: {
+        parameters: {
+            query?: never;
+            header?: {
+                "If-Match"?: string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FornecedorEntrada"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FornecedorResposta"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
+                };
+            };
+        };
+    };
+    ListarInsumos: {
+        parameters: {
+            query?: {
+                q?: string;
+                pagina?: number | string;
+                tamanho?: number | string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ListaPaginadaOfInsumoResposta"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    CriarInsumo: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InsumoEntrada"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InsumoResposta"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
+                };
+            };
+        };
+    };
+    ObterInsumo: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InsumoResposta"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    ExcluirInsumo: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    EditarInsumo: {
+        parameters: {
+            query?: never;
+            header?: {
+                "If-Match"?: string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InsumoEntrada"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InsumoResposta"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
+                };
+            };
+        };
+    };
+    SubstituirFornecedoresDoInsumo: {
+        parameters: {
+            query?: never;
+            header?: {
+                "If-Match"?: string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InsumoFornecedoresEntrada"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InsumoResposta"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
+                };
+            };
+        };
+    };
+    ListarModelos: {
+        parameters: {
+            query?: {
+                q?: string;
+                publicado?: boolean;
+                pagina?: number | string;
+                tamanho?: number | string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ListaPaginadaOfModeloResumo"];
+                };
+            };
+        };
+    };
+    CriarModelo: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ModeloEntrada"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModeloResposta"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
+                };
+            };
+        };
+    };
+    ObterModelo: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModeloResposta"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    ExcluirModelo: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    EditarModelo: {
+        parameters: {
+            query?: never;
+            header?: {
+                "If-Match"?: string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ModeloEntrada"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModeloResposta"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
+                };
+            };
+        };
+    };
+    SubstituirPartesDoModelo: {
+        parameters: {
+            query?: never;
+            header?: {
+                "If-Match"?: string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PartesEntrada"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModeloResposta"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
+                };
+            };
+        };
+    };
+    SubstituirCombinacoesDoModelo: {
+        parameters: {
+            query?: never;
+            header?: {
+                "If-Match"?: string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CombinacoesEntrada"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModeloResposta"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
+                };
+            };
+        };
+    };
+    ListarFichasDoModelo: {
+        parameters: {
+            query?: {
+                pagina?: number | string;
+                tamanho?: number | string;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ListaPaginadaOfFichaResposta"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    CriarFichaDoModelo: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FichaEntrada"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FichaResposta"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
+                };
+            };
+        };
+    };
+    TornarFichaVigente: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FichaResposta"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

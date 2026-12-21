@@ -16,8 +16,8 @@ public sealed record InsumoEntrada(string? Nome, string? Unidade, decimal? Custo
 /// <summary>Um fornecedor na lista de um insumo; <c>Preferido</c> marca o principal.</summary>
 public sealed record InsumoFornecedorEntrada(Guid? FornecedorId, string? CodigoFornecedor, decimal? UltimoCusto, bool Preferido);
 
-/// <summary>Corpo do PUT: a lista inteira que passa a valer.</summary>
-public sealed record InsumoFornecedoresEntrada(List<InsumoFornecedorEntrada>? Fornecedores)
+/// <summary>Corpo do PUT: a lista inteira que passa a valer e a versão do insumo que a pessoa viu (ou If-Match).</summary>
+public sealed record InsumoFornecedoresEntrada(List<InsumoFornecedorEntrada>? Fornecedores, int? Versao = null)
 {
     public InsumoFornecedoresEntrada Normalizar() => this with
     {

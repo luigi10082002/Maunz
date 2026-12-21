@@ -35,6 +35,9 @@ Criados pelo realm `keycloak/maunz-realm.json`. As senhas são óbvias de propó
 |---|---|---|
 | `cliente.dev` | `dev123` | cliente |
 | `papeleiro.dev` | `dev123` | papeleiro |
+| `estoque.dev` | `dev123` | estoque |
+
+Quem já tem o Keycloak rodando: o realm só é importado quando não existe, então o `estoque.dev` não aparece sozinho. Crie-o em `http://localhost:8080` (admin / `admin_dev`, realm maunz, Users, com o papel de realm `estoque` e senha `dev123` não temporária) ou apague o volume (`docker compose down -v`) e suba de novo.
 
 O client `maunz-web` (público, PKCE) é o do site. O client `maunz-dev-teste` existe só para obter token por senha pela linha de comando:
 
@@ -50,6 +53,10 @@ dotnet test        # na pasta 07-sistema; sobe um PostgreSQL real pelo Testconta
 ```
 
 Os testes não usam o Keycloak: geram tokens assinados com uma chave só dos testes. Se o Testcontainers falhar ao baixar a imagem do Ryuk com `unauthorized` (credenciais antigas no `~/.docker/config.json`), rode com `TESTCONTAINERS_RYUK_DISABLED=true`.
+
+## Testes de ponta a ponta do front
+
+Com Keycloak, API (`dotnet run --launch-profile http`) e `npm run dev` no ar: `cd web && npx playwright test` (script `npm run e2e`; usa o Chrome instalado, celular 360 px e computador 1280 px). Cria registros com o prefixo `E2E ` e apaga ao fim.
 
 ## Tipos do front
 
