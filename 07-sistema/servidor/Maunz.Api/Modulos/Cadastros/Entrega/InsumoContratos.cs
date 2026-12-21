@@ -21,7 +21,7 @@ public sealed record InsumoFornecedoresEntrada(List<InsumoFornecedorEntrada>? Fo
 {
     public InsumoFornecedoresEntrada Normalizar() => this with
     {
-        Fornecedores = Fornecedores?.Select(f => f with { CodigoFornecedor = Normalizacao.TextoOuNulo(f.CodigoFornecedor) }).ToList(),
+        Fornecedores = Fornecedores?.Select(f => f is null ? f! : f with { CodigoFornecedor = Normalizacao.TextoOuNulo(f.CodigoFornecedor) }).ToList(),
     };
 }
 
@@ -61,6 +61,9 @@ public sealed class InsumoFornecedoresValidador : AbstractValidator<InsumoFornec
     public InsumoFornecedoresValidador()
     {
         RuleFor(x => x.Fornecedores).NotNull().WithMessage("Informe a lista de fornecedores (pode ser vazia).");
+        RuleFor(x => x.Fornecedores!).Must(l => l.All(f => f is not null)).WithMessage("Há um item vazio na lista.").When(x => x.Fornecedores is not null);
+        When(x => x.Fornecedores is null || x.Fornecedores.All(f => f is not null), () =>
+        {
         RuleFor(x => x.Fornecedores!).Must(l => l.Count(f => f.Preferido) <= 1).WithMessage("Só um fornecedor pode ser o principal.")
             .Must(l => l.Count == 0 || l.Any(f => f.Preferido)).WithMessage("Marque um fornecedor como principal.")
             .Must(l => l.Where(f => f.FornecedorId is not null).Select(f => f.FornecedorId).Distinct().Count() == l.Count(f => f.FornecedorId is not null)).WithMessage("O mesmo fornecedor aparece mais de uma vez.")
@@ -71,6 +74,7 @@ public sealed class InsumoFornecedoresValidador : AbstractValidator<InsumoFornec
             f.RuleFor(v => v.CodigoFornecedor).MaximumLength(40);
             f.RuleFor(v => v.UltimoCusto).GreaterThanOrEqualTo(0m).WithMessage("O custo não pode ser negativo.")
                 .PrecisionScale(12, 4, false).WithMessage("O custo aceita até 8 dígitos e 4 casas decimais.");
+        });
         });
     }
 }

@@ -38,9 +38,13 @@ if (config.GetValue<bool>("Banco:MigrarAoIniciar"))
 app.UseExceptionHandler(erro => erro.Run(async http =>
 {
     var excecao = http.Features.Get<IExceptionHandlerFeature>()?.Error;
-    var (status, titulo) = excecao is TokenInvalidoException
-        ? (StatusCodes.Status400BadRequest, excecao.Message)
-        : (StatusCodes.Status500InternalServerError, "Erro inesperado.");
+    // Corpo malformado ou vazio chega como BadHttpRequestException, que já traz o status certo (400).
+    var (status, titulo) = excecao switch
+    {
+        TokenInvalidoException => (StatusCodes.Status400BadRequest, excecao.Message),
+        BadHttpRequestException pedido => (pedido.StatusCode, "Pedido inválido."),
+        _ => (StatusCodes.Status500InternalServerError, "Erro inesperado."),
+    };
     http.Response.StatusCode = status;
     await http.RequestServices.GetRequiredService<IProblemDetailsService>().WriteAsync(new ProblemDetailsContext
     {
