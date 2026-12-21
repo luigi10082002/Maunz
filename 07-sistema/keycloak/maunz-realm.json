@@ -66,6 +66,24 @@
       "realmRoles": [
         "papeleiro"
       ]
+    },
+    {
+      "username": "estoque.dev",
+      "enabled": true,
+      "emailVerified": true,
+      "firstName": "Estoque",
+      "lastName": "Dev",
+      "email": "estoque.dev@maunz.local",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "dev123",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "estoque"
+      ]
     }
   ],
   "clients": [

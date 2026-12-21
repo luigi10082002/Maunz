@@ -56,7 +56,7 @@ public sealed class InsumoRotas : IRotas
 
         grupo.MapPut("/{id:guid}/fornecedores", SubstituirFornecedores)
             .WithName("SubstituirFornecedoresDoInsumo")
-            .WithSummary("Troca a lista inteira de fornecedores do insumo (vazia remove todos; no máximo um principal; repetir é seguro).")
+            .WithSummary("Troca a lista inteira de fornecedores do insumo. Exige a versão atual (If-Match ou campo versao). Vazia remove todos; no máximo um principal; repetir é seguro.")
             .Produces<InsumoResposta>()
             .ProducesProblem(StatusCodes.Status404NotFound)
             .ProducesValidationProblem(StatusCodes.Status422UnprocessableEntity)
@@ -157,15 +157,20 @@ public sealed class InsumoRotas : IRotas
     private static Task<IResult> Excluir(Guid id, MaunzDbContext banco, TimeProvider relogio, CancellationToken ct) =>
         CadastroComum.ExcluirAsync(banco, banco.Insumos, id, relogio, ct);
 
-    private static async Task<IResult> SubstituirFornecedores(Guid id, InsumoFornecedoresEntrada corpo, IValidator<InsumoFornecedoresEntrada> validador,
+    private static async Task<IResult> SubstituirFornecedores(Guid id, InsumoFornecedoresEntrada corpo, [FromHeader(Name = "If-Match")] string? seNaoMudou, IValidator<InsumoFornecedoresEntrada> validador,
         MaunzDbContext banco, TimeProvider relogio, CancellationToken ct)
     {
         var dados = corpo.Normalizar();
         var validacao = await validador.ValidateAsync(dados, ct);
+        var versao = CadastroComum.LerVersao(seNaoMudou) ?? dados.Versao;
+        if (versao is null) validacao.Errors.Add(new("versao", "Informe a versão atual (If-Match ou campo versao)."));
         if (!validacao.IsValid) return Respostas.Invalido(validacao);
 
         var insumo = await banco.Insumos.SingleOrDefaultAsync(i => i.Id == id, ct);
         if (insumo is null) return NaoEncontrado();
+
+        banco.Entry(insumo).Property(i => i.Versao).OriginalValue = versao!.Value;
+        if (insumo.Versao != versao.Value) return Respostas.VersaoAntiga();
 
         // Fornecedor inexistente ou excluído (o filtro de exclusão lógica já o esconde) não entra na lista.
         var pedidos = dados.Fornecedores!;

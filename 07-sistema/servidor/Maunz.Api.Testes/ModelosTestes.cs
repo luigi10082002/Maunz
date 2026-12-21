@@ -447,7 +447,7 @@ public sealed class ModelosTestes(BancoFixture banco) : IAsyncLifetime
         Assert.Equal(HttpStatusCode.UnprocessableEntity, opcoes.StatusCode);
 
         var insumo = await (await _papeleiro.PostAsJsonAsync("/api/v1/insumos", new InsumoEntrada("Fita", "m", 1m, 1m))).Content.ReadFromJsonAsync<InsumoResposta>();
-        var fornecedores = await _papeleiro.PutAsync($"/api/v1/insumos/{insumo!.Id}/fornecedores", new StringContent("{\"fornecedores\":[null]}", System.Text.Encoding.UTF8, "application/json"));
+        var fornecedores = await _papeleiro.PutAsync($"/api/v1/insumos/{insumo!.Id}/fornecedores", new StringContent("{\"fornecedores\":[null],\"versao\":1}", System.Text.Encoding.UTF8, "application/json"));
         Assert.Equal(HttpStatusCode.UnprocessableEntity, fornecedores.StatusCode);
         Assert.Contains("fornecedores", (await ErrosAsync(fornecedores)).Keys);
     }

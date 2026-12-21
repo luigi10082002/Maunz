@@ -8,14 +8,20 @@
     "build": "tsc -b && vite build",
     "lint": "oxlint",
     "preview": "vite preview",
-    "gerar-tipos": "openapi-typescript ${VITE_API_URL:-http://localhost:5080}/openapi/v1.json -o src/api/esquema.d.ts"
+    "gerar-tipos": "openapi-typescript ${VITE_API_URL:-http://localhost:5080}/openapi/v1.json -o src/api/esquema.d.ts",
+    "e2e": "playwright test"
   },
   "dependencies": {
+    "ag-grid-community": "^37.0.0",
+    "ag-grid-react": "^37.0.0",
     "oidc-client-ts": "^3.5.0",
     "react": "^19.3.1",
-    "react-dom": "^19.3.1"
+    "react-dom": "^19.3.1",
+    "react-hook-form": "^7.94.0",
+    "react-router": "^8.5.5"
   },
   "devDependencies": {
+    "@playwright/test": "^1.66.1",
     "@types/node": "^26.6.12",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",

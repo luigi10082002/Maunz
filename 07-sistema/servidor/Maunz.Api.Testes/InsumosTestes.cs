@@ -46,8 +46,10 @@ public sealed class InsumosTestes(BancoFixture banco) : IAsyncLifetime
 
     private static InsumoFornecedorEntrada Vinculo(Guid fornecedor, bool principal = false, string? codigo = null, decimal? custo = null) => new(fornecedor, codigo, custo, principal);
 
-    private Task<HttpResponseMessage> Substituir(Guid insumo, params InsumoFornecedorEntrada[] lista) =>
-        _estoque.PutAsJsonAsync($"{Rota}/{insumo}/fornecedores", new InsumoFornecedoresEntrada([.. lista]));
+    private async Task<int> VersaoAsync(Guid insumo) => (await _estoque.GetFromJsonAsync<InsumoResposta>($"{Rota}/{insumo}"))!.Versao;
+
+    private async Task<HttpResponseMessage> Substituir(Guid insumo, params InsumoFornecedorEntrada[] lista) =>
+        await _estoque.PutAsJsonAsync($"{Rota}/{insumo}/fornecedores", new InsumoFornecedoresEntrada([.. lista], await VersaoAsync(insumo)));
 
     private static async Task<Dictionary<string, string[]>> ErrosAsync(HttpResponseMessage resposta)
     {
@@ -181,7 +183,7 @@ public sealed class InsumosTestes(BancoFixture banco) : IAsyncLifetime
         Assert.Equal(HttpStatusCode.OK, vazia.StatusCode);
         Assert.Empty((await vazia.Content.ReadFromJsonAsync<InsumoResposta>())!.Fornecedores);
         Assert.Equal(0, await _api.NoBancoAsync(b => b.InsumoFornecedores.CountAsync()));
-        var semCorpo = await _estoque.PutAsJsonAsync($"{Rota}/{insumo.Id}/fornecedores", new InsumoFornecedoresEntrada(null));
+        var semCorpo = await _estoque.PutAsJsonAsync($"{Rota}/{insumo.Id}/fornecedores", new InsumoFornecedoresEntrada(null, await VersaoAsync(insumo.Id)));
         Assert.Equal(HttpStatusCode.UnprocessableEntity, semCorpo.StatusCode);
     }
 
@@ -201,7 +203,7 @@ public sealed class InsumosTestes(BancoFixture banco) : IAsyncLifetime
         Assert.Equal(HttpStatusCode.UnprocessableEntity, inexistente.StatusCode);
 
         Assert.Equal(["Bom"], (await _estoque.GetFromJsonAsync<InsumoResposta>($"{Rota}/{insumo.Id}"))!.Fornecedores.Select(f => f.Nome));
-        Assert.Equal(HttpStatusCode.NotFound, (await Substituir(Guid.NewGuid(), Vinculo(bom, true))).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await _estoque.PutAsJsonAsync($"{Rota}/{Guid.NewGuid()}/fornecedores", new InsumoFornecedoresEntrada([Vinculo(bom, true)], 1))).StatusCode);
     }
 
     // CA63
@@ -219,6 +221,31 @@ public sealed class InsumosTestes(BancoFixture banco) : IAsyncLifetime
         Assert.Equal(primeira.Versao, segunda.Versao);
         Assert.Equal(primeira.Fornecedores, segunda.Fornecedores);
         Assert.Equal(2, await _api.NoBancoAsync(x => x.InsumoFornecedores.CountAsync()));
+    }
+
+    [Fact]
+    public async Task Put_de_fornecedores_exige_a_versao_atual()
+    {
+        var insumo = await CadastrarAsync(Novo("Fita"));
+        var a = await FornecedorAsync("A");
+        var url = $"{Rota}/{insumo.Id}/fornecedores";
+
+        var sem = await _estoque.PutAsJsonAsync(url, new InsumoFornecedoresEntrada([Vinculo(a, true)]));
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, sem.StatusCode);
+        Assert.Contains("versao", (await ErrosAsync(sem)).Keys);
+
+        var antiga = await _estoque.PutAsJsonAsync(url, new InsumoFornecedoresEntrada([Vinculo(a, true)], insumo.Versao + 5));
+        Assert.Equal(HttpStatusCode.Conflict, antiga.StatusCode);
+        Assert.Empty((await _estoque.GetFromJsonAsync<InsumoResposta>($"{Rota}/{insumo.Id}"))!.Fornecedores);
+
+        var pedido = new HttpRequestMessage(HttpMethod.Put, url) { Content = JsonContent.Create(new InsumoFornecedoresEntrada([Vinculo(a, true)])) };
+        pedido.Headers.TryAddWithoutValidation("If-Match", $"\"{insumo.Versao}\"");
+        var pelaCabecalho = await _estoque.SendAsync(pedido);
+        Assert.Equal(HttpStatusCode.OK, pelaCabecalho.StatusCode);
+
+        var velha = await _estoque.PutAsJsonAsync(url, new InsumoFornecedoresEntrada([], insumo.Versao));
+        Assert.Equal(HttpStatusCode.Conflict, velha.StatusCode);
+        Assert.Single((await _estoque.GetFromJsonAsync<InsumoResposta>($"{Rota}/{insumo.Id}"))!.Fornecedores);
     }
 
     [Fact]

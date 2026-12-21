@@ -12,6 +12,14 @@ export const gerenteDeLogin = new UserManager({
   userStore: new WebStorageStateStore({ store: window.sessionStorage }),
 })
 
+const CHAVE_VOLTA = 'maunz:voltar'
+
+/** Guarda a tela atual para voltar a ela depois do login. */
+export function entrar(): Promise<void> {
+  window.sessionStorage.setItem(CHAVE_VOLTA, window.location.pathname + window.location.search)
+  return gerenteDeLogin.signinRedirect()
+}
+
 let conclusao: Promise<void> | undefined
 
 /** Se a página voltou do Keycloak com ?code=, conclui o login e limpa o endereço. Só roda uma vez: o código não vale duas. */
@@ -20,7 +28,9 @@ export function concluirLoginSeHouver(): Promise<void> {
     const parametros = new URLSearchParams(window.location.search)
     if (!parametros.has('code') || !parametros.has('state')) return
     await gerenteDeLogin.signinRedirectCallback()
-    window.history.replaceState({}, document.title, window.location.pathname)
+    const volta = window.sessionStorage.getItem(CHAVE_VOLTA)
+    window.sessionStorage.removeItem(CHAVE_VOLTA)
+    window.history.replaceState({}, document.title, volta?.startsWith('/') ? volta : window.location.pathname)
   })()
   return conclusao
 }
