@@ -15,8 +15,10 @@ public static class CadastrosModulo
             .AddSingleton<IValidator<ModeloEntrada>, ModeloValidador>()
             .AddSingleton<IValidator<PartesEntrada>, PartesValidador>()
             .AddSingleton<IValidator<CombinacoesEntrada>, CombinacoesValidador>()
+            .AddSingleton<IValidator<FichaEntrada>, FichaValidador>()
             .AddSingleton<IRotas, ClienteRotas>()
             .AddSingleton<IRotas, FornecedorRotas>()
             .AddSingleton<IRotas, InsumoRotas>()
-            .AddSingleton<IRotas, ModeloRotas>();
+            .AddSingleton<IRotas, ModeloRotas>()
+            .AddSingleton<IRotas, FichaRotas>();
 }

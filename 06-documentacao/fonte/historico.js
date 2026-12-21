@@ -26,4 +26,5 @@ module.exports = [
   ['1.23', '20/12/2026', 'Sprint 3, P4: API de fornecedores; fornecedor ganha prazo de entrega em dias e condição de pagamento.'],
   ['1.24', '20/12/2026', 'Sprint 3, P5: API de insumos, com a lista de fornecedores de cada insumo e o principal.'],
   ['1.25', '21/12/2026', 'Sprint 3, P6: API de modelos do catálogo; o que um modelo precisa ter para ser publicado e o destino das opções retiradas.'],
+  ['1.26', '21/12/2026', 'Sprint 3, P7: API de ficha técnica; ficha sem alteração depois de criada e unidade da fórmula igual à do insumo.'],
 ];

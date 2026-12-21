@@ -1,0 +1,28 @@
+{
+  "origem": "05-produto/prototipo/src/modelo.js, função medidas()",
+  "elastico": {
+    "ilhosMm": 15,
+    "prenderMm": 15,
+    "tensaoMm": 30
+  },
+  "casos": [
+    {
+      "gramatura": 75,
+      "espessuraFolhaMm": 0.1,
+      "folhas": 96,
+      "alturaCapaMm": 215,
+      "espessuraCapaMm": 1.9,
+      "grossuraMm": 13.400000000000002,
+      "corteElasticoMm": 271.8
+    },
+    {
+      "gramatura": 90,
+      "espessuraFolhaMm": 0.11,
+      "folhas": 96,
+      "alturaCapaMm": 215,
+      "espessuraCapaMm": 1.9,
+      "grossuraMm": 14.36,
+      "corteElasticoMm": 273.72
+    }
+  ]
+}

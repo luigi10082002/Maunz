@@ -9,6 +9,7 @@ Cada pacote de alterações entra aqui, do mais novo para o mais antigo, com a s
 - S3 · P4 (#3): API de fornecedores, no molde dos cadastros.
 - S3 · P5 (#4): API de insumos, com a lista de fornecedores de cada insumo e o principal.
 - S3 · P6 (#5): API de modelos do catálogo, com partes, opções, áreas, combinações proibidas e dependências; a lista pública mostra só os publicados. Pedidos malformados, itens vazios em listas e páginas fora do alcance deixam de dar erro interno em todos os cadastros. Documento 1.25.
+- S3 · P7 (#6): API de ficha técnica, com versões, uma vigente por modelo e a fórmula do corte do elástico igual à do protótipo. Testes do servidor mais rápidos, com um banco modelo. Documento 1.26.
 
 ## 2026-12-20 · Processo de sprints
 - Uma sprint por módulo, com Scrum e quadro Kanban no GitHub: milestones S3 a S11, etiquetas `modulo:*` e `tipo:*`, modelos de issue e de pull request, este registro de mudanças e as tarefas da S3 (#1 a #7). Documento 1.19.

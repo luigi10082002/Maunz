@@ -11,7 +11,7 @@ public sealed class MigracaoTestes(BancoFixture banco)
     private async Task<MaunzDbContext> ContextoMigradoAsync()
     {
         var opcoes = new DbContextOptionsBuilder<MaunzDbContext>()
-            .UseNpgsql(await banco.CriarBancoAsync(), MaunzDbContext.MapearEnums).Options;
+            .UseNpgsql(await banco.CriarBancoVazioAsync(), MaunzDbContext.MapearEnums).Options;
         var contexto = new MaunzDbContext(opcoes);
         await contexto.MigrarAsync();
         return contexto;
