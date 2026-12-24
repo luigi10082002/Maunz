@@ -213,6 +213,7 @@ public sealed class MaunzDbContext(DbContextOptions<MaunzDbContext> opcoes) : Db
             e.HasIndex(x => x.Nome).IsUnique();
             e.Property(x => x.Gramatura).HasColumnName("gramatura");
             e.Property(x => x.EspessuraFolhaMm).HasColumnName("espessura_folha_mm").HasColumnType("numeric(5,3)");
+            e.Property(x => x.Versao).IsRowVersion();
         });
 
         m.Entity<Modelo>(e =>

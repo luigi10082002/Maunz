@@ -70,7 +70,7 @@ public sealed class PartesValidador : AbstractValidator<PartesEntrada>
             p.RuleForEach(v => v.Opcoes).ChildRules(o =>
             {
                 o.RuleFor(v => v.Nome).NotEmpty().WithMessage("Informe o nome.").MaximumLength(80);
-                o.RuleFor(v => v.Valor).Must(j => j is { ValueKind: not (JsonValueKind.Null or JsonValueKind.Undefined) }).WithMessage("Informe o valor (JSON).");
+                o.RuleFor(v => v.Valor).Must(j => j is { ValueKind: not (JsonValueKind.Null or JsonValueKind.Undefined) }).WithMessage((o, _) => $"Falta dizer como a opção \"{o.Nome}\" aparece no 3D.");
                 o.RuleFor(v => v.Acrescimo).PrecisionScale(12, 2, false).WithMessage("O acréscimo aceita até 10 dígitos e 2 casas decimais.");
             });
             p.RuleFor(v => v.Area).SetValidator(new AreaValidador()!);
@@ -107,8 +107,8 @@ public sealed class AreaValidador : AbstractValidator<AreaEntrada>
 
     private void Medida(System.Linq.Expressions.Expression<Func<AreaEntrada, decimal?>> campo, string nome, bool zeroPermitido = false)
     {
-        var regra = RuleFor(campo).NotNull().WithMessage($"{nome} é obrigatório.");
-        if (zeroPermitido) regra.GreaterThanOrEqualTo(0m).WithMessage($"{nome} não pode ser negativo.");
+        var regra = RuleFor(campo).NotNull().WithMessage($"{nome} é {(nome.StartsWith("A ") ? "obrigatória" : "obrigatório")}.");
+        if (zeroPermitido) regra.GreaterThanOrEqualTo(0m).WithMessage($"{nome} não pode ser {(nome.StartsWith("A ") ? "negativa" : "negativo")}.");
         else regra.GreaterThan(0m).WithMessage($"{nome} precisa ser maior que zero.");
         regra.PrecisionScale(6, 2, false).WithMessage($"{nome} aceita até 4 dígitos inteiros e 2 casas decimais.");
     }

@@ -3,7 +3,7 @@ import { Link, useLocation, useSearchParams } from 'react-router'
 import { chamar, ErroDaApi, type Pagina } from '../api/cliente'
 import { useSessao } from '../sessao'
 
-export type Coluna<T> = { titulo: string; valor: (item: T) => string }
+export type Coluna<T> = { titulo: string; valor: (item: T) => string; classe?: (item: T) => string | undefined }
 
 type Props<T extends { id: string }> = {
   titulo: string
@@ -143,7 +143,7 @@ export function ListaCadastro<T extends { id: string }>({ titulo, recurso, rotaB
                     {colunas.slice(1).map((c) => {
                       const v = c.valor(item)
                       return v ? (
-                        <span key={c.titulo}>
+                        <span key={c.titulo} className={c.classe?.(item)}>
                           {c.titulo}: {v}
                         </span>
                       ) : null

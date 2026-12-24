@@ -1,8 +1,9 @@
-import { useEffect, useRef, useState, type SyntheticEvent } from 'react'
+import { useEffect, useRef, useState, type ReactNode, type SyntheticEvent } from 'react'
 import { useForm } from 'react-hook-form'
-import { Link, useBlocker, useNavigate, useParams } from 'react-router'
+import { Link, useLocation, useNavigate, useParams } from 'react-router'
 import { chamar, ErroDaApi } from '../api/cliente'
 import { useSessao } from '../sessao'
+import { AvisoDeConflito, AvisoDeSaida } from './Avisos'
 import { Campo, type CampoConfig } from './Campo'
 import { Dialogo } from './Dialogo'
 
@@ -19,14 +20,29 @@ type Props<R extends { versao: number | string }> = {
   vazio: Valores
   deResposta: (r: R) => Valores
   paraCorpo: (v: Valores) => Record<string, unknown>
+  /** O cadastro não tem exclusão. */
+  semExcluir?: boolean
   /** Aviso extra na confirmação de excluir. */
   avisoAoExcluir?: string
+  /** Depois de cadastrar, abre esta tela em vez da lista. */
+  telaAposCriar?: (r: R) => string
+  /** Parte da tela de edição com salvamento próprio (usa e devolve a versão do registro). */
+  extra?: (e: Extra<R>) => ReactNode
+}
+
+export type Extra<R> = {
+  registro: R
+  versao: number
+  setVersao: (v: number) => void
+  setSujo: (sujo: boolean) => void
+  aoRecarregar: () => void
 }
 
 type Carga<R> = { chave: string; tipo: 'erro'; mensagem: string; naoExiste: boolean } | { chave: string; tipo: 'pronto'; registro: R }
 
 /** Criar e editar um cadastro: erros do servidor junto aos campos, conflito de versão, saída com alterações e exclusão. */
-export function FormularioCadastro<R extends { versao: number | string }>({ recurso, rotaLista, singular, artigo, campos, vazio, deResposta, paraCorpo, avisoAoExcluir }: Props<R>) {
+export function FormularioCadastro<R extends { versao: number | string }>(props: Props<R>) {
+  const { recurso, rotaLista, singular } = props
   const { id } = useParams()
   const { token } = useSessao()
   const navegar = useNavigate()
@@ -70,7 +86,8 @@ export function FormularioCadastro<R extends { versao: number | string }>({ recu
   return (
     <Formulario
       key={inicial ? `${id}-${inicial.versao}` : 'novo'}
-      {...{ recurso, rotaLista, singular, artigo, campos, vazio, deResposta, paraCorpo, avisoAoExcluir, navegar, token }}
+      {...props}
+      {...{ recurso, rotaLista, singular, navegar, token }}
       id={id}
       inicial={inicial}
       aoRecarregar={() => setTentativa((n) => n + 1)}
@@ -86,8 +103,8 @@ type PropsInternas<R extends { versao: number | string }> = Props<R> & {
   aoRecarregar: () => void
 }
 
-function Formulario<R extends { versao: number | string }>({ recurso, rotaLista, singular, artigo, campos, vazio, deResposta, paraCorpo, avisoAoExcluir, id, inicial, navegar, token, aoRecarregar }: PropsInternas<R>) {
-  const { register, handleSubmit, setError, setFocus, formState } = useForm<Valores>({ defaultValues: inicial ? deResposta(inicial) : vazio })
+function Formulario<R extends { versao: number | string }>({ recurso, rotaLista, singular, artigo, campos, vazio, deResposta, paraCorpo, avisoAoExcluir, telaAposCriar, extra, semExcluir, id, inicial, navegar, token, aoRecarregar }: PropsInternas<R>) {
+  const { register, handleSubmit, setError, setFocus, reset, formState } = useForm<Valores>({ defaultValues: inicial ? deResposta(inicial) : vazio })
   const [versao, setVersao] = useState(inicial ? Number(inicial.versao) : 0)
   const [enviando, setEnviando] = useState(false)
   const emEnvio = useRef(false) // vale na hora; o botão só trava no desenho seguinte
@@ -97,19 +114,14 @@ function Formulario<R extends { versao: number | string }>({ recurso, rotaLista,
   const [concluido, setConcluido] = useState<string | null>(null)
   const nomeNovo = artigo === 'o' ? 'novo' : 'nova'
 
-  // Aviso ao sair com alterações: troca de tela pelo app e fechar a aba.
-  const bloqueio = useBlocker(({ currentLocation, nextLocation }) => concluido === null && formState.isDirty && currentLocation.pathname !== nextLocation.pathname)
-  useEffect(() => {
-    if (!formState.isDirty || concluido !== null) return
-    const aoSair = (e: BeforeUnloadEvent) => e.preventDefault()
-    window.addEventListener('beforeunload', aoSair)
-    return () => window.removeEventListener('beforeunload', aoSair)
-  }, [formState.isDirty, concluido])
+  const [extraSujo, setExtraSujo] = useState(false)
+  const [salvo, setSalvo] = useState<string | null>((useLocation().state as { aviso?: string } | null)?.aviso ?? null)
+  const [destino, setDestino] = useState(rotaLista)
 
   // Só navega depois de a tela saber que terminou, para o aviso de "sair sem salvar" não aparecer.
   useEffect(() => {
-    if (concluido !== null) navegar(rotaLista, { state: { aviso: concluido } })
-  }, [concluido, navegar, rotaLista])
+    if (concluido !== null) navegar(destino, { state: { aviso: concluido } })
+  }, [concluido, navegar, destino])
 
   const terminar = setConcluido
 
@@ -123,10 +135,20 @@ function Formulario<R extends { versao: number | string }>({ recurso, rotaLista,
     emEnvio.current = true
     setEnviando(true)
     setGeral(null)
+    setSalvo(null)
     try {
       const corpo = id ? { ...paraCorpo(valores), versao } : paraCorpo(valores)
-      await chamar(await token(), id ? 'PATCH' : 'POST', id ? `${recurso}/${id}` : recurso, corpo)
-      terminar(`${singular[0].toUpperCase()}${singular.slice(1)} ${id ? 'salv' : 'cadastrad'}${artigo === 'o' ? 'o' : 'a'}.`)
+      const resposta = await chamar<R>(await token(), id ? 'PATCH' : 'POST', id ? `${recurso}/${id}` : recurso, corpo)
+      const aviso = `${singular[0].toUpperCase()}${singular.slice(1)} ${id ? 'salv' : 'cadastrad'}${artigo === 'o' ? 'o' : 'a'}.`
+      // Com a outra parte da tela por salvar, fica aqui para nada se perder.
+      if (id && extraSujo) {
+        emEnvio.current = false
+        setVersao(Number(resposta.versao))
+        reset(deResposta(resposta))
+        return setSalvo(`${aviso} Falta salvar o resto da tela.`)
+      }
+      if (!id && telaAposCriar) setDestino(telaAposCriar(resposta))
+      terminar(aviso)
     } catch (erro) {
       emEnvio.current = false // só nas falhas: depois de salvar, a tela vai para a lista
       if (!(erro instanceof ErroDaApi)) return setGeral('Algo deu errado. Tente de novo.')
@@ -171,19 +193,8 @@ function Formulario<R extends { versao: number | string }>({ recurso, rotaLista,
       </p>
       <h1 id="titulo-form">{id ? `Editar ${singular}` : `${singular[0].toUpperCase()}${singular.slice(1)} ${nomeNovo}`}</h1>
 
-      {conflito && (
-        <div role="alert" className="caixa-erro">
-          <p>Alguém alterou {artigo === 'o' ? 'este' : 'esta'} {singular} antes de você. Se mantiver o que digitou e salvar, a alteração da outra pessoa será substituída.</p>
-          <div className="acoes">
-            <button type="button" onClick={aoRecarregar}>
-              Recarregar e perder o que digitei
-            </button>
-            <button type="button" className="secundario" onClick={() => void manterDigitado()}>
-              Manter o que digitei
-            </button>
-          </div>
-        </div>
-      )}
+      {salvo && <p role="status" className="aviso-ok">{salvo}</p>}
+      {conflito && <AvisoDeConflito o={`${artigo === 'o' ? 'este' : 'esta'} ${singular}`} aoRecarregar={aoRecarregar} aoManter={() => void manterDigitado()} />}
       {geral && (
         <p role="alert" className="caixa-erro">
           {geral}
@@ -201,7 +212,7 @@ function Formulario<R extends { versao: number | string }>({ recurso, rotaLista,
           <Link className="botao secundario" to={rotaLista}>
             Cancelar
           </Link>
-          {id && (
+          {id && !semExcluir && (
             <button type="button" className="perigo" onClick={() => setExcluindo(true)}>
               Excluir
             </button>
@@ -221,17 +232,9 @@ function Formulario<R extends { versao: number | string }>({ recurso, rotaLista,
         </div>
       </Dialogo>
 
-      <Dialogo aberto={bloqueio.state === 'blocked'} titulo="Sair sem salvar?" aoFechar={() => bloqueio.state === 'blocked' && bloqueio.reset()}>
-        <p>O que você digitou será perdido.</p>
-        <div className="acoes">
-          <button type="button" className="secundario" autoFocus onClick={() => bloqueio.state === 'blocked' && bloqueio.reset()}>
-            Continuar editando
-          </button>
-          <button type="button" className="perigo" onClick={() => bloqueio.state === 'blocked' && bloqueio.proceed()}>
-            Sair sem salvar
-          </button>
-        </div>
-      </Dialogo>
+      {inicial && extra?.({ registro: inicial, versao, setVersao, setSujo: setExtraSujo, aoRecarregar })}
+
+      <AvisoDeSaida sujo={concluido === null && (formState.isDirty || extraSujo)} />
     </section>
   )
 }

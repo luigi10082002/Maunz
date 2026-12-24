@@ -121,7 +121,8 @@ public sealed class FichasTestes(BancoFixture banco) : IAsyncLifetime
         var r = await Enviar(PorFormula(insumo: _insumo2));
 
         Assert.Equal(HttpStatusCode.UnprocessableEntity, r.StatusCode);
-        Assert.Contains("itens[0].formula", (await ErrosAsync(r)).Keys);
+        var erro = Assert.Single((await ErrosAsync(r))["itens[0].formula"]);
+        Assert.Matches("^A fórmula Corte do elástico calcula em metros, mas o insumo é medido em \\w+\\.$", erro);
         Assert.Equal(0, await _api.NoBancoAsync(b => b.Fichas.CountAsync()));
     }
 

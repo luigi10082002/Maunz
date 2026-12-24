@@ -18,7 +18,10 @@ export default function Grade<T extends { id: string }>({ itens, colunas, rotaBa
     minWidth: 120,
     sortable: false,
     suppressMovable: true,
-    cellRenderer: i === 0 ? (p: { data?: T; value: string }) => (p.data ? <Link to={`${rotaBase}/${p.data.id}`}>{p.value}</Link> : null) : undefined,
+    cellRenderer:
+      i === 0
+        ? (p: { data?: T; value: string }) => (p.data ? <Link to={`${rotaBase}/${p.data.id}`}>{p.value}</Link> : null)
+        : c.classe && ((p: { data?: T; value: string }) => <span className={p.data && c.classe?.(p.data)}>{p.value}</span>),
   }))
   return (
     <div className="grade">

@@ -902,6 +902,12 @@ namespace Maunz.Api.Infra.Banco.Migracoes
                         .HasColumnType("character varying(80)")
                         .HasColumnName("nome");
 
+                    b.Property<uint>("Versao")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
                     b.HasKey("Id");
 
                     b.HasIndex("Nome")

@@ -16,6 +16,15 @@ public sealed class Papel(Guid id, string nome, short gramatura, decimal espessu
     public string Nome { get; private set; } = nome;
     public short Gramatura { get; private set; } = gramatura;
     public decimal EspessuraFolhaMm { get; private set; } = espessuraFolhaMm;
+    /// <summary>Para a concorrência otimista: é o <c>xmin</c> da linha, que o PostgreSQL troca a cada gravação.</summary>
+    public uint Versao { get; private set; }
+
+    public void Atualizar(string nome, short gramatura, decimal espessuraFolhaMm)
+    {
+        Nome = nome;
+        Gramatura = gramatura;
+        EspessuraFolhaMm = espessuraFolhaMm;
+    }
 }
 
 /// <summary>Medidas físicas do modelo, todas em milímetros (folhas e furos em unidades).</summary>

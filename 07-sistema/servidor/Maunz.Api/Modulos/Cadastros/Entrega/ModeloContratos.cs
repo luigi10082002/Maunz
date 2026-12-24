@@ -83,8 +83,8 @@ public sealed class MedidasValidador : AbstractValidator<MedidasEntrada>
 
     private void Positiva(System.Linq.Expressions.Expression<Func<MedidasEntrada, decimal?>> campo, int precisao, int escala, string nome, bool zeroPermitido = false)
     {
-        var regra = RuleFor(campo).NotNull().WithMessage($"{nome} é obrigatória.");
-        if (zeroPermitido) regra.GreaterThanOrEqualTo(0m).WithMessage($"{nome} não pode ser negativa.");
+        var regra = RuleFor(campo).NotNull().WithMessage($"{nome} é {(nome.StartsWith("A ") ? "obrigatória" : "obrigatório")}.");
+        if (zeroPermitido) regra.GreaterThanOrEqualTo(0m).WithMessage($"{nome} não pode ser {(nome.StartsWith("A ") ? "negativa" : "negativo")}.");
         else regra.GreaterThan(0m).WithMessage($"{nome} precisa ser maior que zero.");
         regra.PrecisionScale(precisao, escala, false).WithMessage($"{nome} aceita até {precisao - escala} dígitos inteiros e {escala} casas decimais.");
     }

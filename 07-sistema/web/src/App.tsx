@@ -1,23 +1,26 @@
 import type { User } from 'oidc-client-ts'
-import { useEffect, useMemo, useState, type ReactNode } from 'react'
+import { lazy, Suspense, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { createBrowserRouter, Link, NavLink, Outlet, RouterProvider } from 'react-router'
-import { ErroDaApi, obterEu, type Eu } from './api/cliente'
-import { concluirLoginSeHouver, entrar, gerenteDeLogin } from './auth'
+import { ErroDaApi, obterEu, SESSAO_ACABOU, type Eu } from './api/cliente'
+import { concluirLoginSeHouver, entrar, entrarNaJanela, gerenteDeLogin, tokenValido } from './auth'
+import { Dialogo } from './componentes/Dialogo'
 import { ListaClientes, FormularioCliente } from './paginas/Clientes'
 import { FormularioFornecedor, ListaFornecedores } from './paginas/Fornecedores'
 import { podeAcessar, SessaoContexto, useSessao, type Area, type Sessao } from './sessao'
+
+// Estas telas só são baixadas quando abertas.
+const ListaInsumos = lazy(() => import('./paginas/Insumos').then((m) => ({ default: m.ListaInsumos })))
+const FormularioInsumo = lazy(() => import('./paginas/Insumos').then((m) => ({ default: m.FormularioInsumo })))
+const ListaModelos = lazy(() => import('./paginas/Modelos').then((m) => ({ default: m.ListaModelos })))
+const TelaModelo = lazy(() => import('./paginas/Modelos').then((m) => ({ default: m.TelaModelo })))
+const ListaPapeis = lazy(() => import('./paginas/Papeis').then((m) => ({ default: m.ListaPapeis })))
+const FormularioPapel = lazy(() => import('./paginas/Papeis').then((m) => ({ default: m.FormularioPapel })))
 
 type Estado =
   | { tipo: 'carregando' }
   | { tipo: 'anonimo' }
   | { tipo: 'logado'; eu: Eu }
   | { tipo: 'erro'; mensagem: string; sessaoAcabou: boolean }
-
-async function tokenAtual(): Promise<string> {
-  const pessoa = await gerenteDeLogin.getUser()
-  if (!pessoa || pessoa.expired) throw new ErroDaApi(401, 'Sua sessão acabou. Entre de novo.')
-  return pessoa.access_token
-}
 
 export default function App() {
   const [estado, setEstado] = useState<Estado>({ tipo: 'carregando' })
@@ -27,7 +30,9 @@ export default function App() {
     async function iniciar() {
       try {
         await concluirLoginSeHouver()
-        const pessoa: User | null = await gerenteDeLogin.getUser()
+        let pessoa: User | null = await gerenteDeLogin.getUser()
+        // Aba que ficou parada: tenta renovar antes de pedir o login.
+        if (pessoa?.expired && pessoa.refresh_token) pessoa = await gerenteDeLogin.signinSilent().catch(() => null)
         if (!ativo) return
         if (!pessoa || pessoa.expired) return setEstado({ tipo: 'anonimo' })
         const eu = await obterEu(pessoa.access_token)
@@ -68,7 +73,7 @@ export default function App() {
 }
 
 function AreaLogada({ eu }: { eu: Eu }) {
-  const sessao = useMemo<Sessao>(() => ({ eu, token: tokenAtual }), [eu])
+  const sessao = useMemo<Sessao>(() => ({ eu, token: tokenValido }), [eu])
   const [roteador] = useState(() =>
       createBrowserRouter([
         {
@@ -81,6 +86,15 @@ function AreaLogada({ eu }: { eu: Eu }) {
             { path: 'fornecedores', element: <Protegida area="fornecedores"><ListaFornecedores /></Protegida> },
             { path: 'fornecedores/novo', element: <Protegida area="fornecedores"><FormularioFornecedor /></Protegida> },
             { path: 'fornecedores/:id', element: <Protegida area="fornecedores"><FormularioFornecedor /></Protegida> },
+            { path: 'insumos', element: <Protegida area="insumos"><ListaInsumos /></Protegida> },
+            { path: 'insumos/novo', element: <Protegida area="insumos"><FormularioInsumo /></Protegida> },
+            { path: 'insumos/:id', element: <Protegida area="insumos"><FormularioInsumo /></Protegida> },
+            { path: 'modelos', element: <Protegida area="modelos"><ListaModelos /></Protegida> },
+            { path: 'modelos/novo', element: <Protegida area="modelos"><TelaModelo /></Protegida> },
+            { path: 'modelos/:id', element: <Protegida area="modelos"><TelaModelo /></Protegida> },
+            { path: 'papeis', element: <Protegida area="papeis"><ListaPapeis /></Protegida> },
+            { path: 'papeis/novo', element: <Protegida area="papeis"><FormularioPapel /></Protegida> },
+            { path: 'papeis/:id', element: <Protegida area="papeis"><FormularioPapel /></Protegida> },
             { path: '*', element: <p>Esta página não existe. <Link to="/">Ir para o início</Link></p> },
           ],
         },
@@ -99,6 +113,9 @@ function Quadro() {
   const itens: { area: Area; para: string; texto: string }[] = [
     { area: 'clientes', para: '/clientes', texto: 'Clientes' },
     { area: 'fornecedores', para: '/fornecedores', texto: 'Fornecedores' },
+    { area: 'insumos', para: '/insumos', texto: 'Insumos' },
+    { area: 'papeis', para: '/papeis', texto: 'Papéis' },
+    { area: 'modelos', para: '/modelos', texto: 'Modelos' },
   ]
   const visiveis = itens.filter((i) => podeAcessar(eu.papeis, i.area))
   return (
@@ -119,9 +136,48 @@ function Quadro() {
         <button type="button" className="secundario" onClick={() => void gerenteDeLogin.signoutRedirect()}>Sair</button>
       </header>
       <main>
-        <Outlet />
+        <Suspense fallback={<p role="status">Carregando...</p>}>
+          <Outlet />
+        </Suspense>
       </main>
+      <SessaoAcabou />
     </>
+  )
+}
+
+/** O login não pôde ser renovado: avisa sem tirar a pessoa da tela, para nada digitado se perder. */
+function SessaoAcabou() {
+  const [aberto, setAberto] = useState(false)
+  const [falha, setFalha] = useState(false)
+  useEffect(() => {
+    const abrir = () => setAberto(true)
+    window.addEventListener(SESSAO_ACABOU, abrir)
+    return () => window.removeEventListener(SESSAO_ACABOU, abrir)
+  }, [])
+
+  async function entrarDeNovo() {
+    setFalha(false)
+    try {
+      await entrarNaJanela()
+      setAberto(false)
+    } catch {
+      setFalha(true)
+    }
+  }
+
+  return (
+    <Dialogo aberto={aberto} titulo="Sua sessão acabou" aoFechar={() => setAberto(false)}>
+      <p>Entre de novo para continuar. O que você digitou continua na tela.</p>
+      {falha && <p role="alert" className="erro">Não deu para entrar. Se o navegador bloqueou a janela, permita e tente de novo.</p>}
+      <div className="acoes">
+        <button type="button" autoFocus onClick={() => void entrarDeNovo()}>
+          Entrar de novo
+        </button>
+        <button type="button" className="secundario" onClick={() => setAberto(false)}>
+          Agora não
+        </button>
+      </div>
+    </Dialogo>
   )
 }
 

@@ -4,6 +4,12 @@ import type { components } from './esquema'
 export type Eu = components['schemas']['EuResposta']
 export type Cliente = components['schemas']['ClienteResposta']
 export type Fornecedor = components['schemas']['FornecedorResposta']
+export type Insumo = components['schemas']['InsumoResposta']
+export type ModeloResumo = components['schemas']['ModeloResumo']
+export type Modelo = components['schemas']['ModeloResposta']
+export type Ficha = components['schemas']['FichaResposta']
+export type Papel = components['schemas']['PapelResposta']
+export type Fonte = components['schemas']['FonteResposta']
 
 /** Falha da API em Problem Details; `erros` traz as mensagens por campo (422 e 409 de repetido). */
 export class ErroDaApi extends Error {
@@ -25,6 +31,10 @@ function mensagemPadrao(status: number): string {
   return 'Algo deu errado. Tente de novo.'
 }
 
+/** Aviso para a tela: o login não vale mais e é preciso entrar de novo. */
+export const SESSAO_ACABOU = 'maunz:sessao-acabou'
+export const avisarSessaoAcabou = () => window.dispatchEvent(new Event(SESSAO_ACABOU))
+
 /** Chama a API com o token; devolve o JSON (ou nada, no 204) e lança ErroDaApi nas falhas. */
 export async function chamar<T>(token: string, metodo: string, caminho: string, corpo?: unknown, sinal?: AbortSignal): Promise<T> {
   let resposta: Response
@@ -40,6 +50,7 @@ export async function chamar<T>(token: string, metodo: string, caminho: string, 
     throw new ErroDaApi(0, 'Não conseguimos falar com o servidor. Confira a internet e tente de novo.')
   }
   if (!resposta.ok) {
+    if (resposta.status === 401) avisarSessaoAcabou()
     const problema = await resposta.json().catch(() => null)
     const erros = problema?.errors as Record<string, string[]> | undefined
     const util = resposta.status === 409 || resposta.status === 422
@@ -49,3 +60,13 @@ export async function chamar<T>(token: string, metodo: string, caminho: string, 
 }
 
 export const obterEu = (token: string) => chamar<Eu>(token, 'GET', '/api/v1/eu')
+
+/** Todas as páginas de uma lista, para as caixas de escolha. */
+export async function buscarTodos<T>(token: string, caminho: string, sinal?: AbortSignal): Promise<T[]> {
+  const todos: T[] = []
+  for (let pagina = 1; ; pagina++) {
+    const resposta = await chamar<Pagina<T>>(token, 'GET', `${caminho}?pagina=${pagina}&tamanho=100`, undefined, sinal)
+    todos.push(...resposta.itens)
+    if (resposta.itens.length === 0 || todos.length >= Number(resposta.total)) return todos
+  }
+}

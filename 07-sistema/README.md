@@ -56,7 +56,7 @@ Os testes não usam o Keycloak: geram tokens assinados com uma chave só dos tes
 
 ## Testes de ponta a ponta do front
 
-Com Keycloak, API (`dotnet run --launch-profile http`) e `npm run dev` no ar: `cd web && npx playwright test` (script `npm run e2e`; usa o Chrome instalado, celular 360 px e computador 1280 px). Cria registros com o prefixo `E2E ` e apaga ao fim.
+Com Keycloak, API (`dotnet run --launch-profile http`) e `npm run dev` no ar: `cd web && npx playwright test` (script `npm run e2e`; usa o Chrome instalado, celular 360 px e computador 1280 px). Cria registros com o prefixo `E2E ` e apaga ao fim; os de modelos, insumos e fichas (`E2E Cat `) são apagados direto no banco, por `docker compose exec postgres psql`.
 
 ## Tipos do front
 
