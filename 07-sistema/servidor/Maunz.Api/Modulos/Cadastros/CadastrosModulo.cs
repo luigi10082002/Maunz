@@ -20,5 +20,8 @@ public static class CadastrosModulo
             .AddSingleton<IRotas, FornecedorRotas>()
             .AddSingleton<IRotas, InsumoRotas>()
             .AddSingleton<IRotas, ModeloRotas>()
-            .AddSingleton<IRotas, FichaRotas>();
+            .AddSingleton<IRotas, FichaRotas>()
+            .AddSingleton<IRotas, ApoioRotas>()
+            .AddSingleton<IValidator<PapelEntrada>, PapelValidador>()
+            .AddSingleton<IRotas, PapelRotas>();
 }

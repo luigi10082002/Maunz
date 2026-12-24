@@ -111,10 +111,20 @@ public sealed class FichaRotas : IRotas
         {
             if (!existentes.TryGetValue(pedidos[n].InsumoId!.Value, out var unidade)) validacao.Errors.Add(new($"itens[{n}].insumoId", "Insumo não encontrado ou excluído."));
             else if (pedidos[n].Formula is { } nome && Formulas.Registro[nome].Unidade != unidade)
-                validacao.Errors.Add(new($"itens[{n}].formula", $"A fórmula {nome} calcula em {Formulas.Registro[nome].Unidade.ToString().ToLowerInvariant()}, e o insumo é medido em {unidade.ToString().ToLowerInvariant()}."));
+                validacao.Errors.Add(new($"itens[{n}].formula", $"A fórmula {Formulas.Registro[nome].NomeLegivel} calcula em {PorExtenso(Formulas.Registro[nome].Unidade)}, mas o insumo é medido em {PorExtenso(unidade)}."));
             if (pedidos[n].OpcaoId is { } opcao && !doModelo.Contains(opcao)) validacao.Errors.Add(new($"itens[{n}].opcaoId", "A opção não pertence a este modelo."));
         }
     }
+
+    private static string PorExtenso(UnidadeMedida unidade) => unidade switch
+    {
+        UnidadeMedida.Un => "unidades",
+        UnidadeMedida.M => "metros",
+        UnidadeMedida.G => "gramas",
+        UnidadeMedida.Kg => "quilos",
+        UnidadeMedida.Folha => "folhas",
+        _ => throw new ArgumentOutOfRangeException(nameof(unidade)),
+    };
 
     private static async Task<IResult> TornarVigente(Guid id, MaunzDbContext banco, TimeProvider relogio, CancellationToken ct)
     {

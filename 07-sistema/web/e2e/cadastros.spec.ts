@@ -1,29 +1,8 @@
 import { expect, test, type Page } from '@playwright/test'
+import { api, entrar, semRolagemLateral } from './apoio'
 
 const PREFIXO = 'E2E '
 const CAPTURAS = process.env.CAPTURAS
-
-async function entrar(page: Page, usuario: string, caminho = '/') {
-  await page.goto(caminho)
-  await page.getByRole('button', { name: 'Entrar' }).click()
-  await page.locator('#username').fill(usuario)
-  await page.locator('#password').fill('dev123')
-  await page.locator('#kc-login').click()
-  await expect(page.getByRole('banner')).toBeVisible()
-}
-
-/** Chama a API com o token da sessão, para preparar e limpar dados. */
-async function api(page: Page, metodo: string, caminho: string, corpo?: unknown) {
-  return page.evaluate(
-    async ([m, c, b]) => {
-      const chave = Object.keys(sessionStorage).find((k) => k.startsWith('oidc.user:'))!
-      const token = JSON.parse(sessionStorage.getItem(chave)!).access_token
-      const r = await fetch(`http://localhost:5080${c}`, { method: m, headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' }, body: b ? JSON.stringify(b) : undefined })
-      return { status: r.status, corpo: r.status === 204 ? null : await r.json() }
-    },
-    [metodo, caminho, corpo] as const,
-  )
-}
 
 async function limpar(page: Page) {
   for (const recurso of ['clientes', 'fornecedores']) {
@@ -32,7 +11,6 @@ async function limpar(page: Page) {
   }
 }
 
-const semRolagemLateral = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)
 
 test.describe('papeleiro', () => {
   test.afterEach(async ({ page }) => limpar(page))
@@ -183,12 +161,21 @@ test('CA81: papel cliente não vê o menu e a URL direta não chama a API', asyn
   expect(chamadas).toEqual([])
 })
 
-test('CA82: papel estoque vê só fornecedores', async ({ page }) => {
+test('CA82: papel estoque vê fornecedores e insumos, e não clientes, modelos nem fichas', async ({ page }) => {
   await entrar(page, 'estoque.dev')
   const menu = page.getByRole('navigation', { name: 'Principal' })
-  await expect(menu.getByRole('link')).toHaveText(['Fornecedores'])
+  await expect(menu.getByRole('link')).toHaveText(['Fornecedores', 'Insumos'])
   await menu.getByRole('link', { name: 'Fornecedores' }).click()
   await expect(page.getByRole('heading', { name: 'Fornecedores' })).toBeVisible()
-  await page.goto('/clientes')
-  await expect(page.getByRole('alert')).toContainText('Você não tem acesso')
+  await menu.getByRole('link', { name: 'Insumos' }).click()
+  await expect(page.getByRole('heading', { name: 'Insumos' })).toBeVisible()
+  await page.getByRole('link', { name: 'Cadastrar insumo' }).first().click()
+  await expect(page.getByLabel(/^Unidade/)).toBeVisible()
+  const chamadas: string[] = []
+  page.on('request', (r) => /:5080\/api\/v1\/(clientes|modelos|papeis|fontes|fichas)/.test(r.url()) && chamadas.push(r.url()))
+  for (const caminho of ['/clientes', '/papeis', '/papeis/novo', '/modelos', '/modelos/novo', '/modelos/00000000-0000-0000-0000-000000000000?secao=ficha']) {
+    await page.goto(caminho)
+    await expect(page.getByRole('alert')).toContainText('Você não tem acesso')
+  }
+  expect(chamadas).toEqual([])
 })

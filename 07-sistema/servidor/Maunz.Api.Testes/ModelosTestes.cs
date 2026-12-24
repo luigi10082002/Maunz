@@ -123,6 +123,19 @@ public sealed class ModelosTestes(BancoFixture banco) : IAsyncLifetime
 
     // CA65
     [Fact]
+    public async Task Mensagens_de_medida_concordam_e_opcao_sem_valor_e_nomeada()
+    {
+        var ruim = Novo() with { Medidas = Novo().Medidas! with { LadoFuroMm = null, LarguraCapaMm = null } };
+        var medidas = await ErrosAsync(await _papeleiro.PostAsJsonAsync(Rota, ruim));
+        Assert.Equal("O lado do furo é obrigatório.", medidas["medidas.ladoFuroMm"][0]);
+        Assert.Equal("A largura da capa é obrigatória.", medidas["medidas.larguraCapaMm"][0]);
+
+        var modelo = await CriarAsync();
+        var opcoes = await ErrosAsync(await Partes(modelo.Id, new ParteEntrada(null, "cor", "Cor", "lista", true, [new(null, "Azul", null, 0m, false)], null)));
+        Assert.Equal("Falta dizer como a opção \"Azul\" aparece no 3D.", opcoes["partes[0].opcoes[0].valor"][0]);
+    }
+
+    [Fact]
     public async Task Publicar_sem_o_que_falta_devolve_422_listando_tudo_e_completo_publica()
     {
         var m = await CriarAsync();

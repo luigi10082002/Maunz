@@ -19,6 +19,9 @@ export function useSessao(): Sessao {
 export const acessos = {
   clientes: ['papeleiro'],
   fornecedores: ['papeleiro', 'estoque'],
+  insumos: ['papeleiro', 'estoque'],
+  modelos: ['papeleiro'],
+  papeis: ['papeleiro'],
 } as const
 
 export type Area = keyof typeof acessos

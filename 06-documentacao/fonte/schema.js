@@ -59,7 +59,7 @@ const grupos = [
       idx: [`CREATE FUNCTION somente_insercao() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'A tabela % só aceita inclusão.', TG_TABLE_NAME; END $$;`, 'CREATE TRIGGER auditoria_imutavel BEFORE UPDATE OR DELETE ON auditoria FOR EACH ROW EXECUTE FUNCTION somente_insercao();', 'CREATE INDEX auditoria_registro ON auditoria (tabela, registro_id, criado_em);'] },
   ] },
   { titulo: 'Catálogo', tabelas: [
-    { nome: 'papel', desc: 'Papéis de miolo. A espessura entra no cálculo da grossura do caderno e do corte do elástico.', cols: [id,
+    { nome: 'papel', desc: 'Papéis de miolo. A espessura entra no cálculo da grossura do caderno e do corte do elástico. Não é excluído, porque os modelos apontam para ele; a edição usa a versão interna da linha (xmin) contra alterações simultâneas.', cols: [id,
       ['nome', 'varchar(80)', "NOT NULL UNIQUE CHECK (trim(nome) <> '')", 'Exemplo: Sulfite 90 g.'],
       ['gramatura', 'smallint', 'NOT NULL CHECK (gramatura > 0)', 'Gramas por metro quadrado.'],
       ['espessura_folha_mm', 'numeric(5,3)', 'NOT NULL CHECK (espessura_folha_mm > 0)', 'Espessura de uma folha, medida no papel real.']] },

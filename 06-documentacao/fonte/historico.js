@@ -28,4 +28,5 @@ module.exports = [
   ['1.25', '21/12/2026', 'Sprint 3, P6: API de modelos do catálogo; o que um modelo precisa ter para ser publicado e o destino das opções retiradas.'],
   ['1.26', '21/12/2026', 'Sprint 3, P7: API de ficha técnica; ficha sem alteração depois de criada e unidade da fórmula igual à do insumo.'],
   ['1.27', '21/12/2026', 'Sprint 3, P8 parte 1: telas de clientes e fornecedores; trocar os fornecedores de um insumo exige a versão.'],
+  ['1.28', '24/12/2026', 'Sprint 3, P8 parte 2: telas de insumos, papéis do miolo, modelos e ficha técnica; a sessão se renova sozinha. Fontes ficam para quando houver envio de arquivos.'],
 ];
