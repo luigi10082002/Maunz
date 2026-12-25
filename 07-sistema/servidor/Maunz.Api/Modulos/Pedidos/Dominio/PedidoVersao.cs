@@ -30,4 +30,18 @@ public sealed class PedidoVersao
         versao._itens.AddRange(itens);
         return versao;
     }
+
+    /// <summary>
+    /// Troca os itens e refaz o total. Só vale para o rascunho (versão aceita não muda, RN07), e quem confere é o chamador.
+    /// Falso, sem mudar nada, quando o ajuste deixaria o total abaixo de zero.
+    /// </summary>
+    public bool SubstituirItens(IReadOnlyList<ItemVersao> itens)
+    {
+        var total = Precos.Total(itens.Select(i => (i.PrecoUnitario, (int)i.Quantidade)), Ajuste);
+        if (total is null) return false;
+        _itens.Clear();
+        _itens.AddRange(itens);
+        Total = total.Value;
+        return true;
+    }
 }

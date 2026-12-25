@@ -19,6 +19,10 @@ public sealed class ItemVersao
         _opcoes.AddRange(opcoes);
     }
 
+    /// <summary>A mesma peça, com a cópia e o preço que já tinha, para uma nova lista de itens.</summary>
+    public ItemVersao Repetir(short sequencia) => new(ModeloId, sequencia, Quantidade, ModeloCopia, Personalizacao, GrossuraMm, CorteElasticoMm, PrecoUnitario,
+        Opcoes.Select(o => new ItemOpcao(o.ParteCodigo, o.OpcaoId, o.NomeOpcao, o.Acrescimo)));
+
     public Guid Id { get; private set; } = Guid.CreateVersion7();
     public Guid VersaoId { get; private set; }
     public Guid ModeloId { get; private set; }

@@ -1,0 +1,253 @@
+using System.Text.Json;
+using FluentValidation;
+using FluentValidation.Results;
+using Maunz.Api.Infra;
+using Maunz.Api.Infra.Banco;
+using Maunz.Api.Infra.Entrega;
+using Maunz.Api.Infra.Rastro;
+using Maunz.Api.Modulos.Cadastros.Entrega;
+using Maunz.Api.Modulos.Pedidos.Aplicacao;
+using Maunz.Api.Modulos.Pedidos.Dominio;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
+
+namespace Maunz.Api.Modulos.Pedidos.Entrega;
+
+/// <summary>Pedido lançado pelo papeleiro: lista, rascunho com itens e preço calculado aqui, e apagar só rascunho.</summary>
+public sealed class PedidoRotas : IRotas
+{
+    public void Mapear(IEndpointRouteBuilder rotas)
+    {
+        var grupo = rotas.MapGroup("/api/v1/pedidos")
+            .WithTags("Pedidos")
+            .RequireAuthorization("papeleiro")
+            .AddEndpointFilter<UsuarioAtualFiltro>()
+            .ProducesProblem(StatusCodes.Status401Unauthorized)
+            .ProducesProblem(StatusCodes.Status403Forbidden);
+
+        grupo.MapGet("/", Listar)
+            .WithName("ListarPedidos")
+            .WithSummary("Pedidos do mais novo para o mais antigo (q busca pelo número ou pelo nome do cliente; tamanho até 100).")
+            .Produces<ListaPaginada<PedidoResumo>>();
+
+        grupo.MapPost("/", Criar)
+            .WithName("CriarPedido")
+            .WithSummary("Cria o rascunho de um cliente, ainda sem itens.")
+            .Produces<PedidoResposta>(StatusCodes.Status201Created)
+            .ProducesValidationProblem(StatusCodes.Status422UnprocessableEntity);
+
+        grupo.MapGet("/{id:guid}", Obter)
+            .WithName("ObterPedido")
+            .WithSummary("O pedido com os itens e as escolhas da versão vigente.")
+            .Produces<PedidoResposta>()
+            .ProducesProblem(StatusCodes.Status404NotFound);
+
+        grupo.MapPut("/{id:guid}/itens", SubstituirItens)
+            .WithName("SubstituirItensDoPedido")
+            .WithSummary("Troca os itens do rascunho; o preço é calculado pelo servidor. Exige a versão atual (If-Match ou campo versao).")
+            .Produces<PedidoResposta>()
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesValidationProblem(StatusCodes.Status422UnprocessableEntity)
+            .ProducesProblem(StatusCodes.Status409Conflict);
+
+        grupo.MapDelete("/{id:guid}", Apagar)
+            .WithName("ApagarPedido")
+            .WithSummary("Apaga um rascunho nunca enviado; repetir também devolve 204. Pedido já enviado devolve 409.")
+            .Produces(StatusCodes.Status204NoContent)
+            .ProducesProblem(StatusCodes.Status409Conflict);
+    }
+
+    private static string Texto<T>(T valor) where T : struct, Enum => JsonNamingPolicy.SnakeCaseLower.ConvertName(valor.ToString());
+
+    private static IResult NaoEncontrado() => Results.Problem(title: "Pedido não encontrado.", statusCode: StatusCodes.Status404NotFound);
+
+    private static async Task<IResult> Listar(MaunzDbContext banco, CancellationToken ct, string? q = null, int? pagina = null, int? tamanho = null)
+    {
+        var (numero, itensPorPagina) = Respostas.Limites(pagina, tamanho);
+        // O nome continua aparecendo mesmo que o cliente tenha sido excluído depois.
+        var consulta = from p in banco.Pedidos.AsNoTracking()
+                       join c in banco.Clientes.IgnoreQueryFilters() on p.ClienteId equals c.Id
+                       join v in banco.PedidoVersoes on p.VersaoVigenteId equals (Guid?)v.Id
+                       select new { p, c.Nome, v.Total, v.Ajuste };
+        if (Normalizacao.TextoOuNulo(q) is { } busca)
+        {
+            var padrao = Respostas.Contem(busca);
+            int? pedido = int.TryParse(busca.TrimStart('#'), out var n) ? n : null;
+            consulta = consulta.Where(x => EF.Functions.ILike(x.Nome, padrao, "\\") || x.p.Numero == pedido);
+        }
+
+        var total = await consulta.CountAsync(ct);
+        var itens = await consulta.OrderByDescending(x => x.p.Numero).Skip((numero - 1) * itensPorPagina).Take(itensPorPagina).ToListAsync(ct);
+        var rascunhos = itens.Where(x => x.p.Status == StatusPedido.Rascunho).Select(x => x.p.VersaoVigenteId!.Value).ToList();
+        var pecas = (await banco.Itens.AsNoTracking().Include(i => i.Opcoes).Where(i => rascunhos.Contains(i.VersaoId)).ToListAsync(ct)).ToLookup(i => i.VersaoId);
+        var catalogo = new CatalogoDosItens(banco);
+        var resumos = new List<PedidoResumo>();
+        foreach (var x in itens)
+        {
+            var valor = x.Total;
+            if (x.p.Status == StatusPedido.Rascunho) // o rascunho segue o catálogo de agora, como na tela dele
+            {
+                var avaliados = new List<(AvaliacaoDoItem, int)>();
+                foreach (var peca in pecas[x.p.VersaoVigenteId!.Value]) avaliados.Add((await catalogo.AvaliarAsync(peca, ct), peca.Quantidade));
+                valor = AvaliacaoDoItem.Total(avaliados, x.Ajuste);
+            }
+            resumos.Add(new(x.p.Id, x.p.Numero, x.p.ClienteId, x.Nome, Texto(x.p.Status), valor, x.p.CriadoEm));
+        }
+        return Results.Ok(new ListaPaginada<PedidoResumo>(resumos, total, numero, itensPorPagina));
+    }
+
+    private static async Task<PedidoResposta?> CarregarAsync(MaunzDbContext banco, Guid id, CancellationToken ct)
+    {
+        var pedido = await banco.Pedidos.AsNoTracking().SingleOrDefaultAsync(p => p.Id == id, ct);
+        if (pedido is null) return null;
+
+        var cliente = await banco.Clientes.IgnoreQueryFilters().Where(c => c.Id == pedido.ClienteId).Select(c => c.Nome).SingleAsync(ct);
+        var versao = await banco.PedidoVersoes.AsNoTracking().Include(v => v.Itens).ThenInclude(i => i.Opcoes).SingleAsync(v => v.Id == pedido.VersaoVigenteId, ct);
+        var catalogo = new CatalogoDosItens(banco);
+        var rascunho = pedido.Status == StatusPedido.Rascunho;
+        var itens = new List<ItemResposta>();
+        var avaliados = new List<(AvaliacaoDoItem, int)>();
+        foreach (var item in versao.Itens.OrderBy(i => i.Sequencia))
+        {
+            var agora = rascunho ? await catalogo.AvaliarAsync(item, ct) : null;
+            if (agora is not null) avaliados.Add((agora, item.Quantidade));
+            itens.Add(ItemResposta.De(item, agora));
+        }
+        var total = rascunho ? AvaliacaoDoItem.Total(avaliados, versao.Ajuste) : versao.Total;
+        return new(pedido.Id, pedido.Numero, pedido.ClienteId, cliente, Texto(pedido.Status), Texto(pedido.Canal), total, pedido.CriadoEm, pedido.Versao, itens);
+    }
+
+    private static async Task<IResult> Obter(Guid id, MaunzDbContext banco, CancellationToken ct) =>
+        await CarregarAsync(banco, id, ct) is { } pedido ? Results.Ok(pedido) : NaoEncontrado();
+
+    private static async Task<IResult> Criar(PedidoEntrada corpo, IValidator<PedidoEntrada> validador, MaunzDbContext banco, UsuarioAtual usuario, TimeProvider relogio, CancellationToken ct)
+    {
+        var validacao = await validador.ValidateAsync(corpo, ct);
+        if (validacao.IsValid && !await banco.Clientes.AnyAsync(c => c.Id == corpo.ClienteId, ct))
+            validacao.Errors.Add(new("clienteId", "Cliente não encontrado."));
+        if (!validacao.IsValid) return Respostas.Invalido(validacao);
+
+        var agora = relogio.GetUtcNow();
+        var canal = corpo.Canal == "whatsapp" ? CanalPedido.Whatsapp : CanalPedido.Balcao;
+        await using var transacao = await banco.Database.BeginTransactionAsync(ct);
+        var pedido = new Pedido(corpo.ClienteId!.Value, canal, usuario.Id, agora);
+        banco.AddRange(pedido, pedido.HistoricoDaCriacao());
+        await banco.SaveChangesAsync(ct);
+        // A versão vigente só pode ser apontada depois de gravada (ver Pedido).
+        var versao = PedidoVersao.Montar(pedido.Id, 1, usuario.Id!.Value, 0m, [], agora)!;
+        banco.Add(versao);
+        await banco.SaveChangesAsync(ct);
+        pedido.ApontarVersao(versao.Id, agora);
+        await banco.SaveChangesAsync(ct);
+        await transacao.CommitAsync(ct);
+
+        return Results.Created($"/api/v1/pedidos/{pedido.Id}", await CarregarAsync(banco, pedido.Id, ct));
+    }
+
+    private static async Task<IResult> SubstituirItens(Guid id, ItensEntrada corpo, [FromHeader(Name = "If-Match")] string? seNaoMudou,
+        IValidator<ItensEntrada> validador, MaunzDbContext banco, TimeProvider relogio, CancellationToken ct)
+    {
+        var validacao = await validador.ValidateAsync(corpo, ct);
+        var versao = CadastroComum.LerVersao(seNaoMudou) ?? corpo.Versao;
+        if (versao is null) validacao.Errors.Add(new("versao", "Informe a versão atual (If-Match ou campo versao)."));
+        if (!validacao.IsValid) return Respostas.Invalido(validacao);
+
+        var pedido = await banco.Pedidos.SingleOrDefaultAsync(p => p.Id == id, ct);
+        if (pedido is null) return NaoEncontrado();
+        if (pedido.Versao != versao!.Value) return Respostas.VersaoAntiga();
+        if (pedido.Status != StatusPedido.Rascunho)
+            return Results.Problem(title: "Só rascunho pode ter os itens trocados.", statusCode: StatusCodes.Status409Conflict);
+
+        var gravados = await banco.Itens.AsNoTracking().Include(i => i.Opcoes).Where(i => i.VersaoId == pedido.VersaoVigenteId).ToDictionaryAsync(i => i.Id, ct);
+        var itens = await MontarAsync(banco, corpo.Itens!, gravados, validacao, ct);
+        if (!validacao.IsValid) return Respostas.Invalido(validacao);
+
+        await using var transacao = await banco.Database.BeginTransactionAsync(ct);
+        // O pedido vai primeiro: trava a linha, e quem chegar junto com a mesma versão recebe 409 antes de mexer nos itens.
+        pedido.ItensMudaram(relogio.GetUtcNow());
+        try
+        {
+            await banco.SaveChangesAsync(ct);
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            return Respostas.VersaoAntiga();
+        }
+        var vigente = await banco.PedidoVersoes.Include(v => v.Itens).ThenInclude(i => i.Opcoes).SingleAsync(v => v.Id == pedido.VersaoVigenteId, ct);
+        banco.Itens.RemoveRange(vigente.Itens);
+        banco.Itens.AddRange(itens); // o id já vem preenchido: sem o Add, o EF tomaria o item como já gravado
+        if (!vigente.SubstituirItens(itens) || vigente.Total >= 10_000_000_000m)
+        {
+            validacao.Errors.Add(new("itens", "O total do pedido ficou fora do limite."));
+            return Respostas.Invalido(validacao);
+        }
+        await banco.SaveChangesAsync(ct);
+        await transacao.CommitAsync(ct);
+
+        return Results.Ok(await CarregarAsync(banco, id, ct));
+    }
+
+    /// <summary>Monta cada peça com o catálogo de agora; o que não der vira erro em <c>itens[n]</c>.</summary>
+    private static async Task<List<ItemVersao>> MontarAsync(MaunzDbContext banco, List<ItemEntrada> pedidos, Dictionary<Guid, ItemVersao> gravados,
+        ValidationResult validacao, CancellationToken ct)
+    {
+        var catalogos = new CatalogoDosItens(banco);
+        var itens = new List<ItemVersao>();
+        for (var i = 0; i < pedidos.Count; i++)
+        {
+            var pedida = pedidos[i];
+            var sequencia = (short)(i + 1);
+            if (pedida.Id is { } id && gravados.TryGetValue(id, out var gravado) && await ContinuaForaAsync(catalogos, gravado, pedida, ct))
+            {
+                itens.Add(gravado.Repetir(sequencia));
+                continue;
+            }
+            var catalogo = await catalogos.DeAsync(pedida.ModeloId!.Value, ct);
+            if (catalogo is null)
+            {
+                validacao.Errors.Add(new($"itens[{i}].modeloId", "Este modelo não está disponível no catálogo."));
+                continue;
+            }
+            var (item, erros) = MontagemItem.Montar(catalogo, sequencia, (short)pedida.Quantidade!.Value, pedida.Opcoes ?? [],
+                PersonalizacaoGravada.Escrever(pedida.Personalizacao));
+            if (item is not null) itens.Add(item);
+            foreach (var erro in erros) validacao.Errors.Add(new($"itens[{i}].{erro.Campo}", erro.Mensagem));
+        }
+        return itens;
+    }
+
+    /// <summary>
+    /// Item que já não vale e veio sem mudança: fica como está, para não travar o resto do rascunho
+    /// (senão, com dois itens assim, não daria nem para remover um).
+    /// </summary>
+    private static async Task<bool> ContinuaForaAsync(CatalogoDosItens catalogos, ItemVersao gravado, ItemEntrada pedida, CancellationToken ct)
+    {
+        var agora = await catalogos.AvaliarAsync(gravado, ct);
+        return agora.Motivo is not null
+            && pedida.ModeloId == gravado.ModeloId
+            && pedida.Quantidade == gravado.Quantidade
+            && (pedida.Opcoes ?? []).ToHashSet().SetEquals(gravado.Opcoes.Select(o => o.OpcaoId).Where(o => !agora.Fixas.Contains(o)))
+            && Normalizacao.TextoOuNulo(pedida.Personalizacao?.QueroAlgoDiferente) == PersonalizacaoGravada.Ler(gravado.Personalizacao).QueroAlgoDiferente;
+    }
+
+    private static async Task<IResult> Apagar(Guid id, MaunzDbContext banco, CancellationToken ct)
+    {
+        var pedido = await banco.Pedidos.SingleOrDefaultAsync(p => p.Id == id, ct);
+        if (pedido is null) return Results.NoContent(); // já apagado (ou nunca existiu): repetir é seguro
+
+        // Pedido devolvido volta a rascunho, mas o histórico mostra que já foi enviado.
+        if (pedido.Status != StatusPedido.Rascunho || await banco.Historicos.AnyAsync(h => h.PedidoId == id && h.De != null, ct))
+            return Results.Problem(title: "Só rascunho pode ser apagado. Este pedido já foi enviado.", statusCode: StatusCodes.Status409Conflict);
+
+        banco.Pedidos.Remove(pedido);
+        try
+        {
+            await banco.SaveChangesAsync(ct);
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            return Respostas.VersaoAntiga();
+        }
+        return Results.NoContent();
+    }
+}

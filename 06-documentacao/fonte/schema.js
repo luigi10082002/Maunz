@@ -193,7 +193,7 @@ const grupos = [
       ['sequencia', 'smallint', 'NOT NULL', 'Posição no pedido.'],
       ['quantidade', 'smallint', 'NOT NULL DEFAULT 1 CHECK (quantidade > 0)', 'Número de peças iguais.'],
       ['modelo_copia', 'jsonb', 'NOT NULL', 'Medidas, papel e limites no momento da criação.'],
-      ['personalizacao', 'jsonb', "NOT NULL DEFAULT '{}'", 'Imagem de fundo de cada face e textos e imagens: posição, tamanho, recorte, estilo e giro.'],
+      ['personalizacao', 'jsonb', "NOT NULL DEFAULT '{}'", 'Imagem de fundo de cada face e textos e imagens: posição, tamanho, recorte, estilo e giro. Guarda também o pedido "Quero algo diferente" (quero_algo_diferente) e a versão do formato.'],
       ['grossura_mm', 'numeric(6,2)', 'NOT NULL CHECK (grossura_mm > 0)', 'Grossura do caderno fechado, calculada pelo servidor.'],
       ['corte_elastico_mm', 'numeric(6,1)', 'CHECK (corte_elastico_mm > 0)', 'Quanto cortar do rolo de elástico. Vazio sem elástico.'],
       ['preco_unitario', 'numeric(12,2)', 'NOT NULL CHECK (preco_unitario >= 0)', 'Preço base mais acréscimos.']], extra: ['UNIQUE (versao_id, sequencia)'] },
