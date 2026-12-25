@@ -17,13 +17,13 @@ public static class Situacoes
 
     private static readonly Dictionary<(StatusPedido, StatusPedido), Regra> Permitidas = new()
     {
+        [(StatusPedido.Rascunho, StatusPedido.Cancelado)] = new(true, (_, c) => ExigirMotivo(c)),
         [(StatusPedido.Rascunho, StatusPedido.Enviado)] = new(true, (_, c) =>
             !c.DadosValidos ? "O pedido tem dados inválidos." : !c.ConferenciaConfirmada ? "Falta confirmar a conferência." : null),
         [(StatusPedido.Enviado, StatusPedido.Rascunho)] = new(false, (_, c) => ExigirMotivo(c, "O comentário é obrigatório para devolver o pedido.")),
         [(StatusPedido.Enviado, StatusPedido.AguardandoSinal)] = new(false, (_, c) =>
             c.VersaoAceitaEhAMaisRecente ? null : "O pedido mudou. Avalie a versão mais recente."),
-        [(StatusPedido.Enviado, StatusPedido.Cancelado)] = new(true, (quem, c) =>
-            quem == QuemMuda.Papeleiro ? ExigirMotivo(c) : null),
+        [(StatusPedido.Enviado, StatusPedido.Cancelado)] = new(true, (_, c) => ExigirMotivo(c)),
         [(StatusPedido.AguardandoSinal, StatusPedido.SinalPago)] = new(false, (_, c) => c.SinalCoberto ? null : "O sinal ainda não foi pago por inteiro."),
         [(StatusPedido.AguardandoSinal, StatusPedido.Cancelado)] = new(false, (_, c) => ExigirMotivo(c)),
         [(StatusPedido.SinalPago, StatusPedido.AguardandoSinal)] = new(false, (_, c) => c.SinalCoberto ? "O sinal continua coberto." : null),

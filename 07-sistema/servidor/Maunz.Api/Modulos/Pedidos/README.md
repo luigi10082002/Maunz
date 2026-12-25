@@ -1,6 +1,6 @@
 # Pedidos (módulo 3)
 
-Mesma divisão de `Usuarios`. O P1 (#17) traz as tabelas e o domínio (`Dominio/`); o P2 (#18), as rotas `/api/v1/pedidos` do papeleiro; o P4 (#21, #22), resumo, envio, devolução e aceite.
+Mesma divisão de `Usuarios`. O P1 (#17) traz as tabelas e o domínio (`Dominio/`); o P2 (#18), as rotas `/api/v1/pedidos` do papeleiro; o P4 (#21, #22), resumo, envio, devolução e aceite; o P5 (#23), solicitações, cancelamento e comentários (só servidor).
 
 - **Rascunho (Proposto):** segue o catálogo atual até o envio. A leitura recalcula o preço e marca com `motivo` o item que não vale mais (fica fora do total). Cada gravação refaz a cópia e o preço dos itens que valem, na versão 1; o que não vale fica como está se vier com o `id` e sem mudança. Só o rascunho nunca enviado pode ser apagado (CA86).
 - **Personalização:** por ora, `{ "versao_formato": 1, "quero_algo_diferente": "..." }`; o personalizador (P3) acrescenta o resto do Apêndice B.
@@ -15,3 +15,7 @@ Mesma divisão de `Usuarios`. O P1 (#17) traz as tabelas e o domínio (`Dominio/
 - **Datas de negócio:** contadas no fuso da papelaria (`papelaria.fuso`, IANA, padrão `America/Sao_Paulo`), por `Papelaria.Hoje`; o módulo 4 usa o mesmo para "hoje".
 - **Ajuste na devolução (UC07):** `ajuste` opcional entra na versão nova; o cliente confirma reenviando.
 - **P6:** envio pelo próprio cliente (hoje só o papeleiro) e aviso a cliente sem conta.
+- **Solicitação (P5):** uma aberta por pedido; só em Aguardando sinal ou Sinal pago. Criar, responder, confirmar e retirar sobem a `versao` do pedido. Aceite sem preço nem prazo novos encerra na hora, sem versão nova (Proposto).
+- **Proposta (P5):** a resposta com preço ou prazo grava uma versão não vigente (`versao_proposta_id`); a confirmação a torna vigente, repete o consumo e refaz o saldo. O sinal cobrado não muda, e o total não desce abaixo dele. **Módulo 4:** `solicitacao.nova_entrega` aceita prevalece sobre a conta pelo prazo ao pagar o sinal.
+- **Cancelamento (P5):** motivo sempre obrigatório. Rascunho ou Enviado cancelam na hora (Rascunho → Cancelado não está na 7.2); fechado vira solicitação, ou cancela com `direto` (decisão da papelaria).
+- **P6 (dono):** as rotas dos grupos `doCliente` em `PedidoSolicitacaoRotas` passam a aceitar o dono do pedido (404 para os outros); `resposta` continua só do papeleiro, e `direto` também.

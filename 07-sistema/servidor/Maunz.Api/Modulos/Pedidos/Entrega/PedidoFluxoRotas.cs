@@ -58,9 +58,9 @@ public sealed class PedidoFluxoRotas : IRotas
             .ProducesProblem(StatusCodes.Status409Conflict);
     }
 
-    private static IResult Recusado(string motivo) => Results.Problem(title: motivo, statusCode: StatusCodes.Status409Conflict);
+    internal static IResult Recusado(string motivo) => Results.Problem(title: motivo, statusCode: StatusCodes.Status409Conflict);
 
-    private static IResult Campo(string campo, string mensagem) => Respostas.Invalido(new([new ValidationFailure(campo, mensagem)]));
+    internal static IResult Campo(string campo, string mensagem) => Respostas.Invalido(new([new ValidationFailure(campo, mensagem)]));
 
     private static async Task<IResult> Resumo(Guid id, MaunzDbContext banco, CancellationToken ct)
     {
@@ -82,13 +82,13 @@ public sealed class PedidoFluxoRotas : IRotas
     }
 
     /// <summary>O pedido com a linha travada: quem chegar junto espera e lê o que ficou gravado.</summary>
-    private static async Task<Pedido?> TravarAsync(MaunzDbContext banco, Guid id, CancellationToken ct)
+    internal static async Task<Pedido?> TravarAsync(MaunzDbContext banco, Guid id, CancellationToken ct)
     {
         await banco.Database.ExecuteSqlAsync($"SELECT 1 FROM pedido WHERE id = {id} FOR UPDATE", ct);
         return await banco.Pedidos.SingleOrDefaultAsync(p => p.Id == id, ct);
     }
 
-    private static Task<PedidoVersao> VigenteAsync(MaunzDbContext banco, Pedido pedido, CancellationToken ct) =>
+    internal static Task<PedidoVersao> VigenteAsync(MaunzDbContext banco, Pedido pedido, CancellationToken ct) =>
         banco.PedidoVersoes.Include(v => v.Itens).ThenInclude(i => i.Opcoes).SingleAsync(v => v.Id == pedido.VersaoVigenteId, ct);
 
     private static async Task<IResult> Enviar(Guid id, EnvioEntrada corpo, [FromHeader(Name = "If-Match")] string? seNaoMudou,
@@ -132,7 +132,7 @@ public sealed class PedidoFluxoRotas : IRotas
         if (recusa is not null) return Recusado(recusa);
         vigente.RegistrarAceiteDoCliente(await banco.Papelarias.Select(p => p.PercentualSinal).SingleAsync(ct), agora);
         banco.Add(historico!);
-        await AvisarPapelariaAsync(banco, pedido, agora, ct);
+        await AvisarPapelariaAsync(banco, pedido, "pedido_enviado", agora, ct);
         return await ConcluirAsync(banco, transacao, id, ct);
     }
 
@@ -226,14 +226,14 @@ public sealed class PedidoFluxoRotas : IRotas
         banco.AddRange(consumos.SelectMany(c => c.Insumos.Select(x => new ItemConsumo(c.Id, x.Key, x.Value, custos[x.Key]))));
     }
 
-    private static async Task AvisarPapelariaAsync(MaunzDbContext banco, Pedido pedido, DateTimeOffset agora, CancellationToken ct)
+    internal static async Task AvisarPapelariaAsync(MaunzDbContext banco, Pedido pedido, string tipo, DateTimeOffset agora, CancellationToken ct)
     {
         var papeleiros = await banco.UsuarioPapeis.Where(p => p.Papel == PapelAcesso.Papeleiro).Select(p => p.UsuarioId).ToListAsync(ct);
-        banco.AddRange(papeleiros.Select(u => new Notificacao(u, pedido.Id, "pedido_enviado", agora)));
+        banco.AddRange(papeleiros.Select(u => new Notificacao(u, pedido.Id, tipo, agora)));
     }
 
     /// <summary>Cliente sem conta (balcão e WhatsApp) não tem para quem avisar.</summary>
-    private static async Task AvisarClienteAsync(MaunzDbContext banco, Pedido pedido, string tipo, DateTimeOffset agora, CancellationToken ct)
+    internal static async Task AvisarClienteAsync(MaunzDbContext banco, Pedido pedido, string tipo, DateTimeOffset agora, CancellationToken ct)
     {
         var usuario = await banco.Clientes.IgnoreQueryFilters().Where(c => c.Id == pedido.ClienteId).Select(c => c.UsuarioId).SingleAsync(ct);
         if (usuario is { } id) banco.Add(new Notificacao(id, pedido.Id, tipo, agora));

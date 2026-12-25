@@ -24,4 +24,17 @@ public sealed class ContaReceber : RegistroComRastro
     public decimal Valor { get; private set; }
     public DateOnly? Vencimento { get; private set; }
     public DateTimeOffset? CanceladaEm { get; private set; }
+
+    public void Cancelar(Guid? usuarioId, DateTimeOffset agora)
+    {
+        CanceladaEm = agora;
+        Alterar(usuarioId, agora);
+    }
+
+    public void Cobrar(decimal valor, DateOnly? vencimento, Guid? usuarioId, DateTimeOffset agora)
+    {
+        Valor = valor;
+        Vencimento = vencimento;
+        Alterar(usuarioId, agora);
+    }
 }

@@ -12,7 +12,9 @@ Cada pacote de alterações entra aqui, do mais novo para o mais antigo, com a s
 - Documento 1.31: S4 · P2.
 - Documento 1.32: S4 · P3a.
 - Documento 1.33: S4 · P4.
+- Documento 1.34: S4 · P5.
 - S4 · P2 (#18): pedido lançado pelo papeleiro: lista de pedidos, rascunho com itens e preço calculado pelo sistema, e apagar só rascunho.
+- S4 · P5 (#23): servidor de alteração e cancelamento: solicitações com uma aberta por vez, novo preço só depois da confirmação, cancelamento que cancela as cobranças, e comentários.
 
 ## marco-2026-12-24 · Sprint 3, Cadastros
 

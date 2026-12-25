@@ -57,7 +57,7 @@ public sealed class PedidoRotas : IRotas
             .ProducesProblem(StatusCodes.Status409Conflict);
     }
 
-    private static string Texto<T>(T valor) where T : struct, Enum => JsonNamingPolicy.SnakeCaseLower.ConvertName(valor.ToString());
+    internal static string Texto<T>(T valor) where T : struct, Enum => JsonNamingPolicy.SnakeCaseLower.ConvertName(valor.ToString());
 
     internal static IResult NaoEncontrado() => Results.Problem(title: "Pedido não encontrado.", statusCode: StatusCodes.Status404NotFound);
 
