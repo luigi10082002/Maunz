@@ -18,6 +18,7 @@ const FormularioPapel = lazy(() => import('./paginas/Papeis').then((m) => ({ def
 const ListaPedidos = lazy(() => import('./paginas/Pedidos').then((m) => ({ default: m.ListaPedidos })))
 const NovoPedido = lazy(() => import('./paginas/Pedidos').then((m) => ({ default: m.NovoPedido })))
 const TelaPedido = lazy(() => import('./paginas/Pedidos').then((m) => ({ default: m.TelaPedido })))
+const Personalizador = lazy(() => import('./paginas/Personalizador').then((m) => ({ default: m.Personalizador })))
 
 type Estado =
   | { tipo: 'carregando' }
@@ -104,6 +105,8 @@ function AreaLogada({ eu }: { eu: Eu }) {
             { path: 'pedidos', element: <Protegida area="pedidos"><ListaPedidos /></Protegida> },
             { path: 'pedidos/novo', element: <Protegida area="pedidos"><NovoPedido /></Protegida> },
             { path: 'pedidos/:id', element: <Protegida area="pedidos"><TelaPedido /></Protegida> },
+            { path: 'pedidos/:id/itens/novo', element: <Protegida area="pedidos"><Personalizador /></Protegida> },
+            { path: 'pedidos/:id/itens/:itemId', element: <Protegida area="pedidos"><Personalizador /></Protegida> },
             { path: '*', element: <p>Esta página não existe. <Link to="/">Ir para o início</Link></p> },
           ],
         },

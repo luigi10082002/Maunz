@@ -39,16 +39,33 @@ public static class MontagemItem
             [.. catalogo.Dependencias.Select(d => new DependenciaProposta(d.OpcaoId, d.RequerOpcaoId))]));
         if (erros.Count > 0) return (null, erros);
 
-        var (modelo, papel) = (catalogo.Modelo, catalogo.Papel);
+        var modelo = catalogo.Modelo;
+        var papel = PapelEscolhido(catalogo, escolhas);
         var contexto = new ContextoFormula(modelo.AlturaCapaMm, modelo.Folhas, papel.EspessuraFolhaMm, modelo.EspessuraCapaMm);
         decimal? corte = TemElastico(catalogo.FichaVigente, escolhas.Select(e => e.Opcao.Id).ToHashSet())
             ? Math.Round(CorteElastico.Mm(contexto), 1, MidpointRounding.AwayFromZero)
             : null;
 
-        return (new ItemVersao(modelo.Id, sequencia, quantidade, JsonSerializer.Serialize(Copiar(catalogo), Json), personalizacao,
+        return (new ItemVersao(modelo.Id, sequencia, quantidade, JsonSerializer.Serialize(Copiar(catalogo, papel), Json), personalizacao,
             Math.Round(CorteElastico.GrossuraMm(contexto), 2, MidpointRounding.AwayFromZero), corte,
             Precos.Unitario(modelo.PrecoBase, escolhas.Select(e => e.Opcao.Acrescimo)),
             escolhas.Select(e => new ItemOpcao(e.Parte.Codigo, e.Opcao.Id, e.Opcao.Nome, e.Opcao.Acrescimo))), erros);
+    }
+
+    /// <summary>
+    /// O papel do modelo, ou o da opção escolhida na parte "miolo" quando ela troca o papel (CA27):
+    /// a grossura e o corte do elástico saem dele.
+    /// </summary>
+    private static CopiaPapel PapelEscolhido(CatalogoDoModelo catalogo, List<(Parte Parte, Opcao Opcao)> escolhas)
+    {
+        var padrao = new CopiaPapel(catalogo.Papel.Nome, catalogo.Papel.Gramatura, catalogo.Papel.EspessuraFolhaMm);
+        var miolo = escolhas.FirstOrDefault(e => string.Equals(e.Parte.Codigo, "miolo", StringComparison.OrdinalIgnoreCase)).Opcao;
+        if (miolo is null) return padrao;
+        using var valor = JsonDocument.Parse(miolo.Valor);
+        if (valor.RootElement.ValueKind != JsonValueKind.Object || !valor.RootElement.TryGetProperty("folhaMm", out var folha) || !folha.TryGetDecimal(out var mm))
+            return padrao;
+        var gramatura = valor.RootElement.TryGetProperty("gramatura", out var g) && g.TryGetInt16(out var lida) ? lida : padrao.Gramatura;
+        return new(miolo.Nome, gramatura, mm);
     }
 
     /// <summary>A peça leva elástico quando a ficha o consome pela fórmula do corte: sempre (base) ou pela opção escolhida.</summary>
@@ -85,11 +102,11 @@ public static class MontagemItem
         return escolhas;
     }
 
-    private static CopiaModelo Copiar(CatalogoDoModelo c)
+    private static CopiaModelo Copiar(CatalogoDoModelo c, CopiaPapel papel)
     {
         var codigos = c.Partes.ToDictionary(p => p.Id, p => p.Codigo);
         var m = c.Modelo;
-        return new(m.Nome, m.TipoPeca, m.Encadernacao, m.PrecoBase, m.Medidas(), new(c.Papel.Nome, c.Papel.Gramatura, c.Papel.EspessuraFolhaMm),
+        return new(m.Nome, m.TipoPeca, m.Encadernacao, m.PrecoBase, m.Medidas(), papel,
             [.. c.Areas.Where(a => codigos.ContainsKey(a.ParteId)).Select(a => new CopiaArea(codigos[a.ParteId], a.Face, a.Tipo, a.XMm, a.YMm, a.LarguraMm, a.AlturaMm,
                 a.PosicaoLivre, a.CorLivre, a.QuantidadeMaxima, a.LimiteCaracteres, a.TamanhoMinMm, a.TamanhoMaxMm))]);
     }

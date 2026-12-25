@@ -92,7 +92,7 @@ const grupos = [
       ['ordem', 'smallint', 'NOT NULL DEFAULT 0', 'Ordem na tela.']], extra: ['UNIQUE (modelo_id, codigo)'] },
     { nome: 'opcao', desc: 'Alternativa cadastrada para uma parte.', cols: [id, fk('parte_id', 'parte', 'Parte a que pertence.', false, true),
       ['nome', 'varchar(80)', "NOT NULL CHECK (trim(nome) <> '')", 'Exemplo: Wire-o 1 1/8".'],
-      ['valor', 'jsonb', 'NOT NULL', 'Dado usado no cálculo e no 3D: cor, espessura da folha, diâmetro do wire-o, largura do elástico ou arquivo da estampa.'],
+      ['valor', 'jsonb', 'NOT NULL', 'Dado usado no cálculo e no 3D, sempre um objeto, conferido pelo código da parte: cor e capa {cor}; estampa {estampa}; impressao {impressao}; acabamento {acabamento}; pauta {pauta}; miolo {pauta, gramatura, folhaMm}; wireo {diametroMm, cor}; elastico, tag, tassel, ponteiras e letra {cor, presente}. Código próprio da papelaria aceita qualquer valor e não aparece no 3D.'],
       ['acrescimo', 'numeric(12,2)', 'NOT NULL DEFAULT 0', 'Valor somado ao preço base. Negativo é desconto (RN56).'],
       ['padrao', 'boolean', 'NOT NULL DEFAULT false', 'Escolha inicial do modelo.'],
       ['ativo', 'boolean', 'NOT NULL DEFAULT true', 'Opção desativada some do catálogo, mas continua nos pedidos.'],

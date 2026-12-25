@@ -1,7 +1,8 @@
 namespace Maunz.Api.Modulos.Cadastros.Dominio;
 
 /// <summary>Resumo de uma parte para decidir se o modelo pode aparecer ao cliente.</summary>
-public sealed record ParteParaPublicar(string Nome, PermissaoParte Permissao, int OpcoesAtivas, bool TemPadraoAtivo, AreaParaPublicar? Area);
+public sealed record ParteParaPublicar(string Nome, PermissaoParte Permissao, int OpcoesAtivas, bool TemPadraoAtivo, AreaParaPublicar? Area,
+    IReadOnlyList<string>? SemAparencia = null);
 
 public sealed record AreaParaPublicar(TipoArea Tipo, int Fontes);
 
@@ -22,6 +23,7 @@ public static class PublicacaoModelo
             }
             if (p.Permissao == PermissaoParte.Livre && p.Area is null) faltas.Add($"A parte \"{p.Nome}\" precisa de uma área personalizável.");
             if (p.Area is { Tipo: TipoArea.Texto, Fontes: 0 }) faltas.Add($"A área de texto da parte \"{p.Nome}\" precisa de ao menos uma fonte.");
+            foreach (var opcao in p.SemAparencia ?? []) faltas.Add($"A opção \"{opcao}\" da parte \"{p.Nome}\" não diz como aparece no 3D.");
         }
         return faltas;
     }

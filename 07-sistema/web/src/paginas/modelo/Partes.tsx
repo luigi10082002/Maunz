@@ -34,6 +34,9 @@ const areaNova: AreaForm = { face: 'frente', tipo: 'texto', xMm: '', yMm: '', la
 const parteNova: ParteForm = { codigo: '', nome: '', permissao: 'lista', obrigatoria: true, opcoes: [], temArea: false, area: areaNova }
 const opcaoNova: OpcaoForm = { nome: '', valor: '', acrescimo: '', padrao: false, ativo: true }
 
+// Os mesmos códigos que a API confere (ValorOpcao).
+const CODIGOS_DO_3D = ['capa', 'cor', 'estampa', 'impressao', 'acabamento', 'glossy', 'miolo', 'pauta', 'wireo', 'wire-o', 'elastico', 'tag', 'tassel', 'ponteiras', 'letra']
+
 // O valor é um JSON; texto simples aparece sem aspas.
 function lerValor(texto: string): unknown {
   try {
@@ -42,7 +45,19 @@ function lerValor(texto: string): unknown {
     return texto
   }
 }
-const mostrarValor = (valor: unknown) => (typeof valor === 'string' && lerValor(valor) === valor ? valor : JSON.stringify(valor))
+// Objeto com uma informação só aparece na forma curta, como a API aceita de volta.
+const curto = (valor: unknown) => {
+  const [unica, ...resto] = valor !== null && typeof valor === 'object' ? Object.entries(valor) : []
+  if (!unica || resto.length > 0) return valor
+  const [chave, v] = unica
+  if (chave === 'presente' || chave === 'glossy') return v ? 'com' : 'sem'
+  if (chave === 'diametroMm') return String(v).replace('.', ',')
+  return ['cor', 'estampa', 'impressao', 'acabamento', 'pauta'].includes(chave) ? v : valor
+}
+const mostrarValor = (bruto: unknown) => {
+  const valor = curto(bruto)
+  return typeof valor === 'string' && (lerValor(valor) === valor || /^\d+,\d+$/.test(valor)) ? valor : JSON.stringify(valor)
+}
 
 const paraFormulario = (m: Modelo): Valores => ({
   partes: m.partes.map((p) => ({
@@ -164,6 +179,8 @@ function UmaParte({ form, i, fontes }: { form: UseFormReturn<Valores>; i: number
   const opcoes = useFieldArray({ control: form.control, name: `partes.${i}.opcoes`, keyName: 'chave' })
   const [temArea, tipo] = useWatch({ control: form.control, name: [`partes.${i}.temArea`, `partes.${i}.area.tipo`] })
   const erros = form.formState.errors.partes?.[i]
+  const [codigo, nome] = useWatch({ control: form.control, name: [`partes.${i}.codigo`, `partes.${i}.nome`] })
+  const codigoFinal = (codigo.trim() || codigoDoNome(nome)).toLowerCase()
 
   const daParte = (nome: 'codigo' | 'nome' | 'permissao', config: Omit<CampoConfig, 'nome'>) => (
     <Campo campo={{ nome: `partes.${i}.${nome}`, ...config }} registro={form.register(`partes.${i}.${nome}`)} erro={erros?.[nome]} />
@@ -178,6 +195,7 @@ function UmaParte({ form, i, fontes }: { form: UseFormReturn<Valores>; i: number
     <>
       {daParte('nome', { rotulo: 'Nome da parte', obrigatorio: true, maxLength: 60 })}
       {daParte('codigo', { rotulo: 'Código', maxLength: 30, dica: 'Nome curto e único. Vazio, usamos o nome.' })}
+      {codigoFinal && !CODIGOS_DO_3D.includes(codigoFinal) && <p className="dica">O código "{codigoFinal}" não aparece no 3D.</p>}
       {daParte('permissao', {
         rotulo: 'O que o cliente pode fazer',
         tipo: 'lista',
@@ -269,7 +287,7 @@ function CampoDaAparencia({ form, caminho, rotuloDaCor, erro }: PropsAparencia) 
   const texto = useWatch({ control: form.control, name: caminho }) ?? ''
   return (
     <Campo
-      campo={{ nome: caminho, rotulo: 'Como aparece no 3D', dica: 'Uma cor, uma medida ou o nome de um arquivo de imagem. Para cor, use o quadrado ao lado.' }}
+      campo={{ nome: caminho, rotulo: 'Como aparece no 3D', dica: 'Para o 3D, depende do código da parte: cor, capa, elastico, tag, tassel, ponteiras, letra (cor); estampa (ramos, flores, poa, listras, lisa); impressao (colorida, pb); acabamento (brilho, fosco); glossy (com, sem); pauta ou miolo (pautado, liso); wireo (milímetros).' }}
       registro={form.register(caminho)}
       erro={erro}
       aoLado={

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
-import { useForm, useWatch, type UseFormReturn } from 'react-hook-form'
+import { useForm } from 'react-hook-form'
 import { Link, useLocation, useNavigate, useParams } from 'react-router'
-import { buscarTodos, chamar, ErroDaApi, type Cliente, type ItemEntrada, type Modelo, type ModeloResumo, type Pedido, type PedidoResumo } from '../api/cliente'
+import { buscarTodos, chamar, ErroDaApi, type Cliente, type ItemEntrada, type Pedido, type PedidoResumo } from '../api/cliente'
 import { Campo } from '../componentes/Campo'
 import { Espera } from '../componentes/Consulta'
 import { Dialogo } from '../componentes/Dialogo'
@@ -9,8 +9,9 @@ import { Gerais } from '../componentes/Gerais'
 import { ListaCadastro, type Coluna } from '../componentes/ListaCadastro'
 import { useConsulta } from '../componentes/useConsulta'
 import { useEnvio } from '../componentes/useEnvio'
-import { emReais, lerNumero } from '../numeros'
+import { emReais } from '../numeros'
 import { useSessao } from '../sessao'
+import { paraEntrada } from './itens'
 
 const situacoes: Record<string, string> = {
   rascunho: 'Rascunho',
@@ -115,17 +116,6 @@ export function TelaPedido() {
   )
 }
 
-type Item = Pedido['itens'][number]
-
-/** O item como o servidor o recebe de volta; o preço ele calcula de novo. */
-const paraEntrada = (i: Item): ItemEntrada => ({
-  id: i.id,
-  modeloId: i.modeloId,
-  quantidade: i.quantidade,
-  opcoes: i.opcoes.filter((o) => !o.fixa).map((o) => o.opcaoId),
-  personalizacao: i.personalizacao,
-})
-
 const gravarItens = (token: string, pedido: Pedido, itens: ItemEntrada[]) =>
   chamar<Pedido>(token, 'PUT', `/api/v1/pedidos/${pedido.id}/itens`, { versao: pedido.versao, itens })
 
@@ -143,15 +133,16 @@ function Rascunho({ inicial, recarregar }: { inicial: Pedido; recarregar: () => 
   const navegar = useNavigate()
   const [pedido, setPedido] = useState(inicial)
   const location = useLocation()
-  const chegada = (location.state as { aviso?: string } | null)?.aviso
+  // O personalizador volta para cá com o aviso e o item em que o foco deve cair.
+  const vinda = location.state as { aviso?: string; foco?: number } | null
+  const chegada = vinda?.aviso
   const [aviso, setAviso] = useState(chegada)
   const [falhas, setFalhas] = useState<string[]>([])
   const [ocupado, setOcupado] = useState(false)
   const [confirmando, setConfirmando] = useState(false)
   const editavel = pedido.situacao === 'rascunho'
-  const [trocando, setTrocando] = useState<string | null>(null)
   // Para onde o foco vai depois de mexer nos itens: a posição do item, ou o título da lista.
-  const foco = useRef<number | 'titulo' | null>(null)
+  const foco = useRef<number | 'titulo' | null>(vinda?.foco ?? null)
   const titulo = useRef<HTMLHeadingElement>(null)
   const lista = useRef<HTMLUListElement>(null)
   useTitulo(`Pedido ${pedido.numero}`)
@@ -187,15 +178,6 @@ function Rascunho({ inicial, recarregar }: { inicial: Pedido; recarregar: () => 
       foco.current = 'titulo'
       setPedido(novo)
       setAviso('Item removido.')
-    })
-
-  const trocar = (indice: number, opcoes: string[]) =>
-    agir(async (t) => {
-      const novo = await gravarItens(t, pedido, pedido.itens.map((item, i) => (i === indice ? { ...paraEntrada(item), opcoes } : paraEntrada(item))))
-      foco.current = indice
-      setPedido(novo)
-      setTrocando(null)
-      setAviso('Opções trocadas.')
     })
 
   const apagar = () => {
@@ -247,13 +229,12 @@ function Rascunho({ inicial, recarregar }: { inicial: Pedido; recarregar: () => 
               )}
               {item.opcoes.length > 0 && <p>Opções: {item.opcoes.map((o) => o.nome).join(', ')}</p>}
               {item.personalizacao.queroAlgoDiferente && <p>Quero algo diferente: {item.personalizacao.queroAlgoDiferente}</p>}
-              {editavel && trocando === item.id && <TrocaDeOpcoes item={item} ocupado={ocupado} aoSalvar={(opcoes) => void trocar(i, opcoes)} />}
               {editavel && (
                 <div className="acoes">
-                  {item.motivo && item.modeloDisponivel && trocando !== item.id && (
-                    <button type="button" aria-label={`Trocar opções do item ${i + 1}`} disabled={ocupado} onClick={() => setTrocando(item.id)}>
-                      Trocar opções
-                    </button>
+                  {item.modeloDisponivel && (
+                    <Link className={item.motivo ? 'botao' : 'botao secundario'} to={`/pedidos/${pedido.id}/itens/${item.id}`} aria-label={`${item.motivo ? 'Trocar opções do' : 'Personalizar'} item ${i + 1}`}>
+                      {item.motivo ? 'Trocar opções' : 'Personalizar'}
+                    </Link>
                   )}
                   <button type="button" className="secundario" aria-label={`Remover item ${i + 1}`} disabled={ocupado} onClick={() => void remover(i)}>
                     Remover item
@@ -268,16 +249,9 @@ function Rascunho({ inicial, recarregar }: { inicial: Pedido; recarregar: () => 
 
       {editavel && (
         <>
-          <NovoItem
-            pedido={pedido}
-            aoGravar={(novo) => {
-              foco.current = novo.itens.length - 1
-              setPedido(novo)
-              setFalhas([])
-              setAviso('Item adicionado.')
-            }}
-            recarregar={recarregar}
-          />
+          <div className="acoes">
+            <Link className="botao" to={`/pedidos/${pedido.id}/itens/novo`}>Adicionar item</Link>
+          </div>
           <div className="acoes">
             <button type="button" className="perigo" disabled={ocupado} onClick={() => setConfirmando(true)}>Apagar rascunho</button>
           </div>
@@ -293,115 +267,4 @@ function Rascunho({ inicial, recarregar }: { inicial: Pedido; recarregar: () => 
       </Dialogo>
     </>
   )
-}
-
-type ValoresDasOpcoes = { opcoes: Record<string, string> }
-type ValoresDoItem = ValoresDasOpcoes & { modeloId: string; quantidade: string; diferente: string }
-
-const escolhidas = (v: ValoresDasOpcoes) => Object.values(v.opcoes ?? {}).filter(Boolean)
-
-/** Novas opções para um item que deixou de valer, partindo do que ele já tinha. */
-function TrocaDeOpcoes({ item, ocupado, aoSalvar }: { item: Item; ocupado: boolean; aoSalvar: (opcoes: string[]) => void }) {
-  const modelo = useConsulta(`troca ${item.modeloId}`, (t, sinal) => chamar<Modelo>(t, 'GET', `/api/v1/modelos/${item.modeloId}`, undefined, sinal))
-  const form = useForm<ValoresDasOpcoes>()
-  if (!modelo.dados) return <Espera erro={modelo.erro} repetir={modelo.repetir} />
-  return (
-    <form onSubmit={(e) => void form.handleSubmit((v) => aoSalvar(escolhidas(v)))(e)} noValidate>
-      <Escolhas modelo={modelo.dados} form={form} prefixo={item.id} antes={item.opcoes} />
-      <button type="submit" disabled={ocupado}>Salvar opções</button>
-    </form>
-  )
-}
-
-function NovoItem({ pedido, aoGravar, recarregar }: { pedido: Pedido; aoGravar: (p: Pedido) => void; recarregar: () => void }) {
-  const modelos = useConsulta('modelos publicados', async (t, sinal) => (await buscarTodos<ModeloResumo>(t, '/api/v1/modelos', sinal)).filter((m) => m.publicado))
-  // shouldUnregister: trocar de modelo descarta as escolhas do anterior.
-  const form = useForm<ValoresDoItem>({ defaultValues: { modeloId: '', quantidade: '1', diferente: '' }, shouldUnregister: true })
-  const modeloId = useWatch({ control: form.control, name: 'modeloId' })
-  const modelo = useConsulta(`modelo ${modeloId}`, (t, sinal) =>
-    modeloId ? chamar<Modelo>(t, 'GET', `/api/v1/modelos/${modeloId}`, undefined, sinal) : Promise.resolve(null),
-  )
-  const { enviando, gerais, conflito, setConflito, salvar } = useEnvio(form)
-
-  const enviar = salvar(
-    (v, falha) => {
-      if (!v.modeloId) falha('modeloId', 'Escolha o modelo.')
-      const quantidade = lerNumero(v.quantidade, 0)
-      if (!quantidade || quantidade < 1 || quantidade > 9999) falha('quantidade', 'Use um número de 1 a 9999.')
-      const item: ItemEntrada = {
-        modeloId: v.modeloId,
-        quantidade: quantidade ?? 0,
-        opcoes: escolhidas(v),
-        personalizacao: { queroAlgoDiferente: v.diferente.trim() || null },
-      }
-      return item
-    },
-    async (token, item) => {
-      aoGravar(await gravarItens(token, pedido, [...pedido.itens.map(paraEntrada), item]))
-      form.reset()
-    },
-  )
-  const erros = form.formState.errors
-
-  return (
-    <form onSubmit={(e) => void enviar(e)} noValidate className="secao" aria-labelledby="titulo-item">
-      <h2 id="titulo-item">Adicionar item</h2>
-      {conflito && (
-        <div role="alert" className="caixa-erro">
-          <p>Este pedido mudou desde que você o abriu.</p>
-          <button type="button" onClick={() => { setConflito(false); recarregar() }}>Recarregar o pedido</button>
-        </div>
-      )}
-      <Gerais mensagens={gerais} />
-      {!modelos.dados && <Espera erro={modelos.erro} repetir={modelos.repetir} />}
-      {modelos.dados?.length === 0 && <p>Nenhum modelo publicado. Publique um em <Link to="/modelos">Modelos</Link>.</p>}
-      {modelos.dados && modelos.dados.length > 0 && (
-        <Campo
-          campo={{ nome: 'modeloId', rotulo: 'Modelo', tipo: 'lista', obrigatorio: true, opcoes: [{ valor: '', texto: 'Escolha o modelo' }, ...modelos.dados.map((m) => ({ valor: m.id, texto: `${m.nome} - ${emReais(m.precoBase)}` }))] }}
-          registro={form.register('modeloId')}
-          erro={erros.modeloId}
-        />
-      )}
-      <Campo campo={{ nome: 'quantidade', rotulo: 'Quantidade', obrigatorio: true, inputMode: 'numeric', maxLength: 4 }} registro={form.register('quantidade')} erro={erros.quantidade} />
-      {modeloId && !modelo.dados && <Espera erro={modelo.erro} repetir={modelo.repetir} />}
-      {modelo.dados && <Escolhas key={modelo.dados.id} modelo={modelo.dados} form={form} prefixo="novo" />}
-      <Campo campo={{ nome: 'diferente', rotulo: 'Quero algo diferente', tipo: 'area', maxLength: 1000, dica: 'O que a pessoa pediu e não está nas opções.' }} registro={form.register('diferente')} />
-      {/* Lugar do personalizador 3D (P3, #19). */}
-      <div className="reservado">O personalizador 3D chega na próxima etapa.</div>
-      <div className="acoes">
-        <button type="submit" disabled={enviando || (modeloId !== '' && !modelo.dados)}>Adicionar item</button>
-      </div>
-    </form>
-  )
-}
-
-type PropsDasEscolhas<V extends ValoresDasOpcoes> = { modelo: Modelo; form: UseFormReturn<V>; prefixo: string; antes?: Item['opcoes'] }
-
-/** Uma lista por parte que o cliente pode escolher; a parte fixa o servidor preenche sozinho. */
-function Escolhas<V extends ValoresDasOpcoes>({ modelo, form, prefixo, antes }: PropsDasEscolhas<V>) {
-  const registrar = (form as unknown as UseFormReturn<ValoresDasOpcoes>).register
-  return modelo.partes
-    .filter((p) => p.permissao !== 'fixa' && p.opcoes.some((o) => o.ativo))
-    .map((parte) => {
-      const ativas = parte.opcoes.filter((o) => o.ativo)
-      const padrao = ativas.find((o) => o.padrao)?.id ?? ''
-      const anterior = antes?.find((o) => o.parteCodigo === parte.codigo)
-      // Na troca, parte que ia sem escolha continua sem, a menos que seja obrigatória.
-      const inicial = !antes ? padrao : anterior ? (ativas.find((o) => o.id === anterior.opcaoId)?.id ?? padrao) : parte.obrigatoria ? padrao : ''
-      const id = `${prefixo}-${parte.id}`
-      return (
-        <div key={parte.id} className="campo">
-          <label htmlFor={id}>{parte.nome}</label>
-          <select id={id} defaultValue={inicial} {...registrar(`opcoes.${parte.id}`)}>
-            {(!parte.obrigatoria || !padrao) && <option value="">{parte.obrigatoria ? 'Escolha' : 'Nenhuma'}</option>}
-            {ativas.map((o) => (
-              <option key={o.id} value={o.id}>
-                {o.nome}
-                {Number(o.acrescimo) !== 0 && ` (${Number(o.acrescimo) > 0 ? '+' : ''}${emReais(o.acrescimo)})`}
-              </option>
-            ))}
-          </select>
-        </div>
-      )
-    })
 }

@@ -62,7 +62,8 @@ public static class ModeloEstrutura
         {
             var ativas = p.Opcoes.Where(o => o.Ativo).ToList();
             var area = p.Area is null ? null : new AreaParaPublicar(Estrutura.LerEnum<TipoArea>(p.Area.Tipo)!.Value, p.Area.Fontes.Count);
-            return new ParteParaPublicar(p.Nome, Estrutura.LerEnum<PermissaoParte>(p.Permissao)!.Value, ativas.Count, ativas.Any(o => o.Padrao), area);
+            var semAparencia = ativas.Where(o => !ValorOpcao.Normalizar(p.Codigo, o.Valor, out _, out _)).Select(o => o.Nome).ToList();
+            return new ParteParaPublicar(p.Nome, Estrutura.LerEnum<PermissaoParte>(p.Permissao)!.Value, ativas.Count, ativas.Any(o => o.Padrao), area, semAparencia);
         }).ToList());
 
     public static async Task<IResult> SubstituirPartes(Guid id, PartesEntrada corpo, [FromHeader(Name = "If-Match")] string? seNaoMudou,
@@ -218,7 +219,7 @@ public static class ModeloEstrutura
         for (var j = 0; j < pedidas.Count; j++)
         {
             var o = pedidas[j];
-            var valor = o.Valor!.Value.GetRawText();
+            ValorOpcao.Normalizar(parte.Codigo, o.Valor!.Value, out var valor, out _); // o validador já recusou o que não serve
             if (o.Id is { } id) atuais.Opcoes.Single(x => x.Id == id).Atualizar(o.Nome!, valor, o.Acrescimo ?? 0m, o.Padrao, o.Ativo ?? true, (short)j);
             else banco.Opcoes.Add(new Opcao(Guid.CreateVersion7(), parte.Id, o.Nome!, valor, o.Acrescimo ?? 0m, o.Padrao, o.Ativo ?? true, (short)j));
         }
