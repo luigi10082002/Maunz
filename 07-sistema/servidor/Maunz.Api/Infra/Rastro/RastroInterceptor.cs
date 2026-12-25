@@ -31,7 +31,7 @@ public sealed class RastroInterceptor(UsuarioAtual atual, TimeProvider relogio) 
         var agora = relogio.GetUtcNow();
         var usuario = atual.Id;
 
-        foreach (var entrada in banco.ChangeTracker.Entries<RegistroRastreado>().ToList())
+        foreach (var entrada in banco.ChangeTracker.Entries<RegistroComRastro>().ToList())
         {
             var tabela = entrada.Metadata.GetTableName()!;
             var id = entrada.Entity.Id;
@@ -45,21 +45,21 @@ public sealed class RastroInterceptor(UsuarioAtual atual, TimeProvider relogio) 
             }
             else if (entrada.State == EntityState.Modified)
             {
-                var excluiu = entrada.Property(x => x.ExcluidoEm).IsModified && entrada.Entity.ExcluidoEm is not null;
+                var excluiu = entrada.Entity is RegistroRastreado { ExcluidoEm: not null } && entrada.Property(nameof(RegistroRastreado.ExcluidoEm)).IsModified;
                 Definir(entrada, agora, usuario);
                 banco.Add(new Auditoria(usuario, tabela, id, excluiu ? AcaoAuditoria.Excluiu : AcaoAuditoria.Alterou, excluiu ? null : Campos(entrada), agora));
             }
         }
     }
 
-    private static void Definir(EntityEntry<RegistroRastreado> entrada, DateTimeOffset agora, Guid? usuario)
+    private static void Definir(EntityEntry<RegistroComRastro> entrada, DateTimeOffset agora, Guid? usuario)
     {
         entrada.Property(x => x.AtualizadoEm).CurrentValue = agora;
         entrada.Property(x => x.AtualizadoPor).CurrentValue = usuario;
     }
 
     /// <summary>Nomes (colunas) dos campos de negócio que mudaram, sem os valores.</summary>
-    private static string Campos(EntityEntry<RegistroRastreado> entrada)
+    private static string Campos(EntityEntry<RegistroComRastro> entrada)
     {
         var rastro = new[] { "versao", "atualizado_em", "atualizado_por", "excluido_em" };
         var mudados = entrada.Properties

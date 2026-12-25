@@ -1,0 +1,55 @@
+namespace Maunz.Api.Modulos.Pedidos.Dominio;
+
+/// <summary>Peça dentro de uma versão, com a cópia do catálogo no momento da escolha (RN18). Só <see cref="MontagemItem"/> cria.</summary>
+public sealed class ItemVersao
+{
+    private ItemVersao() { }
+
+    internal ItemVersao(Guid modeloId, short sequencia, short quantidade, string modeloCopia, string personalizacao,
+        decimal grossuraMm, decimal? corteElasticoMm, decimal precoUnitario, IEnumerable<ItemOpcao> opcoes)
+    {
+        ModeloId = modeloId;
+        Sequencia = sequencia;
+        Quantidade = quantidade;
+        ModeloCopia = modeloCopia;
+        Personalizacao = personalizacao;
+        GrossuraMm = grossuraMm;
+        CorteElasticoMm = corteElasticoMm;
+        PrecoUnitario = precoUnitario;
+        _opcoes.AddRange(opcoes);
+    }
+
+    public Guid Id { get; private set; } = Guid.CreateVersion7();
+    public Guid VersaoId { get; private set; }
+    public Guid ModeloId { get; private set; }
+    public short Sequencia { get; private set; }
+    public short Quantidade { get; private set; }
+    /// <summary>JSON de <see cref="CopiaModelo"/>.</summary>
+    public string ModeloCopia { get; private set; } = "{}";
+    public string Personalizacao { get; private set; } = "{}";
+    public decimal GrossuraMm { get; private set; }
+    public decimal? CorteElasticoMm { get; private set; }
+    public decimal PrecoUnitario { get; private set; }
+
+    private readonly List<ItemOpcao> _opcoes = [];
+    public IReadOnlyList<ItemOpcao> Opcoes => _opcoes;
+}
+
+/// <summary>Opção escolhida numa parte, com nome e acréscimo copiados.</summary>
+public sealed class ItemOpcao(string parteCodigo, Guid opcaoId, string nomeOpcao, decimal acrescimo)
+{
+    public Guid ItemId { get; private set; }
+    public string ParteCodigo { get; private set; } = parteCodigo;
+    public Guid OpcaoId { get; private set; } = opcaoId;
+    public string NomeOpcao { get; private set; } = nomeOpcao;
+    public decimal Acrescimo { get; private set; } = acrescimo;
+}
+
+/// <summary>Insumo que o item consome, gravado no aceite (RN39). Não muda depois.</summary>
+public sealed class ItemConsumo(Guid itemId, Guid insumoId, decimal quantidade, decimal custoUnitario)
+{
+    public Guid ItemId { get; private set; } = itemId;
+    public Guid InsumoId { get; private set; } = insumoId;
+    public decimal Quantidade { get; private set; } = quantidade;
+    public decimal CustoUnitario { get; private set; } = custoUnitario;
+}

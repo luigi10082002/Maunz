@@ -338,9 +338,9 @@ CREATE TABLE item_versao (
 
 CREATE TABLE item_opcao (
   item_id uuid NOT NULL REFERENCES item_versao(id) ON DELETE CASCADE,
-  parte_codigo varchar(30) NOT NULL,
+  parte_codigo varchar(30) NOT NULL CHECK (trim(parte_codigo) <> ''),
   opcao_id uuid NOT NULL REFERENCES opcao(id),
-  nome_opcao varchar(80) NOT NULL,
+  nome_opcao varchar(80) NOT NULL CHECK (trim(nome_opcao) <> ''),
   acrescimo numeric(12,2) NOT NULL DEFAULT 0,
   PRIMARY KEY (item_id, parte_codigo)
 );
@@ -366,9 +366,9 @@ CREATE TABLE solicitacao (
   versao_proposta_id uuid REFERENCES pedido_versao(id),
   tipo tipo_solicitacao NOT NULL,
   status status_solicitacao NOT NULL DEFAULT 'pendente',
-  descricao text,
+  descricao text CHECK (trim(descricao) <> ''),
   nova_entrega date,
-  resposta text,
+  resposta text CHECK (trim(resposta) <> ''),
   respondido_por uuid REFERENCES usuario(id),
   respondido_em timestamptz,
   criado_em timestamptz NOT NULL DEFAULT now(),
@@ -386,7 +386,7 @@ CREATE TABLE comentario (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   pedido_id uuid NOT NULL REFERENCES pedido(id) ON DELETE CASCADE,
   autor_id uuid NOT NULL REFERENCES usuario(id),
-  texto text NOT NULL,
+  texto text NOT NULL CHECK (trim(texto) <> ''),
   criado_em timestamptz NOT NULL DEFAULT now()
 );
 CREATE INDEX comentario_pedido ON comentario (pedido_id, criado_em);
@@ -397,17 +397,19 @@ CREATE TABLE historico_status (
   de status_pedido,
   para status_pedido NOT NULL,
   usuario_id uuid REFERENCES usuario(id),
-  observacao text,
+  observacao text CHECK (trim(observacao) <> ''),
   criado_em timestamptz NOT NULL DEFAULT now()
 );
 CREATE INDEX historico_pedido ON historico_status (pedido_id, criado_em);
-CREATE TRIGGER historico_imutavel BEFORE UPDATE OR DELETE ON historico_status FOR EACH ROW EXECUTE FUNCTION somente_insercao();
+CREATE FUNCTION historico_somente_insercao() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN IF TG_OP = 'DELETE' AND OLD.de IS NULL AND OLD.para = 'rascunho' AND NOT EXISTS (SELECT 1 FROM pedido WHERE id = OLD.pedido_id) THEN RETURN OLD; END IF; RAISE EXCEPTION 'A tabela % só aceita inclusão.', TG_TABLE_NAME; END $$;
+CREATE TRIGGER historico_imutavel BEFORE UPDATE OR DELETE ON historico_status FOR EACH ROW EXECUTE FUNCTION historico_somente_insercao();
+CREATE TRIGGER historico_sem_truncate BEFORE TRUNCATE ON historico_status FOR EACH STATEMENT EXECUTE FUNCTION somente_insercao();
 
 CREATE TABLE notificacao (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   usuario_id uuid NOT NULL REFERENCES usuario(id),
   pedido_id uuid REFERENCES pedido(id) ON DELETE CASCADE,
-  tipo varchar(40) NOT NULL,
+  tipo varchar(40) NOT NULL CHECK (trim(tipo) <> ''),
   tentativas smallint NOT NULL DEFAULT 0 CHECK (tentativas >= 0),
   ultimo_erro text,
   proxima_tentativa_em timestamptz NOT NULL DEFAULT now(),

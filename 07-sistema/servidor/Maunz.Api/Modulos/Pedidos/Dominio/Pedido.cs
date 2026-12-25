@@ -1,0 +1,68 @@
+using Maunz.Api.Modulos.Cadastros.Dominio;
+
+namespace Maunz.Api.Modulos.Pedidos.Dominio;
+
+/// <summary>Por onde o pedido entrou (enum <c>canal_pedido</c>).</summary>
+public enum CanalPedido { Site, Balcao, Whatsapp }
+
+/// <summary>
+/// Pedido do cliente; o conteúdo fica nas versões. A versão vigente só pode ser apontada depois de gravada
+/// (a chave estrangeira confere na hora): grave o pedido, depois a versão e então o ponteiro, na mesma transação.
+/// </summary>
+public sealed class Pedido : RegistroComRastro
+{
+    private Pedido() { }
+
+    public Pedido(Guid clienteId, CanalPedido canal, Guid? usuarioId, DateTimeOffset agora)
+    {
+        ClienteId = clienteId;
+        Canal = canal;
+        Criar(usuarioId, agora);
+    }
+
+    public int Numero { get; private set; }
+    public Guid ClienteId { get; private set; }
+    public CanalPedido Canal { get; private set; }
+    public Guid? VersaoVigenteId { get; private set; }
+    public StatusPedido Status { get; private set; }
+    public DateOnly? EntregaPrevista { get; private set; }
+    public DateTimeOffset? FechadoEm { get; private set; }
+    public DateTimeOffset? EntregueEm { get; private set; }
+    public DateTimeOffset? TermosAceitosEm { get; private set; }
+    public short? TermosVersao { get; private set; }
+
+    public void ApontarVersao(Guid versaoId, DateTimeOffset agora)
+    {
+        VersaoVigenteId = versaoId;
+        Alterar(null, agora);
+    }
+
+    /// <summary>A linha do histórico da criação (sem situação anterior).</summary>
+    public HistoricoStatus HistoricoDaCriacao() => new(Id, null, Status, CriadoPor, null, CriadoEm);
+
+    /// <summary>Muda a situação pela tabela 7.2. Recusada, nada muda e não há linha de histórico (CA83).</summary>
+    public (HistoricoStatus? Historico, string? Recusa) MudarSituacao(StatusPedido para, QuemMuda quem, CondicoesDaMudanca condicoes, Guid? usuarioId, DateTimeOffset agora)
+    {
+        var recusa = Situacoes.Recusa(Status, para, quem, condicoes);
+        if (recusa is not null) return (null, recusa);
+
+        var historico = new HistoricoStatus(Id, Status, para, usuarioId, string.IsNullOrWhiteSpace(condicoes.Motivo) ? null : condicoes.Motivo.Trim(), agora);
+        if (Status == StatusPedido.Enviado && para == StatusPedido.AguardandoSinal) FechadoEm = agora;
+        if (para == StatusPedido.Entregue) EntregueEm = agora;
+        Status = para;
+        Alterar(usuarioId, agora);
+        return (historico, null);
+    }
+}
+
+/// <summary>Registro de uma mudança de situação. O banco recusa alterar ou apagar.</summary>
+public sealed class HistoricoStatus(Guid pedidoId, StatusPedido? de, StatusPedido para, Guid? usuarioId, string? observacao, DateTimeOffset criadoEm)
+{
+    public Guid Id { get; private set; } = Guid.CreateVersion7();
+    public Guid PedidoId { get; private set; } = pedidoId;
+    public StatusPedido? De { get; private set; } = de;
+    public StatusPedido Para { get; private set; } = para;
+    public Guid? UsuarioId { get; private set; } = usuarioId;
+    public string? Observacao { get; private set; } = observacao;
+    public DateTimeOffset CriadoEm { get; private set; } = criadoEm;
+}
