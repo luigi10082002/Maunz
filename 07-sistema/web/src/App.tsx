@@ -1,6 +1,6 @@
 import type { User } from 'oidc-client-ts'
 import { lazy, Suspense, useEffect, useMemo, useState, type ReactNode } from 'react'
-import { createBrowserRouter, Link, NavLink, Outlet, RouterProvider } from 'react-router'
+import { createBrowserRouter, Link, NavLink, Outlet, RouterProvider, useLocation } from 'react-router'
 import { ErroDaApi, obterEu, SESSAO_ACABOU, type Eu } from './api/cliente'
 import { concluirLoginSeHouver, entrar, entrarNaJanela, gerenteDeLogin, tokenValido } from './auth'
 import { Dialogo } from './componentes/Dialogo'
@@ -15,6 +15,9 @@ const ListaModelos = lazy(() => import('./paginas/Modelos').then((m) => ({ defau
 const TelaModelo = lazy(() => import('./paginas/Modelos').then((m) => ({ default: m.TelaModelo })))
 const ListaPapeis = lazy(() => import('./paginas/Papeis').then((m) => ({ default: m.ListaPapeis })))
 const FormularioPapel = lazy(() => import('./paginas/Papeis').then((m) => ({ default: m.FormularioPapel })))
+const ListaPedidos = lazy(() => import('./paginas/Pedidos').then((m) => ({ default: m.ListaPedidos })))
+const NovoPedido = lazy(() => import('./paginas/Pedidos').then((m) => ({ default: m.NovoPedido })))
+const TelaPedido = lazy(() => import('./paginas/Pedidos').then((m) => ({ default: m.TelaPedido })))
 
 type Estado =
   | { tipo: 'carregando' }
@@ -49,9 +52,12 @@ export default function App() {
 
   if (estado.tipo === 'logado') return <AreaLogada eu={estado.eu} />
 
+  // Carregando, a marca não é título: o único h1 é o da página que vem em seguida.
+  const Marca = estado.tipo === 'carregando' ? 'p' : 'h1'
+
   return (
     <main>
-      <h1>Maunz</h1>
+      <Marca className="marca-inicial">Maunz</Marca>
       {estado.tipo === 'carregando' && <p role="status">Carregando...</p>}
       {estado.tipo === 'anonimo' && (
         <>
@@ -95,6 +101,9 @@ function AreaLogada({ eu }: { eu: Eu }) {
             { path: 'papeis', element: <Protegida area="papeis"><ListaPapeis /></Protegida> },
             { path: 'papeis/novo', element: <Protegida area="papeis"><FormularioPapel /></Protegida> },
             { path: 'papeis/:id', element: <Protegida area="papeis"><FormularioPapel /></Protegida> },
+            { path: 'pedidos', element: <Protegida area="pedidos"><ListaPedidos /></Protegida> },
+            { path: 'pedidos/novo', element: <Protegida area="pedidos"><NovoPedido /></Protegida> },
+            { path: 'pedidos/:id', element: <Protegida area="pedidos"><TelaPedido /></Protegida> },
             { path: '*', element: <p>Esta página não existe. <Link to="/">Ir para o início</Link></p> },
           ],
         },
@@ -111,6 +120,7 @@ function AreaLogada({ eu }: { eu: Eu }) {
 function Quadro() {
   const { eu } = useSessao()
   const itens: { area: Area; para: string; texto: string }[] = [
+    { area: 'pedidos', para: '/pedidos', texto: 'Pedidos' },
     { area: 'clientes', para: '/clientes', texto: 'Clientes' },
     { area: 'fornecedores', para: '/fornecedores', texto: 'Fornecedores' },
     { area: 'insumos', para: '/insumos', texto: 'Insumos' },
@@ -118,6 +128,11 @@ function Quadro() {
     { area: 'modelos', para: '/modelos', texto: 'Modelos' },
   ]
   const visiveis = itens.filter((i) => podeAcessar(eu.papeis, i.area))
+  const { pathname } = useLocation()
+  // As telas de pedido põem o próprio título na aba; nas outras, volta o do site.
+  useEffect(() => {
+    if (!pathname.startsWith('/pedidos')) document.title = 'Maunz'
+  }, [pathname])
   return (
     <>
       <header className="topo">

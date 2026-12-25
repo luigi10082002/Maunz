@@ -419,10 +419,10 @@ public sealed class ModelosTestes(BancoFixture banco) : IAsyncLifetime
             .OrderBy(a => a.CriadoEm).Select(a => a.Alteracoes!).ToListAsync());
 
         Assert.Equal(3, linhas.Count);
-        Assert.Contains("partes", linhas[0]);
-        Assert.Contains("nome", linhas[1]);
-        Assert.Contains("incompatibilidades", linhas[2]);
-        Assert.Contains("dependencias", linhas[2]);
+        // Sem depender da ordem: o relógio pode repetir o instante entre gravações seguidas.
+        Assert.Contains(linhas, l => l.Contains("partes"));
+        Assert.Contains(linhas, l => l.Contains("nome"));
+        Assert.Contains(linhas, l => l.Contains("incompatibilidades") && l.Contains("dependencias"));
         Assert.All(linhas, l => Assert.DoesNotContain("sigiloso", l));
         Assert.All(linhas, l => Assert.DoesNotContain("secreto", l));
         Assert.All(linhas, l => Assert.DoesNotContain("77", l));

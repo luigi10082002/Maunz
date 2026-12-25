@@ -37,6 +37,13 @@ public sealed class Pedido : RegistroComRastro
         Alterar(null, agora);
     }
 
+    /// <summary>Os itens do rascunho mudaram: sobe a versão e a auditoria cita "itens".</summary>
+    public void ItensMudaram(DateTimeOffset agora)
+    {
+        MarcarRelacao("itens");
+        Alterar(null, agora);
+    }
+
     /// <summary>A linha do histórico da criação (sem situação anterior).</summary>
     public HistoricoStatus HistoricoDaCriacao() => new(Id, null, Status, CriadoPor, null, CriadoEm);
 

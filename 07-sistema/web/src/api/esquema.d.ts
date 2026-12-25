@@ -307,6 +307,59 @@ export interface paths {
         patch: operations["EditarPapel"];
         trace?: never;
     };
+    "/api/v1/pedidos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Pedidos do mais novo para o mais antigo (q busca pelo número ou pelo nome do cliente; tamanho até 100). */
+        get: operations["ListarPedidos"];
+        put?: never;
+        /** Cria o rascunho de um cliente, ainda sem itens. */
+        post: operations["CriarPedido"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/pedidos/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** O pedido com os itens e as escolhas da versão vigente. */
+        get: operations["ObterPedido"];
+        put?: never;
+        post?: never;
+        /** Apaga um rascunho nunca enviado; repetir também devolve 204. Pedido já enviado devolve 409. */
+        delete: operations["ApagarPedido"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/pedidos/{id}/itens": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Troca os itens do rascunho; o preço é calculado pelo servidor. Exige a versão atual (If-Match ou campo versao). */
+        put: operations["SubstituirItensDoPedido"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -400,6 +453,15 @@ export interface components {
             opcaoId: string;
             /** Format: uuid */
             requerOpcaoId: string;
+        };
+        EscolhaResposta: {
+            parteCodigo: string;
+            /** Format: uuid */
+            opcaoId: string;
+            nome: string;
+            /** Format: double */
+            acrescimo: number | string;
+            fixa: boolean;
         };
         EuResposta: {
             /** Format: uuid */
@@ -562,6 +624,36 @@ export interface components {
             /** Format: date-time */
             atualizadoEm: string;
         };
+        ItemEntrada: {
+            /** Format: uuid */
+            modeloId: null | string;
+            /** Format: int32 */
+            quantidade: null | number | string;
+            opcoes: null | string[];
+            personalizacao?: null | components["schemas"]["PersonalizacaoEntrada"];
+            /** Format: uuid */
+            id?: null | string;
+        };
+        ItemResposta: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            modeloId: string;
+            modelo: string;
+            /** Format: int32 */
+            quantidade: number | string;
+            /** Format: double */
+            precoUnitario: number | string;
+            opcoes: components["schemas"]["EscolhaResposta"][];
+            personalizacao: components["schemas"]["PersonalizacaoEntrada"];
+            motivo: null | string;
+            modeloDisponivel: boolean;
+        };
+        ItensEntrada: {
+            itens: null | components["schemas"]["ItemEntrada"][];
+            /** Format: int32 */
+            versao?: null | number | string;
+        };
         JsonElement: unknown;
         ListaPaginadaOfClienteResposta: {
             itens: components["schemas"]["ClienteResposta"][];
@@ -610,6 +702,15 @@ export interface components {
         };
         ListaPaginadaOfPapelResposta: {
             itens: components["schemas"]["PapelResposta"][];
+            /** Format: int32 */
+            total: number | string;
+            /** Format: int32 */
+            pagina: number | string;
+            /** Format: int32 */
+            tamanho: number | string;
+        };
+        ListaPaginadaOfPedidoResumo: {
+            itens: components["schemas"]["PedidoResumo"][];
             /** Format: int32 */
             total: number | string;
             /** Format: int32 */
@@ -793,6 +894,46 @@ export interface components {
             partes: null | components["schemas"]["ParteEntrada"][];
             /** Format: int32 */
             versao?: null | number | string;
+        };
+        PedidoEntrada: {
+            /** Format: uuid */
+            clienteId: null | string;
+            canal?: null | string;
+        };
+        PedidoResposta: {
+            /** Format: uuid */
+            id: string;
+            /** Format: int32 */
+            numero: number | string;
+            /** Format: uuid */
+            clienteId: string;
+            cliente: string;
+            situacao: string;
+            canal: string;
+            /** Format: double */
+            total: number | string;
+            /** Format: date-time */
+            criadoEm: string;
+            /** Format: int32 */
+            versao: number | string;
+            itens: components["schemas"]["ItemResposta"][];
+        };
+        PedidoResumo: {
+            /** Format: uuid */
+            id: string;
+            /** Format: int32 */
+            numero: number | string;
+            /** Format: uuid */
+            clienteId: string;
+            cliente: string;
+            situacao: string;
+            /** Format: double */
+            total: number | string;
+            /** Format: date-time */
+            criadoEm: string;
+        };
+        PersonalizacaoEntrada: {
+            queroAlgoDiferente: null | string;
         };
         ProblemDetails: {
             type?: null | string;
@@ -2439,6 +2580,268 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PapelResposta"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
+                };
+            };
+        };
+    };
+    ListarPedidos: {
+        parameters: {
+            query?: {
+                q?: string;
+                pagina?: number | string;
+                tamanho?: number | string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ListaPaginadaOfPedidoResumo"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    CriarPedido: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PedidoEntrada"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PedidoResposta"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
+                };
+            };
+        };
+    };
+    ObterPedido: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PedidoResposta"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    ApagarPedido: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    SubstituirItensDoPedido: {
+        parameters: {
+            query?: never;
+            header?: {
+                "If-Match"?: string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ItensEntrada"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PedidoResposta"];
                 };
             };
             /** @description Unauthorized */

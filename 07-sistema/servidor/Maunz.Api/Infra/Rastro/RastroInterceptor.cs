@@ -49,6 +49,10 @@ public sealed class RastroInterceptor(UsuarioAtual atual, TimeProvider relogio) 
                 Definir(entrada, agora, usuario);
                 banco.Add(new Auditoria(usuario, tabela, id, excluiu ? AcaoAuditoria.Excluiu : AcaoAuditoria.Alterou, excluiu ? null : Campos(entrada), agora));
             }
+            else if (entrada.State == EntityState.Deleted) // só o rascunho de pedido é apagado de verdade
+            {
+                banco.Add(new Auditoria(usuario, tabela, id, AcaoAuditoria.Excluiu, null, agora));
+            }
         }
     }
 

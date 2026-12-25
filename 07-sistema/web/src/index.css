@@ -1,7 +1,8 @@
 :root { font-family: system-ui, sans-serif; color: #1f2430; background: #fbf8f3; }
 body { margin: 0; }
 main { max-width: 64rem; margin: 0 auto; padding: 1.25rem; }
-h1 { margin: 0 0 1rem; font-size: 1.5rem; }
+h1, .marca-inicial { margin: 0 0 1rem; font-size: 1.5rem; }
+.marca-inicial { font-weight: 700; }
 ul { padding-left: 1.25rem; }
 a { color: #2b4c7e; }
 .voltar { display: inline-flex; align-items: center; min-height: 44px; }
@@ -68,3 +69,6 @@ button:disabled { opacity: 0.55; cursor: not-allowed; }
 h3 .selo { margin-left: 0.5rem; }
 .com-lado { display: flex; gap: 0.5rem; }
 .campo .com-lado input[type='color'] { flex: none; width: 3.5rem; height: 44px; padding: 0.25rem; cursor: pointer; }
+.itens-pedido { list-style: none; padding: 0; }
+.total { font-size: 1.2rem; font-weight: 700; }
+.reservado { padding: 1rem; margin-bottom: 1rem; text-align: center; color: #4b5563; border: 2px dashed #6b7280; border-radius: 8px; }

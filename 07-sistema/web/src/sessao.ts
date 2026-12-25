@@ -22,6 +22,7 @@ export const acessos = {
   insumos: ['papeleiro', 'estoque'],
   modelos: ['papeleiro'],
   papeis: ['papeleiro'],
+  pedidos: ['papeleiro'],
 } as const
 
 export type Area = keyof typeof acessos
