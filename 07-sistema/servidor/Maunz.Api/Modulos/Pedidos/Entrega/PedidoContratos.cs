@@ -50,6 +50,18 @@ public sealed record ItemResposta(Guid Id, Guid ModeloId, string Modelo, int Qua
 
 public sealed record PedidoResposta(Guid Id, int Numero, Guid ClienteId, string Cliente, string Situacao, string Canal, decimal Total, DateTimeOffset CriadoEm, int Versao, IReadOnlyList<ItemResposta> Itens);
 
+/// <summary>O cliente confirma que conferiu, e o total que viu no resumo: se o preço mudou, precisa conferir de novo.</summary>
+public sealed record EnvioEntrada(bool? Conferencia, decimal? Total, int? Versao = null);
+
+/// <summary><c>Ajuste</c> em reais (desconto é negativo) entra na versão nova; sem ele, fica o que havia.</summary>
+public sealed record DevolucaoEntrada(string? Comentario, int? Versao = null, decimal? Ajuste = null);
+
+/// <summary>Dias corridos de produção, contados do pagamento do sinal.</summary>
+public sealed record AceiteEntrada(int? PrazoProducaoDias, int? Versao = null);
+
+public sealed record ResumoResposta(Guid Id, int Numero, string Situacao, IReadOnlyList<ItemResposta> Itens, decimal Ajuste, decimal Total,
+    decimal PercentualSinal, decimal Sinal, decimal Saldo, string TextoConfirmacao, int Versao);
+
 public sealed class PedidoValidador : AbstractValidator<PedidoEntrada>
 {
     public PedidoValidador()

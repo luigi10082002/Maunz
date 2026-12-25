@@ -59,7 +59,7 @@ public sealed class PedidoRotas : IRotas
 
     private static string Texto<T>(T valor) where T : struct, Enum => JsonNamingPolicy.SnakeCaseLower.ConvertName(valor.ToString());
 
-    private static IResult NaoEncontrado() => Results.Problem(title: "Pedido não encontrado.", statusCode: StatusCodes.Status404NotFound);
+    internal static IResult NaoEncontrado() => Results.Problem(title: "Pedido não encontrado.", statusCode: StatusCodes.Status404NotFound);
 
     private static async Task<IResult> Listar(MaunzDbContext banco, CancellationToken ct, string? q = null, int? pagina = null, int? tamanho = null)
     {
@@ -96,7 +96,7 @@ public sealed class PedidoRotas : IRotas
         return Results.Ok(new ListaPaginada<PedidoResumo>(resumos, total, numero, itensPorPagina));
     }
 
-    private static async Task<PedidoResposta?> CarregarAsync(MaunzDbContext banco, Guid id, CancellationToken ct)
+    internal static async Task<PedidoResposta?> CarregarAsync(MaunzDbContext banco, Guid id, CancellationToken ct)
     {
         var pedido = await banco.Pedidos.AsNoTracking().SingleOrDefaultAsync(p => p.Id == id, ct);
         if (pedido is null) return null;

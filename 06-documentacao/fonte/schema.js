@@ -49,7 +49,8 @@ const grupos = [
       ['anos_retencao_financeiro', 'smallint', 'NOT NULL DEFAULT 5 CHECK (anos_retencao_financeiro > 0)', 'Anos de guarda de recebimentos e auditoria.'],
       ['dias_lembrete_sinal', 'smallint', 'NOT NULL DEFAULT 3 CHECK (dias_lembrete_sinal > 0)', 'Dias com o sinal em aberto até lembrar o papeleiro.'],
       ['versao_termos', 'smallint', 'NOT NULL DEFAULT 1 CHECK (versao_termos > 0)', 'Versão das regras de cancelamento em vigor.'],
-      ['texto_confirmacao', 'text', 'NOT NULL', 'Texto que o cliente confirma ao enviar.']] },
+      ['texto_confirmacao', 'text', 'NOT NULL', 'Texto que o cliente confirma ao enviar.'],
+      ['fuso', 'varchar(60)', "NOT NULL DEFAULT 'America/Sao_Paulo'", 'Fuso horário (IANA) das datas de entrega e vencimento.']], idx: [`INSERT INTO papelaria (id, nome, texto_confirmacao) VALUES (1, 'Minha papelaria', 'Conferi nomes, datas, cores e fotos, e confirmo o pedido.') ON CONFLICT (id) DO NOTHING;`] },
     { nome: 'auditoria', desc: 'Registro de quem criou, alterou ou excluiu cada registro. Só aceita inclusão: o banco recusa alterar ou apagar. Guarda só ids, sem dados pessoais.', cols: [id,
       fk('usuario_id', 'usuario', 'Quem agiu. Vazio quando foi uma rotina.', true),
       ['tabela', 'varchar(60)', 'NOT NULL', 'Tabela do registro.'],
@@ -188,7 +189,10 @@ const grupos = [
       ['ajuste', 'numeric(12,2)', 'NOT NULL DEFAULT 0', 'Acréscimo ou desconto informado pelo papeleiro.'],
       ['total', 'numeric(12,2)', 'NOT NULL CHECK (total >= 0)', 'Soma dos itens mais o ajuste.'],
       ['aceito_cliente_em', 'timestamptz', '', 'Aceite do cliente.'],
-      ['aceito_papeleiro_em', 'timestamptz', '', 'Aceite do papeleiro.'], criado], extra: ['UNIQUE (pedido_id, numero)', 'UNIQUE (id, pedido_id)'] },
+      ['aceito_papeleiro_em', 'timestamptz', '', 'Aceite do papeleiro.'],
+      ['percentual_sinal', 'numeric(5,2)', 'CHECK (percentual_sinal BETWEEN 0 AND 100)', 'Percentual do sinal, copiado no envio.'],
+      ['prazo_producao_dias', 'smallint', 'CHECK (prazo_producao_dias > 0)', 'Prazo de produção em dias, informado no aceite.'], criado], extra: ['UNIQUE (pedido_id, numero)', 'UNIQUE (id, pedido_id)'],
+      idx: [`CREATE FUNCTION versao_aceita_nao_muda() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN IF OLD.aceito_papeleiro_em IS NOT NULL THEN RAISE EXCEPTION 'A versão aceita do pedido não muda.'; END IF; IF TG_OP = 'DELETE' THEN RETURN OLD; END IF; RETURN NEW; END $$;`, 'CREATE TRIGGER versao_imutavel BEFORE UPDATE OR DELETE ON pedido_versao FOR EACH ROW EXECUTE FUNCTION versao_aceita_nao_muda();'] },
     { nome: 'item_versao', desc: 'Peça dentro da versão, com cópia das medidas e preços do modelo.', cols: [id, fk('versao_id', 'pedido_versao', 'Versão a que pertence.', false, true), fk('modelo_id', 'modelo', 'Modelo de origem.'),
       ['sequencia', 'smallint', 'NOT NULL', 'Posição no pedido.'],
       ['quantidade', 'smallint', 'NOT NULL DEFAULT 1 CHECK (quantidade > 0)', 'Número de peças iguais.'],
@@ -203,7 +207,19 @@ const grupos = [
       ['acrescimo', 'numeric(12,2)', 'NOT NULL DEFAULT 0', 'Acréscimo no momento da escolha.']], extra: ['PRIMARY KEY (item_id, parte_codigo)'] },
     { nome: 'item_consumo', desc: 'Insumos que o item consome, gravados no aceite a partir da ficha técnica. Não mudam depois.', cols: [fk('item_id', 'item_versao', 'Item do pedido.', false, true), fk('insumo_id', 'insumo', 'Insumo consumido.'),
       ['quantidade', 'numeric(12,3)', 'NOT NULL CHECK (quantidade > 0)', 'Quantidade para o item todo, já com a fórmula calculada.'],
-      ['custo_unitario', 'numeric(12,4)', 'NOT NULL CHECK (custo_unitario >= 0)', 'Custo do insumo no aceite.']], extra: ['PRIMARY KEY (item_id, insumo_id)'] },
+      ['custo_unitario', 'numeric(12,4)', 'NOT NULL CHECK (custo_unitario >= 0)', 'Custo do insumo no aceite.']], extra: ['PRIMARY KEY (item_id, insumo_id)'], idx: [`CREATE FUNCTION item_de_versao_aceita_nao_muda() RETURNS trigger LANGUAGE plpgsql AS $$
+DECLARE linhas jsonb[] := '{}'; linha jsonb;
+BEGIN
+  IF TG_OP <> 'INSERT' THEN linhas := linhas || to_jsonb(OLD); END IF;
+  IF TG_OP <> 'DELETE' THEN linhas := linhas || to_jsonb(NEW); END IF;
+  FOREACH linha IN ARRAY linhas LOOP
+    IF EXISTS (SELECT 1 FROM pedido_versao v WHERE v.aceito_papeleiro_em IS NOT NULL AND v.id = COALESCE((linha->>'versao_id')::uuid, (SELECT i.versao_id FROM item_versao i WHERE i.id = (linha->>'item_id')::uuid))) THEN
+      RAISE EXCEPTION 'A versão aceita do pedido não muda.';
+    END IF;
+  END LOOP;
+  IF TG_OP = 'DELETE' THEN RETURN OLD; END IF;
+  RETURN NEW;
+END $$;`, ...['item_versao', 'item_opcao', 'item_consumo'].map((t) => `CREATE TRIGGER ${t}_imutavel BEFORE INSERT OR UPDATE OR DELETE ON ${t} FOR EACH ROW EXECUTE FUNCTION item_de_versao_aceita_nao_muda();`)] },
     { nome: 'item_arquivo', desc: 'Fotos e arquivos de impressão ligados ao item.', cols: [fk('item_id', 'item_versao', 'Item do pedido.', false, true), fk('arquivo_id', 'arquivo', 'Arquivo usado.')], extra: ['PRIMARY KEY (item_id, arquivo_id)'] },
     { nome: 'solicitacao', desc: 'Pedido de alteração ou cancelamento feito depois do fechamento.', cols: [id, fk('pedido_id', 'pedido', 'Pedido afetado.', false, true), fk('versao_base_id', 'pedido_versao', 'Versão vigente quando foi feita.'), fk('versao_proposta_id', 'pedido_versao', 'Versão nova, quando existe.', true),
       ['tipo', 'tipo_solicitacao', 'NOT NULL', 'Alteração ou cancelamento.'],
@@ -233,12 +249,11 @@ const grupos = [
       ['nome', 'varchar(40)', 'NOT NULL', 'Nome exibido.'],
       ['ativo', 'boolean', 'NOT NULL DEFAULT true', 'Forma aceita hoje.'],
       ['maximo_parcelas', 'smallint', 'NOT NULL DEFAULT 1 CHECK (maximo_parcelas BETWEEN 1 AND 24)', 'Máximo de parcelas. Só o cartão de crédito passa de 1.']] },
-    { nome: 'conta_receber', desc: 'Cobrança de um pedido, criada no aceite: o sinal e o saldo. O saldo vence na data de entrega.', cols: [id, fk('pedido_id', 'pedido', 'Pedido cobrado.'),
+    { nome: 'conta_receber', desc: 'Cobrança de um pedido, criada no aceite: o sinal e o saldo. O saldo vence na entrega prevista.', cols: [id, fk('pedido_id', 'pedido', 'Pedido cobrado.'),
       ['tipo', 'tipo_cobranca', 'NOT NULL', 'Sinal ou saldo.'],
       ['valor', 'numeric(12,2)', 'NOT NULL CHECK (valor > 0)', 'Valor cobrado.'],
-      ['vencimento', 'date', '', 'Saldo: data de entrega. O sinal não tem vencimento.'],
+      ['vencimento', 'date', '', 'Saldo: entrega prevista, preenchida quando o sinal é pago (sem sinal, no aceite). O sinal não tem vencimento.'],
       ['cancelada_em', 'timestamptz', '', 'Preenchido quando o pedido é cancelado.'], criado, ...rastro],
-      extra: ["CHECK (tipo = 'sinal' OR vencimento IS NOT NULL)"],
       idx: ['CREATE UNIQUE INDEX conta_receber_tipo_unica ON conta_receber (pedido_id, tipo) WHERE cancelada_em IS NULL;', 'CREATE INDEX conta_receber_vencimento ON conta_receber (vencimento) WHERE cancelada_em IS NULL;'] },
     { nome: 'recebimento', desc: 'Valor recebido fora do sistema e registrado pelo papeleiro. Cartão parcelado é um só recebimento. Estornar não apaga.', cols: [id, fk('conta_id', 'conta_receber', 'Cobrança paga.'),
       ['valor', 'numeric(12,2)', 'NOT NULL CHECK (valor > 0)', 'Valor recebido.'],

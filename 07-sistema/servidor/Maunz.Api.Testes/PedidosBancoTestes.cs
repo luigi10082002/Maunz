@@ -219,13 +219,17 @@ public sealed class PedidosBancoTestes(BancoFixture banco)
             await c.Database.SqlQuery<int>($"SELECT count(*)::int AS \"Value\" FROM information_schema.tables WHERE table_schema = 'public' AND table_name IN ('pedido','pedido_versao','item_versao','item_opcao','item_consumo','solicitacao','comentario','historico_status','notificacao','conta_receber')").SingleAsync(),
             await c.Database.SqlQuery<int>($"SELECT count(*)::int AS \"Value\" FROM pg_type WHERE typname IN ('status_pedido','canal_pedido','tipo_solicitacao','status_solicitacao','tipo_cobranca')").SingleAsync(),
             await c.Database.SqlQuery<int>($"SELECT count(*)::int AS \"Value\" FROM pg_proc WHERE proname = 'historico_somente_insercao'").SingleAsync());
+        Task<int> ColunasNovas() => c.Database.SqlQuery<int>($"SELECT count(*)::int AS \"Value\" FROM information_schema.columns WHERE table_schema = 'public' AND (table_name, column_name) IN (('pedido_versao','prazo_producao_dias'), ('pedido_versao','percentual_sinal'), ('papelaria','fuso'))").SingleAsync();
         Assert.Equal((10, 5, 1), await Contar());
+        Assert.Equal(3, await ColunasNovas());
 
         await migrador.MigrateAsync("20261220161333_Inicial"); // com um pedido gravado
         Assert.Equal((0, 0, 0), await Contar());
+        Assert.Equal(0, await ColunasNovas());
 
         await migrador.MigrateAsync();
         Assert.Equal((10, 5, 1), await Contar());
+        Assert.Equal(3, await ColunasNovas());
     }
 
     // CA83
@@ -264,7 +268,7 @@ public sealed class PedidosBancoTestes(BancoFixture banco)
     }
 
     [Fact]
-    public async Task Cobranca_uma_ativa_por_tipo_e_saldo_com_vencimento()
+    public async Task Cobranca_uma_ativa_por_tipo_e_saldo_pode_nascer_sem_vencimento()
     {
         var (c, b) = await ContextoAsync();
         await using var _ = c;
@@ -276,9 +280,8 @@ public sealed class PedidosBancoTestes(BancoFixture banco)
         await Recusa(ViolaUnico, Nova("sinal", 10m), "conta_receber_tipo_unica");
         await Sql(c, $"UPDATE conta_receber SET cancelada_em = now()");
         await Nova("sinal", 10m);
-        await Recusa(ViolaCheck, Nova("saldo", 10m), "ck_conta_receber_vencimento");
         await Recusa(ViolaCheck, Nova("saldo", 0m, new DateOnly(2027, 1, 1)), "ck_conta_receber_valor");
-        await Nova("saldo", 10m, new DateOnly(2027, 1, 1));
+        await Nova("saldo", 10m); // o vencimento vem quando o sinal é pago
         await Recusa(ViolaCheck, Sql(c, $"UPDATE conta_receber SET versao = 0"), "ck_conta_receber_versao");
         await Recusa(ViolaFk, Sql(c, $"DELETE FROM pedido WHERE id = {b.Pedido}"));
     }

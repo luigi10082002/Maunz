@@ -99,6 +99,8 @@ public sealed partial class MaunzDbContext(DbContextOptions<MaunzDbContext> opco
             e.Property(x => x.DiasLembreteSinal).HasColumnName("dias_lembrete_sinal").HasDefaultValue((short)3);
             e.Property(x => x.VersaoTermos).HasColumnName("versao_termos").HasDefaultValue((short)1);
             e.Property(x => x.TextoConfirmacao).HasColumnName("texto_confirmacao");
+            e.Property(x => x.Fuso).HasColumnName("fuso").HasMaxLength(60).HasDefaultValue(Papelaria.FusoPadrao);
+            e.Property(x => x.Versao).IsRowVersion();
         });
 
         m.Entity<Auditoria>(e =>

@@ -5,7 +5,7 @@ namespace Maunz.Api.Modulos.Pedidos.Dominio;
 /// <summary>Enum <c>tipo_cobranca</c>.</summary>
 public enum TipoCobranca { Sinal, Saldo }
 
-/// <summary>Cobrança de um pedido, criada no aceite (RN39). O saldo tem vencimento; o sinal, não.</summary>
+/// <summary>Cobrança de um pedido, criada no aceite (RN39). O sinal não tem vencimento; o saldo nasce sem e passa a ter quando a entrega prevista é conhecida (RN40, RN48).</summary>
 public sealed class ContaReceber : RegistroComRastro
 {
     private ContaReceber() { }

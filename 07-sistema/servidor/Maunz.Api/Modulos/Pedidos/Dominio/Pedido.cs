@@ -44,6 +44,17 @@ public sealed class Pedido : RegistroComRastro
         Alterar(null, agora);
     }
 
+    /// <summary>
+    /// A entrega conta, em dias corridos, do pagamento do sinal (RN48); sem sinal, do aceite.
+    /// O módulo 4 usa ao registrar o pagamento, e a mesma data é o vencimento do saldo (RN40).
+    /// </summary>
+    public static DateOnly EntregaAPartirDe(DateOnly inicio, short prazoProducaoDias) => inicio.AddDays(prazoProducaoDias);
+
+    /// <summary>Sem sinal a pagar, a entrega já conta do dia do aceite; com sinal, fica em aberto até o pagamento.</summary>
+    public static DateOnly? EntregaNoAceite(decimal sinal, DateOnly aceite, short prazoProducaoDias) =>
+        sinal == 0 ? EntregaAPartirDe(aceite, prazoProducaoDias) : null;
+    public void PreverEntrega(DateOnly data) => EntregaPrevista = data;
+
     /// <summary>A linha do histórico da criação (sem situação anterior).</summary>
     public HistoricoStatus HistoricoDaCriacao() => new(Id, null, Status, CriadoPor, null, CriadoEm);
 
