@@ -21,7 +21,7 @@ public sealed class PedidosDominioTestes
     {
         string[] tabela =
         [
-            "Rascunho>Enviado", "Enviado>Rascunho", "Enviado>AguardandoSinal", "Enviado>Cancelado", "AguardandoSinal>SinalPago", "AguardandoSinal>Cancelado",
+            "Rascunho>Enviado", "Rascunho>Cancelado", "Enviado>Rascunho", "Enviado>AguardandoSinal", "Enviado>Cancelado", "AguardandoSinal>SinalPago", "AguardandoSinal>Cancelado",
             "SinalPago>AguardandoSinal", "SinalPago>EmProducao", "SinalPago>Cancelado", "EmProducao>Pronto", "Pronto>Entregue",
         ];
         var aceitas = from de in Enum.GetValues<StatusPedido>()
@@ -41,11 +41,12 @@ public sealed class PedidosDominioTestes
                       where Situacoes.Recusa(de, para, QuemMuda.Cliente, Tudo) is null
                       select (de, para);
 
-        Assert.Equal([(StatusPedido.Rascunho, StatusPedido.Enviado), (StatusPedido.Enviado, StatusPedido.Cancelado)], aceitas);
+        Assert.Equal([(StatusPedido.Rascunho, StatusPedido.Enviado), (StatusPedido.Rascunho, StatusPedido.Cancelado), (StatusPedido.Enviado, StatusPedido.Cancelado)], aceitas.OrderBy(x => x));
     }
 
     [Theory]
     [InlineData(StatusPedido.Rascunho, StatusPedido.Enviado)]
+    [InlineData(StatusPedido.Rascunho, StatusPedido.Cancelado)]
     [InlineData(StatusPedido.Enviado, StatusPedido.Rascunho)]
     [InlineData(StatusPedido.Enviado, StatusPedido.AguardandoSinal)]
     [InlineData(StatusPedido.Enviado, StatusPedido.Cancelado)]
@@ -58,10 +59,10 @@ public sealed class PedidosDominioTestes
         Assert.NotNull(Situacoes.Recusa(de, para, QuemMuda.Papeleiro, new CondicoesDaMudanca(Motivo: "  ")));
 
     [Fact]
-    public void Producao_espera_a_solicitacao_e_cliente_cancela_o_enviado_sem_motivo()
+    public void Producao_espera_a_solicitacao_e_cliente_tambem_informa_o_motivo_do_cancelamento()
     {
         Assert.NotNull(Situacoes.Recusa(StatusPedido.SinalPago, StatusPedido.EmProducao, QuemMuda.Papeleiro, Tudo with { SolicitacaoAberta = true }));
-        Assert.Null(Situacoes.Recusa(StatusPedido.Enviado, StatusPedido.Cancelado, QuemMuda.Cliente, new()));
+        Assert.NotNull(Situacoes.Recusa(StatusPedido.Enviado, StatusPedido.Cancelado, QuemMuda.Cliente, new()));
     }
 
     [Fact]

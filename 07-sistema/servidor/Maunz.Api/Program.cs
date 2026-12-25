@@ -45,9 +45,11 @@ app.UseExceptionHandler(erro => erro.Run(async http =>
     {
         TokenInvalidoException => (StatusCodes.Status400BadRequest, excecao.Message),
         BadHttpRequestException pedido => (pedido.StatusCode, "Pedido inválido."),
+        _ when BancoOcupado(excecao) => (StatusCodes.Status503ServiceUnavailable, "O sistema está ocupado. Tente de novo em instantes."),
         _ => (StatusCodes.Status500InternalServerError, "Erro inesperado."),
     };
     http.Response.StatusCode = status;
+    if (status == StatusCodes.Status503ServiceUnavailable) http.Response.Headers.RetryAfter = "5";
     await http.RequestServices.GetRequiredService<IProblemDetailsService>().WriteAsync(new ProblemDetailsContext
     {
         HttpContext = http,
@@ -64,5 +66,14 @@ app.MapOpenApi().AllowAnonymous();
 foreach (var rotas in app.Services.GetServices<IRotas>()) rotas.Mapear(app);
 
 app.Run();
+
+// O EF embrulha a falha passageira em outras exceções: procura na cadeia o tempo esgotado, no cliente ou no banco.
+static bool BancoOcupado(Exception? erro) => erro switch
+{
+    null => false,
+    TimeoutException => true,
+    Npgsql.PostgresException { SqlState: Npgsql.PostgresErrorCodes.QueryCanceled or Npgsql.PostgresErrorCodes.LockNotAvailable } => true,
+    _ => BancoOcupado(erro.InnerException),
+};
 
 public partial class Program;

@@ -21,6 +21,34 @@ public sealed class Solicitacao(Guid pedidoId, Guid versaoBaseId, TipoSolicitaca
     public Guid? RespondidoPor { get; private set; }
     public DateTimeOffset? RespondidoEm { get; private set; }
     public DateTimeOffset CriadoEm { get; private set; } = criadoEm;
+
+    /// <summary>Espera o papeleiro ou o cliente (o mesmo filtro do índice único no banco).</summary>
+    public bool Aberta => Status is StatusSolicitacao.Pendente or StatusSolicitacao.AguardandoCliente;
+
+    public void Negar(string motivo, Guid? usuarioId, DateTimeOffset agora) => Responder(StatusSolicitacao.Negada, motivo, usuarioId, agora);
+
+    /// <summary>Aceite sem preço nem prazo novos: não precisa do cliente.</summary>
+    public void Aceitar(string? resposta, Guid? usuarioId, DateTimeOffset agora) => Responder(StatusSolicitacao.Aceita, resposta, usuarioId, agora);
+
+    /// <summary>Com preço ou prazo novos, a proposta espera o cliente (RN09).</summary>
+    public void Propor(Guid versaoPropostaId, DateOnly? novaEntrega, string? resposta, Guid? usuarioId, DateTimeOffset agora)
+    {
+        VersaoPropostaId = versaoPropostaId;
+        NovaEntrega = novaEntrega;
+        Responder(StatusSolicitacao.AguardandoCliente, resposta, usuarioId, agora);
+    }
+
+    public void Confirmar(bool aceita) => Status = aceita ? StatusSolicitacao.Aceita : StatusSolicitacao.RecusadaCliente;
+
+    public void Retirar() => Status = StatusSolicitacao.Retirada;
+
+    private void Responder(StatusSolicitacao status, string? resposta, Guid? usuarioId, DateTimeOffset agora)
+    {
+        Status = status;
+        Resposta = resposta;
+        RespondidoPor = usuarioId;
+        RespondidoEm = agora;
+    }
 }
 
 /// <summary>Conversa sobre o pedido.</summary>

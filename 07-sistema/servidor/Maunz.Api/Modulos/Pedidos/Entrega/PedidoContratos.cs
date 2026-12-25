@@ -93,3 +93,28 @@ public sealed class ItensValidador : AbstractValidator<ItensEntrada>
         }
     }
 }
+
+/// <summary>O que o cliente quer mudar no pedido fechado.</summary>
+public sealed record SolicitacaoEntrada(string? Descricao, int? Versao = null);
+
+/// <summary>
+/// <c>Decisao</c> é "aceitar" ou "negar". Negar exige a <c>Resposta</c> (motivo). Ao aceitar uma alteração,
+/// <c>NovoTotal</c> ou <c>NovaEntrega</c> fazem a proposta esperar o cliente.
+/// </summary>
+public sealed record RespostaEntrada(string? Decisao, string? Resposta = null, decimal? NovoTotal = null, DateOnly? NovaEntrega = null, int? Versao = null);
+
+public sealed record ConfirmacaoEntrada(bool? Confirma, int? Versao = null);
+
+/// <summary><c>Direto</c>: decisão da própria papelaria; cancela o pedido fechado sem abrir solicitação.</summary>
+public sealed record CancelamentoEntrada(string? Motivo, int? Versao = null, bool Direto = false);
+
+public sealed record ComentarioEntrada(string? Texto);
+
+/// <summary><c>VersaoPedido</c> é a versão para a próxima gravação no pedido.</summary>
+public sealed record SolicitacaoResposta(Guid Id, Guid PedidoId, string Tipo, string Situacao, string? Descricao, decimal TotalAtual, decimal? NovoTotal,
+    DateOnly? NovaEntrega, string? Resposta, DateTimeOffset CriadoEm, DateTimeOffset? RespondidoEm, int VersaoPedido);
+
+/// <summary><c>Solicitacao</c> preenchida: o pedido já estava fechado e o cancelamento espera a resposta.</summary>
+public sealed record CancelamentoResposta(PedidoResposta Pedido, SolicitacaoResposta? Solicitacao);
+
+public sealed record ComentarioResposta(Guid Id, string Autor, string Texto, DateTimeOffset CriadoEm);
