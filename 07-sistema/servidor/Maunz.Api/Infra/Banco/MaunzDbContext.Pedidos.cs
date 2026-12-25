@@ -117,6 +117,8 @@ public sealed partial class MaunzDbContext
             e.HasIndex(x => new { x.VersaoId, x.Sequencia }).IsUnique();
             e.HasMany(x => x.Opcoes).WithOne().HasForeignKey(x => x.ItemId).OnDelete(DeleteBehavior.Cascade);
             e.Navigation(x => x.Opcoes).UsePropertyAccessMode(PropertyAccessMode.Field);
+            e.HasMany(x => x.Arquivos).WithOne().HasForeignKey(x => x.ItemId).OnDelete(DeleteBehavior.Cascade);
+            e.Navigation(x => x.Arquivos).UsePropertyAccessMode(PropertyAccessMode.Field);
         });
 
         m.Entity<ItemOpcao>(e =>

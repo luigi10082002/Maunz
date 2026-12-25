@@ -18,6 +18,7 @@ namespace Maunz.Api.Modulos.Pedidos.Entrega;
 public sealed class PedidoSolicitacaoRotas : IRotas
 {
     public const int MaximoDoTexto = 1000;
+    public const int MaximoDeAnexos = 10;
 
     public void Mapear(IEndpointRouteBuilder rotas)
     {
@@ -117,8 +118,11 @@ public sealed class PedidoSolicitacaoRotas : IRotas
                             where s.PedidoId == pedidoId
                             orderby s.CriadoEm descending, s.Id descending
                             select new { S = s, p.Versao, Atual = atual.Total, Novo = (decimal?)proposta.Total }).ToListAsync(ct);
+        var ids = linhas.Select(x => x.S.Id).ToList();
+        var anexos = (await banco.SolicitacaoArquivos.AsNoTracking().Where(a => ids.Contains(a.SolicitacaoId)).ToListAsync(ct))
+            .ToLookup(a => a.SolicitacaoId, a => a.ArquivoId);
         return [.. linhas.Select(x => new SolicitacaoResposta(x.S.Id, x.S.PedidoId, PedidoRotas.Texto(x.S.Tipo), PedidoRotas.Texto(x.S.Status), x.S.Descricao,
-            x.Atual, x.Novo, x.S.NovaEntrega, x.S.Resposta, x.S.CriadoEm, x.S.RespondidoEm, x.Versao))];
+            x.Atual, x.Novo, x.S.NovaEntrega, x.S.Resposta, x.S.CriadoEm, x.S.RespondidoEm, x.Versao, anexos[x.S.Id].ToList()))];
     }
 
     private static async Task<SolicitacaoResposta> UmaAsync(MaunzDbContext banco, Solicitacao s, CancellationToken ct) =>
@@ -144,6 +148,10 @@ public sealed class PedidoSolicitacaoRotas : IRotas
         var versao = CadastroComum.LerVersao(seNaoMudou) ?? corpo.Versao;
         ValidarVersao(validacao, versao);
         var descricao = ValidarTexto(validacao, "descricao", corpo.Descricao, "Descreva a alteração.");
+        var anexos = (corpo.Arquivos ?? []).Distinct().ToList();
+        if (anexos.Count > MaximoDeAnexos) validacao.Errors.Add(new("arquivos", $"A solicitação leva até {MaximoDeAnexos} imagens."));
+        else if (await banco.Arquivos.CountAsync(a => anexos.Contains(a.Id) && a.UsuarioId == usuario.Id && a.ExcluidoEm == null, ct) != anexos.Count)
+            validacao.Errors.Add(new("arquivos", "Imagem não encontrada."));
         if (!validacao.IsValid) return Respostas.Invalido(validacao);
 
         await using var transacao = await banco.Database.BeginTransactionAsync(ct);
@@ -153,6 +161,7 @@ public sealed class PedidoSolicitacaoRotas : IRotas
         if (!Fechado(pedido)) return Recusado("Só pedido fechado e fora da produção aceita solicitação.");
 
         var solicitacao = await AbrirAsync(banco, pedido, TipoSolicitacao.Alteracao, descricao!, usuario.Id, relogio.GetUtcNow(), ct);
+        banco.AddRange(anexos.Select(a => new SolicitacaoArquivo(solicitacao.Id, a)));
         await banco.SaveChangesAsync(ct);
         await transacao.CommitAsync(ct);
         return Results.Created($"/api/v1/pedidos/{id}/solicitacoes", await UmaAsync(banco, solicitacao, ct));

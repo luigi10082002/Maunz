@@ -37,6 +37,7 @@ public static class MontagemItem
         erros.AddRange(CombinacoesModelo.ValidarEscolhas(escolhas.Select(e => e.Opcao.Id).ToHashSet(),
             [.. catalogo.Incompatibilidades.Select(i => new IncompatibilidadeProposta(i.OpcaoAId, i.OpcaoBId, i.Mensagem))],
             [.. catalogo.Dependencias.Select(d => new DependenciaProposta(d.OpcaoId, d.RequerOpcaoId))]));
+        ConferirFundos(catalogo, PersonalizacaoGravada.Ler(personalizacao), erros);
         if (erros.Count > 0) return (null, erros);
 
         var modelo = catalogo.Modelo;
@@ -51,6 +52,16 @@ public static class MontagemItem
             Precos.Unitario(modelo.PrecoBase, escolhas.Select(e => e.Opcao.Acrescimo)),
             escolhas.Select(e => new ItemOpcao(e.Parte.Codigo, e.Opcao.Id, e.Opcao.Nome, e.Opcao.Acrescimo))), erros);
     }
+
+    /// <summary>Foto de fundo só na face para a qual o modelo tem uma área de imagem, que dá o tamanho impresso.</summary>
+    private static void ConferirFundos(CatalogoDoModelo catalogo, PersonalizacaoGravada personalizacao, List<ErroCampo> erros)
+    {
+        foreach (var (face, _) in personalizacao.PorFace())
+            if (!catalogo.Areas.Any(a => a.Face == face && a.Tipo == TipoArea.Imagem))
+                erros.Add(new($"personalizacao.fundos.{Nome(face)}", $"Este modelo não aceita foto de fundo {(face == FacePeca.Frente ? "na frente" : "no verso")}."));
+    }
+
+    private static string Nome(FacePeca face) => face == FacePeca.Frente ? "frente" : "verso";
 
     /// <summary>
     /// O papel do modelo, ou o da opção escolhida na parte "miolo" quando ela troca o papel (CA27):

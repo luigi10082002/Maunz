@@ -122,6 +122,8 @@ public sealed class PedidoFluxoRotas : IRotas
             else validacao.Errors.Add(new($"itens[{i}]", avaliacao.Motivo!));
         }
         if (!validacao.IsValid) return Respostas.Invalido(validacao);
+        validacao.Errors.AddRange((await FotosDoPedido.BorradasAsync(banco, itens, ct)).Select(e => new ValidationFailure(e.Campo, e.Mensagem)));
+        if (!validacao.IsValid) return Respostas.Invalido(validacao);
 
         // Congela (RN57): a cópia e o preço gravados passam a ser os do catálogo de agora.
         banco.Itens.RemoveRange(ordenados);

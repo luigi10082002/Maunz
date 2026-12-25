@@ -91,3 +91,10 @@ public sealed class Notificacao(Guid usuarioId, Guid? pedidoId, string tipo, Dat
 
     private short SomarTentativa() => (short)Math.Min(Tentativas + 1, short.MaxValue);
 }
+
+/// <summary>Imagem de referência enviada com a solicitação.</summary>
+public sealed class SolicitacaoArquivo(Guid solicitacaoId, Guid arquivoId)
+{
+    public Guid SolicitacaoId { get; private set; } = solicitacaoId;
+    public Guid ArquivoId { get; private set; } = arquivoId;
+}

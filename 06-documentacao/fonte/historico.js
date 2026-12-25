@@ -36,4 +36,5 @@ module.exports = [
   ['1.33', '25/12/2026', 'Sprint 4, P4: resumo, envio, devolução e aceite no servidor, com configurações da papelaria; versão aceita travada no banco. Prazo de produção pedido no aceite e sinal copiado no envio (RN58, proposta).'],
   ['1.34', '25/12/2026', 'Sprint 4, P5: solicitação de alteração, cancelamento e comentários no servidor; proposta de preço ou prazo só vale com a confirmação do cliente (RN59 e RN60, propostas). Banco ocupado responde 503.'],
   ['1.35', '25/12/2026', 'Sprint 4, P6: conta do cliente pelo Keycloak, com e-mail confirmado, rotas de pedido só nos próprios e avisos por e-mail no servidor, por BackgroundService no lugar do Hangfire; senha definida após confirmar o e-mail (RN61, proposta). Questões 32 e 33.'],
+  ['1.36', '25/12/2026', 'Sprint 4, P7: fotos do cliente no servidor, em duas versões sem EXIF nem GPS, com links de 5 minutos e 200 dpi conferidos no envio (RN62, proposta). MinIO no ambiente e cliente AWSSDK.S3.'],
 ];

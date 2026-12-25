@@ -1,3 +1,4 @@
+using Maunz.Api.Modulos.Arquivos.Dominio;
 using Maunz.Api.Modulos.Cadastros.Dominio;
 using Maunz.Api.Modulos.Usuarios.Dominio;
 using Microsoft.EntityFrameworkCore;
@@ -38,6 +39,7 @@ public sealed partial class MaunzDbContext(DbContextOptions<MaunzDbContext> opco
         o.MapEnum<OrigemConsumo>("origem_consumo");
         o.MapEnum<TipoConsumo>("tipo_consumo");
         MapearEnumsPedidos(o);
+        o.MapEnum<TipoArquivo>("tipo_arquivo");
     }
 
     protected override void OnModelCreating(ModelBuilder m)
@@ -122,6 +124,7 @@ public sealed partial class MaunzDbContext(DbContextOptions<MaunzDbContext> opco
         MapearCatalogo(m);
         MapearFichaTecnica(m);
         MapearPedidos(m);
+        MapearArquivos(m);
     }
 
     private static void MapearRastro<T>(Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<T> e) where T : RegistroRastreado

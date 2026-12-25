@@ -380,6 +380,7 @@ CREATE TABLE item_arquivo (
   arquivo_id uuid NOT NULL REFERENCES arquivo(id),
   PRIMARY KEY (item_id, arquivo_id)
 );
+CREATE INDEX item_arquivo_arquivo ON item_arquivo (arquivo_id);
 
 CREATE TABLE solicitacao (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -403,6 +404,7 @@ CREATE TABLE solicitacao_arquivo (
   arquivo_id uuid NOT NULL REFERENCES arquivo(id),
   PRIMARY KEY (solicitacao_id, arquivo_id)
 );
+CREATE INDEX solicitacao_arquivo_arquivo ON solicitacao_arquivo (arquivo_id);
 
 CREATE TABLE comentario (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
