@@ -165,7 +165,7 @@ const grupos = [
   { titulo: 'Arquivos', tabelas: [
     { nome: 'arquivo', desc: 'Registro dos arquivos. O conteúdo fica no armazenamento privado, fora do banco.', cols: [id, fk('usuario_id', 'usuario', 'Quem enviou ou gerou.'),
       ['tipo', 'tipo_arquivo', 'NOT NULL', 'Foto, referência, estampa ou impressão.'],
-      ['chave', 'text', 'NOT NULL UNIQUE', 'Localização no armazenamento.'],
+      ['chave', 'text', 'NOT NULL UNIQUE', 'Versão de tela no armazenamento; a de impressão fica em impressao/ mais a chave.'],
       ['mime', 'varchar(60)', 'NOT NULL', 'Formato identificado pelo conteúdo.'],
       ['tamanho_bytes', 'bigint', 'NOT NULL CHECK (tamanho_bytes > 0)', 'Tamanho do arquivo.'],
       ['largura_px', 'integer', '', 'Largura original, para medir a qualidade.'],
@@ -220,7 +220,7 @@ BEGIN
   IF TG_OP = 'DELETE' THEN RETURN OLD; END IF;
   RETURN NEW;
 END $$;`, ...['item_versao', 'item_opcao', 'item_consumo'].map((t) => `CREATE TRIGGER ${t}_imutavel BEFORE INSERT OR UPDATE OR DELETE ON ${t} FOR EACH ROW EXECUTE FUNCTION item_de_versao_aceita_nao_muda();`)] },
-    { nome: 'item_arquivo', desc: 'Fotos e arquivos de impressão ligados ao item.', cols: [fk('item_id', 'item_versao', 'Item do pedido.', false, true), fk('arquivo_id', 'arquivo', 'Arquivo usado.')], extra: ['PRIMARY KEY (item_id, arquivo_id)'] },
+    { nome: 'item_arquivo', desc: 'Fotos e arquivos de impressão ligados ao item.', cols: [fk('item_id', 'item_versao', 'Item do pedido.', false, true), fk('arquivo_id', 'arquivo', 'Arquivo usado.')], extra: ['PRIMARY KEY (item_id, arquivo_id)'], idx: ['CREATE INDEX item_arquivo_arquivo ON item_arquivo (arquivo_id);'] },
     { nome: 'solicitacao', desc: 'Pedido de alteração ou cancelamento feito depois do fechamento.', cols: [id, fk('pedido_id', 'pedido', 'Pedido afetado.', false, true), fk('versao_base_id', 'pedido_versao', 'Versão vigente quando foi feita.'), fk('versao_proposta_id', 'pedido_versao', 'Versão nova, quando existe.', true),
       ['tipo', 'tipo_solicitacao', 'NOT NULL', 'Alteração ou cancelamento.'],
       ['status', 'status_solicitacao', "NOT NULL DEFAULT 'pendente'", 'Situação da solicitação.'],
@@ -230,7 +230,7 @@ END $$;`, ...['item_versao', 'item_opcao', 'item_consumo'].map((t) => `CREATE TR
       ['respondido_em', 'timestamptz', '', 'Data da resposta.'], criado],
       extra: ["CHECK (status <> 'negada' OR resposta IS NOT NULL)"],
       idx: ["CREATE UNIQUE INDEX solicitacao_aberta_unica ON solicitacao (pedido_id) WHERE status IN ('pendente', 'aguardando_cliente');"] },
-    { nome: 'solicitacao_arquivo', desc: 'Imagens de referência enviadas com a solicitação.', cols: [fk('solicitacao_id', 'solicitacao', 'Solicitação.', false, true), fk('arquivo_id', 'arquivo', 'Imagem de referência.')], extra: ['PRIMARY KEY (solicitacao_id, arquivo_id)'] },
+    { nome: 'solicitacao_arquivo', desc: 'Imagens de referência enviadas com a solicitação.', cols: [fk('solicitacao_id', 'solicitacao', 'Solicitação.', false, true), fk('arquivo_id', 'arquivo', 'Imagem de referência.')], extra: ['PRIMARY KEY (solicitacao_id, arquivo_id)'], idx: ['CREATE INDEX solicitacao_arquivo_arquivo ON solicitacao_arquivo (arquivo_id);'] },
     { nome: 'comentario', desc: 'Conversa sobre o pedido.', cols: [id, fk('pedido_id', 'pedido', 'Pedido comentado.', false, true), fk('autor_id', 'usuario', 'Quem escreveu.'), ['texto', 'text', "NOT NULL CHECK (trim(texto) <> '')", 'Conteúdo.'], criado], idx: ['CREATE INDEX comentario_pedido ON comentario (pedido_id, criado_em);'] },
     { nome: 'historico_status', desc: 'Registro de cada mudança de situação. Nunca é alterado; só a linha de criação sai junto quando um rascunho é apagado.', cols: [id, fk('pedido_id', 'pedido', 'Pedido.', false, true),
       ['de', 'status_pedido', '', 'Situação anterior. Vazia na criação.'],

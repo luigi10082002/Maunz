@@ -12,7 +12,12 @@ namespace Maunz.Api.Modulos.Pedidos.Entrega;
 /// </summary>
 public sealed record PedidoEntrada(Guid? ClienteId = null, string? Canal = null, List<ItemEntrada>? Itens = null);
 
-public sealed record PersonalizacaoEntrada(string? QueroAlgoDiferente);
+public sealed record PersonalizacaoEntrada(string? QueroAlgoDiferente, FundosEntrada? Fundos = null);
+
+public sealed record FundosEntrada(FundoEntrada? Frente = null, FundoEntrada? Verso = null);
+
+/// <summary>Foto de fundo de uma face. <c>Zoom</c> 1 cobre a face exata; <c>X</c> e <c>Y</c> vão de -1 a 1 (Apêndice B).</summary>
+public sealed record FundoEntrada(Guid? ArquivoId, decimal? Zoom = null, decimal? X = null, decimal? Y = null, bool? Cobrir = null);
 
 /// <summary>
 /// Uma peça pedida. Preço não entra: o que vier a mais no corpo é ignorado (CA84). <c>Id</c> é o do item já gravado:
@@ -23,15 +28,27 @@ public sealed record ItemEntrada(Guid? ModeloId, int? Quantidade, List<Guid>? Op
 /// <summary>A lista inteira de itens do rascunho, com a versão do pedido que a pessoa viu.</summary>
 public sealed record ItensEntrada(List<ItemEntrada>? Itens, int? Versao = null);
 
-/// <summary>O que vai em <c>item_versao.personalizacao</c> (Apêndice B usa nomes com sublinhado).</summary>
-public sealed record PersonalizacaoGravada(
-    [property: JsonPropertyName("versao_formato")] int VersaoFormato,
-    [property: JsonPropertyName("quero_algo_diferente"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? QueroAlgoDiferente)
+/// <summary>Converte a personalização da API para a gravada, e de volta.</summary>
+public static class PersonalizacaoDaApi
 {
-    public static string Escrever(PersonalizacaoEntrada? entrada) =>
-        JsonSerializer.Serialize(new PersonalizacaoGravada(1, Normalizacao.TextoOuNulo(entrada?.QueroAlgoDiferente)));
+    public static PersonalizacaoGravada Gravada(PersonalizacaoEntrada? entrada)
+    {
+        var fundos = new FundosGravados(Fundo(entrada?.Fundos?.Frente), Fundo(entrada?.Fundos?.Verso));
+        return new(1, Normalizacao.TextoOuNulo(entrada?.QueroAlgoDiferente), fundos == new FundosGravados(null, null) ? null : fundos);
+    }
 
-    public static PersonalizacaoEntrada Ler(string json) => new(JsonSerializer.Deserialize<PersonalizacaoGravada>(json)?.QueroAlgoDiferente);
+    public static string Escrever(PersonalizacaoEntrada? entrada) => Gravada(entrada).Escrever();
+
+    public static PersonalizacaoEntrada Ler(string json)
+    {
+        var gravada = PersonalizacaoGravada.Ler(json);
+        return new(gravada.QueroAlgoDiferente, gravada.Fundos is { } f ? new(Fundo(f.Frente), Fundo(f.Verso)) : null);
+    }
+
+    private static FundoGravado? Fundo(FundoEntrada? f) =>
+        f is null ? null : new(f.ArquivoId!.Value, f.Zoom ?? 1m, f.X ?? 0m, f.Y ?? 0m, f.Cobrir ?? true);
+
+    private static FundoEntrada? Fundo(FundoGravado? f) => f is null ? null : new(f.ArquivoId, f.Zoom, f.X, f.Y, f.Cobrir);
 }
 
 public sealed record PedidoResumo(Guid Id, int Numero, Guid ClienteId, string Cliente, string Situacao, decimal Total, DateTimeOffset CriadoEm);
@@ -48,7 +65,7 @@ public sealed record ItemResposta(Guid Id, Guid ModeloId, string Modelo, int Qua
     public static ItemResposta De(ItemVersao i, AvaliacaoDoItem? agora) => new(i.Id, i.ModeloId, JsonSerializer.Deserialize<CopiaModelo>(i.ModeloCopia, Json)!.Nome, i.Quantidade,
         agora?.PrecoUnitario ?? i.PrecoUnitario,
         i.Opcoes.OrderBy(o => o.ParteCodigo, StringComparer.Ordinal).Select(o => new EscolhaResposta(o.ParteCodigo, o.OpcaoId, o.NomeOpcao, o.Acrescimo, agora?.Fixas.Contains(o.OpcaoId) ?? false)).ToList(),
-        PersonalizacaoGravada.Ler(i.Personalizacao), agora?.Motivo, agora?.ModeloDisponivel ?? true);
+        PersonalizacaoDaApi.Ler(i.Personalizacao), agora?.Motivo, agora?.ModeloDisponivel ?? true);
 }
 
 public sealed record PedidoResposta(Guid Id, int Numero, Guid ClienteId, string Cliente, string Situacao, string Canal, decimal Total, DateTimeOffset CriadoEm, int Versao, IReadOnlyList<ItemResposta> Itens);
@@ -93,12 +110,14 @@ public sealed class ItensValidador : AbstractValidator<ItensEntrada>
             RuleFor(x => x.ModeloId).NotEmpty().WithMessage("Escolha o modelo.");
             RuleFor(x => x.Quantidade).NotNull().WithMessage("Informe a quantidade.").InclusiveBetween(1, 9999).WithMessage("A quantidade vai de 1 a 9999.");
             RuleFor(x => x.Personalizacao!.QueroAlgoDiferente).MaximumLength(1000).WithMessage("O texto passa de 1000 letras.").When(x => x.Personalizacao is not null);
+            RuleFor(x => x.Personalizacao!.Fundos!.Frente!).SetValidator(new FundoValidador()).When(x => x.Personalizacao?.Fundos?.Frente is not null);
+            RuleFor(x => x.Personalizacao!.Fundos!.Verso!).SetValidator(new FundoValidador()).When(x => x.Personalizacao?.Fundos?.Verso is not null);
         }
     }
 }
 
-/// <summary>O que o cliente quer mudar no pedido fechado.</summary>
-public sealed record SolicitacaoEntrada(string? Descricao, int? Versao = null);
+/// <summary>O que o cliente quer mudar no pedido fechado. <c>Arquivos</c>: imagens de referência já enviadas por quem solicita.</summary>
+public sealed record SolicitacaoEntrada(string? Descricao, int? Versao = null, List<Guid>? Arquivos = null);
 
 /// <summary>
 /// <c>Decisao</c> é "aceitar" ou "negar". Negar exige a <c>Resposta</c> (motivo). Ao aceitar uma alteração,
@@ -115,9 +134,23 @@ public sealed record ComentarioEntrada(string? Texto);
 
 /// <summary><c>VersaoPedido</c> é a versão para a próxima gravação no pedido.</summary>
 public sealed record SolicitacaoResposta(Guid Id, Guid PedidoId, string Tipo, string Situacao, string? Descricao, decimal TotalAtual, decimal? NovoTotal,
-    DateOnly? NovaEntrega, string? Resposta, DateTimeOffset CriadoEm, DateTimeOffset? RespondidoEm, int VersaoPedido);
+    DateOnly? NovaEntrega, string? Resposta, DateTimeOffset CriadoEm, DateTimeOffset? RespondidoEm, int VersaoPedido, IReadOnlyList<Guid> Arquivos);
 
 /// <summary><c>Solicitacao</c> preenchida: o pedido já estava fechado e o cancelamento espera a resposta.</summary>
 public sealed record CancelamentoResposta(PedidoResposta Pedido, SolicitacaoResposta? Solicitacao);
 
 public sealed record ComentarioResposta(Guid Id, string Autor, string Texto, DateTimeOffset CriadoEm);
+
+public sealed class FundoValidador : AbstractValidator<FundoEntrada>
+{
+    public const decimal ZoomMaximo = 10m;
+
+    public FundoValidador()
+    {
+        RuleFor(x => x.ArquivoId).NotEmpty().WithMessage("Informe a foto.");
+        RuleFor(x => x.Zoom).InclusiveBetween(0.1m, ZoomMaximo).WithMessage($"O zoom vai de 0,1 a {ZoomMaximo}.");
+        RuleFor(x => x.Zoom).GreaterThanOrEqualTo(1m).WithMessage("Para ocupar a capa toda, o zoom não pode ser menor que 1.").When(x => x.Cobrir ?? true);
+        RuleFor(x => x.X).InclusiveBetween(-1m, 1m).WithMessage("A posição vai de -1 a 1.");
+        RuleFor(x => x.Y).InclusiveBetween(-1m, 1m).WithMessage("A posição vai de -1 a 1.");
+    }
+}

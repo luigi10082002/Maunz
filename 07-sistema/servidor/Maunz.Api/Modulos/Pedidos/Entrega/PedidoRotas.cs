@@ -5,6 +5,7 @@ using Maunz.Api.Infra;
 using Maunz.Api.Infra.Banco;
 using Maunz.Api.Infra.Entrega;
 using Maunz.Api.Infra.Rastro;
+using Maunz.Api.Modulos.Cadastros.Dominio;
 using Maunz.Api.Modulos.Cadastros.Entrega;
 using Maunz.Api.Modulos.Pedidos.Aplicacao;
 using Maunz.Api.Modulos.Pedidos.Dominio;
@@ -142,7 +143,8 @@ public sealed class PedidoRotas : IRotas
         if (corpo.Itens is not null) validacao.Errors.AddRange((await validadorDosItens.ValidateAsync(new ItensEntrada(corpo.Itens), ct)).Errors);
         if (!validacao.IsValid) return Respostas.Invalido(validacao);
         // CA97: a montagem feita antes do login chega junto; item inválido não cria nada.
-        var itens = await MontarAsync(banco, corpo.Itens ?? [], [], validacao, ct);
+        var fotos = new FotosDoPedido(banco, usuario, corpo.ClienteId!.Value, null);
+        var itens = await MontarAsync(banco, fotos, corpo.Itens ?? [], [], validacao, ct);
         if (!validacao.IsValid) return Respostas.Invalido(validacao);
 
         var agora = relogio.GetUtcNow();
@@ -168,7 +170,7 @@ public sealed class PedidoRotas : IRotas
     }
 
     private static async Task<IResult> SubstituirItens(Guid id, ItensEntrada corpo, [FromHeader(Name = "If-Match")] string? seNaoMudou,
-        IValidator<ItensEntrada> validador, MaunzDbContext banco, TimeProvider relogio, CancellationToken ct)
+        IValidator<ItensEntrada> validador, MaunzDbContext banco, UsuarioAtual usuario, TimeProvider relogio, CancellationToken ct)
     {
         var validacao = await validador.ValidateAsync(corpo, ct);
         var versao = CadastroComum.LerVersao(seNaoMudou) ?? corpo.Versao;
@@ -182,7 +184,7 @@ public sealed class PedidoRotas : IRotas
             return Results.Problem(title: "Só rascunho pode ter os itens trocados.", statusCode: StatusCodes.Status409Conflict);
 
         var gravados = await banco.Itens.AsNoTracking().Include(i => i.Opcoes).Where(i => i.VersaoId == pedido.VersaoVigenteId).ToDictionaryAsync(i => i.Id, ct);
-        var itens = await MontarAsync(banco, corpo.Itens!, gravados, validacao, ct);
+        var itens = await MontarAsync(banco, new(banco, usuario, pedido.ClienteId, id), corpo.Itens!, gravados, validacao, ct);
         if (!validacao.IsValid) return Respostas.Invalido(validacao);
 
         await using var transacao = await banco.Database.BeginTransactionAsync(ct);
@@ -211,7 +213,7 @@ public sealed class PedidoRotas : IRotas
     }
 
     /// <summary>Monta cada peça com o catálogo de agora; o que não der vira erro em <c>itens[n]</c>.</summary>
-    private static async Task<List<ItemVersao>> MontarAsync(MaunzDbContext banco, List<ItemEntrada> pedidos, Dictionary<Guid, ItemVersao> gravados,
+    private static async Task<List<ItemVersao>> MontarAsync(MaunzDbContext banco, FotosDoPedido fotos, List<ItemEntrada> pedidos, Dictionary<Guid, ItemVersao> gravados,
         ValidationResult validacao, CancellationToken ct)
     {
         var catalogos = new CatalogoDosItens(banco);
@@ -220,7 +222,12 @@ public sealed class PedidoRotas : IRotas
         {
             var pedida = pedidos[i];
             var sequencia = (short)(i + 1);
-            if (pedida.Id is { } id && gravados.TryGetValue(id, out var gravado) && await ContinuaForaAsync(catalogos, gravado, pedida, ct))
+            var gravado = pedida.Id is { } id ? gravados.GetValueOrDefault(id) : null;
+            // Sem "fundos" no corpo, a foto gravada fica; para tirar, vem vazio ou com a face nula.
+            var personalizacao = PersonalizacaoDaApi.Gravada(pedida.Personalizacao);
+            var mantida = gravado is not null && pedida.Personalizacao?.Fundos is null;
+            if (mantida) personalizacao = personalizacao with { Fundos = PersonalizacaoGravada.Ler(gravado!.Personalizacao).Fundos };
+            if (gravado is not null && await ContinuaForaAsync(catalogos, gravado, pedida, personalizacao, ct))
             {
                 itens.Add(gravado.Repetir(sequencia));
                 continue;
@@ -231,8 +238,12 @@ public sealed class PedidoRotas : IRotas
                 validacao.Errors.Add(new($"itens[{i}].modeloId", "Este modelo não está disponível no catálogo."));
                 continue;
             }
+            // Trocou de modelo: a foto mantida só segue nas faces que o novo aceita.
+            if (mantida && gravado!.ModeloId != pedida.ModeloId)
+                personalizacao = personalizacao.SoNasFaces(face => catalogo.Areas.Any(a => a.Face == face && a.Tipo == TipoArea.Imagem));
+            foreach (var erro in await fotos.ConferirAsync(personalizacao, ct)) validacao.Errors.Add(new($"itens[{i}].{erro.Campo}", erro.Mensagem));
             var (item, erros) = MontagemItem.Montar(catalogo, sequencia, (short)pedida.Quantidade!.Value, pedida.Opcoes ?? [],
-                PersonalizacaoGravada.Escrever(pedida.Personalizacao));
+                personalizacao.Escrever());
             if (item is not null) itens.Add(item);
             foreach (var erro in erros) validacao.Errors.Add(new($"itens[{i}].{erro.Campo}", erro.Mensagem));
         }
@@ -243,14 +254,15 @@ public sealed class PedidoRotas : IRotas
     /// Item que já não vale e veio sem mudança: fica como está, para não travar o resto do rascunho
     /// (senão, com dois itens assim, não daria nem para remover um).
     /// </summary>
-    private static async Task<bool> ContinuaForaAsync(CatalogoDosItens catalogos, ItemVersao gravado, ItemEntrada pedida, CancellationToken ct)
+    private static async Task<bool> ContinuaForaAsync(CatalogoDosItens catalogos, ItemVersao gravado, ItemEntrada pedida,
+        PersonalizacaoGravada personalizacao, CancellationToken ct)
     {
         var agora = await catalogos.AvaliarAsync(gravado, ct);
         return agora.Motivo is not null
             && pedida.ModeloId == gravado.ModeloId
             && pedida.Quantidade == gravado.Quantidade
             && (pedida.Opcoes ?? []).ToHashSet().SetEquals(gravado.Opcoes.Select(o => o.OpcaoId).Where(o => !agora.Fixas.Contains(o)))
-            && Normalizacao.TextoOuNulo(pedida.Personalizacao?.QueroAlgoDiferente) == PersonalizacaoGravada.Ler(gravado.Personalizacao).QueroAlgoDiferente;
+            && personalizacao == PersonalizacaoGravada.Ler(gravado.Personalizacao);
     }
 
     private static async Task<IResult> Apagar(Guid id, MaunzDbContext banco, CancellationToken ct)

@@ -550,6 +550,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/arquivos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Envia uma foto JPEG ou PNG de até 20 MB (multipart: arquivo e, opcional, tipo "foto" ou "referencia"). */
+        post: operations["EnviarArquivo"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/arquivos/{id}/link": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Link temporário para a versão de tela (sRGB). */
+        get: operations["LinkDoArquivo"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/arquivos/{id}/impressao": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Link temporário para a versão de impressão (perfil de cor original). */
+        get: operations["LinkDeImpressaoDoArquivo"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -607,6 +658,21 @@ export interface components {
             /** Format: double */
             tamanhoMaxMm: null | number | string;
             fontes: string[];
+        };
+        ArquivoResposta: {
+            /** Format: uuid */
+            id: string;
+            tipo: string;
+            mime: string;
+            /** Format: int32 */
+            larguraPx: number | string;
+            /** Format: int32 */
+            alturaPx: number | string;
+            /** Format: int64 */
+            tamanhoBytes: number | string;
+            url: string;
+            /** Format: date-time */
+            expiraEm: string;
         };
         CancelamentoEntrada: {
             motivo: null | string;
@@ -787,6 +853,21 @@ export interface components {
             /** Format: date-time */
             atualizadoEm: string;
         };
+        FundoEntrada: {
+            /** Format: uuid */
+            arquivoId: null | string;
+            /** Format: double */
+            zoom?: null | number | string;
+            /** Format: double */
+            x?: null | number | string;
+            /** Format: double */
+            y?: null | number | string;
+            cobrir?: null | boolean;
+        };
+        FundosEntrada: {
+            frente?: null | components["schemas"]["FundoEntrada"];
+            verso?: null | components["schemas"]["FundoEntrada"];
+        };
         HttpValidationProblemDetails: {
             type?: null | string;
             title?: null | string;
@@ -798,6 +879,8 @@ export interface components {
                 [key: string]: string[];
             };
         };
+        /** Format: binary */
+        IFormFile: string;
         IncompatibilidadeEntrada: {
             /** Format: uuid */
             opcaoAId: null | string;
@@ -892,6 +975,11 @@ export interface components {
             versao?: null | number | string;
         };
         JsonElement: unknown;
+        LinkTemporario: {
+            url: string;
+            /** Format: date-time */
+            expiraEm: string;
+        };
         ListaPaginadaOfClienteResposta: {
             itens: components["schemas"]["ClienteResposta"][];
             /** Format: int32 */
@@ -1206,6 +1294,7 @@ export interface components {
         };
         PersonalizacaoEntrada: {
             queroAlgoDiferente: null | string;
+            fundos?: null | components["schemas"]["FundosEntrada"];
         };
         ProblemDetails: {
             type?: null | string;
@@ -1250,6 +1339,7 @@ export interface components {
             descricao: null | string;
             /** Format: int32 */
             versao?: null | number | string;
+            arquivos?: null | string[];
         };
         SolicitacaoResposta: {
             /** Format: uuid */
@@ -1272,6 +1362,7 @@ export interface components {
             respondidoEm: null | string;
             /** Format: int32 */
             versaoPedido: number | string;
+            arquivos: string[];
         };
     };
     responses: never;
@@ -4106,6 +4197,159 @@ export interface operations {
                 };
                 content: {
                     "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
+                };
+            };
+        };
+    };
+    EnviarArquivo: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": {
+                    arquivo?: components["schemas"]["IFormFile"];
+                } & {
+                    tipo?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ArquivoResposta"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
+                };
+            };
+        };
+    };
+    LinkDoArquivo: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LinkTemporario"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    LinkDeImpressaoDoArquivo: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LinkTemporario"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
         };

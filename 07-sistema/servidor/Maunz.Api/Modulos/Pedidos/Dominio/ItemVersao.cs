@@ -17,6 +17,8 @@ public sealed class ItemVersao
         CorteElasticoMm = corteElasticoMm;
         PrecoUnitario = precoUnitario;
         _opcoes.AddRange(opcoes);
+        // Sai da personalização para que toda cópia do item (envio, devolução, proposta) leve os vínculos.
+        _arquivos.AddRange(PersonalizacaoGravada.Ler(personalizacao).ArquivoIds().Select(id => new ItemArquivo(id)));
     }
 
     /// <summary>A mesma peça, com a cópia e o preço que já tinha, para uma nova lista de itens.</summary>
@@ -37,6 +39,9 @@ public sealed class ItemVersao
 
     private readonly List<ItemOpcao> _opcoes = [];
     public IReadOnlyList<ItemOpcao> Opcoes => _opcoes;
+
+    private readonly List<ItemArquivo> _arquivos = [];
+    public IReadOnlyList<ItemArquivo> Arquivos => _arquivos;
 }
 
 /// <summary>Opção escolhida numa parte, com nome e acréscimo copiados.</summary>
@@ -47,6 +52,13 @@ public sealed class ItemOpcao(string parteCodigo, Guid opcaoId, string nomeOpcao
     public Guid OpcaoId { get; private set; } = opcaoId;
     public string NomeOpcao { get; private set; } = nomeOpcao;
     public decimal Acrescimo { get; private set; } = acrescimo;
+}
+
+/// <summary>Arquivo usado pelo item: a foto de fundo e, depois, o arquivo de impressão.</summary>
+public sealed class ItemArquivo(Guid arquivoId)
+{
+    public Guid ItemId { get; private set; }
+    public Guid ArquivoId { get; private set; } = arquivoId;
 }
 
 /// <summary>Insumo que o item consome, gravado no aceite (RN39). Não muda depois.</summary>

@@ -10,7 +10,7 @@ Base técnica do sistema final: servidor ASP.NET Core, banco PostgreSQL, login K
 
 ```bash
 cp .env.exemplo .env            # valores só para desenvolvimento
-docker compose up -d            # PostgreSQL 17, Keycloak 26.8 (importa o realm maunz), RabbitMQ 4 e Mailpit
+docker compose up -d            # PostgreSQL 17, Keycloak 26.8 (importa o realm maunz), RabbitMQ 4, Mailpit e MinIO
 cd servidor/Maunz.Api
 dotnet run --launch-profile http   # http://localhost:5080, aplica a migração ao iniciar (só em Development)
 ```
@@ -65,10 +65,21 @@ Cada mudança de pedido grava o aviso em `notificacao`, na mesma transação. Um
 
 Configuração (seção `Email`): `Email__Servidor`, `Email__Porta`, `Email__Seguranca` (`Auto`, `None`, `StartTls`, `SslOnConnect`), `Email__Usuario`, `Email__Senha`, `Email__Remetente` e `Email__EnderecoDoSite`. Sem `Servidor`, os avisos ficam na fila. `Avisos__Agendar=false` desliga o envio nesse processo.
 
+## Arquivos (MinIO)
+
+As fotos ficam num armazenamento compatível com S3, fora do banco. Em desenvolvimento é o MinIO do compose: API em `http://localhost:9000`, console em `http://localhost:9001` (maunz / `maunz_dev`), bucket privado `maunz` criado na subida. Quem já tem o compose no ar roda `docker compose up -d minio`.
+
+- `POST /api/v1/arquivos` (multipart: `arquivo` e, opcional, `tipo` = `foto` ou `referencia`): JPEG ou PNG de até 20 MB e 64 milhões de pixels. HEIC não é aceito (o libvips distribuído não o decodifica).
+- Guarda duas versões na resolução original, com a orientação aplicada e sem EXIF/GPS: a de tela (sRGB) e a de impressão (perfil ICC preservado, RF32). O original é descartado.
+- `GET /api/v1/arquivos/{id}/impressao`: link da versão de impressão, só para o papeleiro.
+- `GET /api/v1/arquivos/{id}/link`: link assinado que vence em 5 minutos. O cliente alcança o que enviou e o que está nos próprios pedidos; o resto é 404.
+
+Configuração (seção `Armazenamento`): `Armazenamento__Endereco` (o mesmo que o navegador usa para baixar), `Armazenamento__Bucket`, `Armazenamento__Usuario`, `Armazenamento__Senha`, `Armazenamento__Regiao` e `Armazenamento__ValidadeDoLinkSegundos`. O bucket precisa existir e ser privado.
+
 ## Testes
 
 ```bash
-dotnet test        # na pasta 07-sistema; sobe um PostgreSQL e um Mailpit reais pelo Testcontainers
+dotnet test        # na pasta 07-sistema; sobe PostgreSQL, Mailpit e MinIO reais pelo Testcontainers
 ```
 
 Os testes não usam o Keycloak: geram tokens assinados com uma chave só dos testes. Se o Testcontainers falhar ao baixar a imagem do Ryuk com `unauthorized` (credenciais antigas no `~/.docker/config.json`), rode com `TESTCONTAINERS_RYUK_DISABLED=true`.
@@ -93,7 +104,7 @@ Os enums do PostgreSQL, o índice por `lower(email)` e o gatilho da auditoria es
 
 ## Configuração
 
-`appsettings.json` + variáveis de ambiente (`ConnectionStrings__Maunz`, `Autenticacao__Authority`, `Cors__Origens__0`, `Banco__MigrarAoIniciar`, `Email__*`, `Avisos__Agendar`). Nada da papelaria fica no código: nome, telefone e regras vêm da tabela `papelaria`.
+`appsettings.json` + variáveis de ambiente (`ConnectionStrings__Maunz`, `Autenticacao__Authority`, `Cors__Origens__0`, `Banco__MigrarAoIniciar`, `Email__*`, `Armazenamento__*`, `Avisos__Agendar`). Nada da papelaria fica no código: nome, telefone e regras vêm da tabela `papelaria`.
 
 ## Estrutura
 
@@ -107,6 +118,7 @@ Os enums do PostgreSQL, o índice por `lower(email)` e o gatilho da auditoria es
       Modulos/Usuarios/            módulo 1: Dominio, Aplicacao, Entrega (rota /api/v1/eu)
       Modulos/Cadastros|Pedidos/     módulos 2 e 3 (README em cada um)
       Modulos/Avisos/                envio dos e-mails da fila
+      Modulos/Arquivos/              envio de fotos, cópia sem metadados e link temporário
       Modulos/Receber/               vazio, com README do que vem
       Infra/                       banco (DbContext, migrações), autenticação JWT e políticas por papel
     Maunz.Api.Testes/              xUnit + Testcontainers + WebApplicationFactory

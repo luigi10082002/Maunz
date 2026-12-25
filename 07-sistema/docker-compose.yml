@@ -36,5 +36,17 @@ services:
       RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:-maunz_dev}
     ports: ["127.0.0.1:5672:5672", "127.0.0.1:15672:15672"]
 
+  # Armazenamento S3 das fotos. A pasta criada na subida é o bucket "maunz", privado (leitura só por link assinado).
+  # Imagem da Chainguard: o MinIO deixou de publicar no Docker Hub.
+  minio:
+    image: cgr.dev/chainguard/minio@sha256:c993248207127cc1e7d551822093bfc1c23b11b23fa27dea9b97544de95571b7
+    entrypoint: ["/bin/sh", "-c", "mkdir -p /data/maunz && exec /usr/bin/minio server /data --console-address :9001"]
+    environment:
+      MINIO_ROOT_USER: ${MINIO_USER:-maunz}
+      MINIO_ROOT_PASSWORD: ${MINIO_PASSWORD:-maunz_dev}
+    ports: ["127.0.0.1:9000:9000", "127.0.0.1:9001:9001"]
+    volumes: [minio-dados:/data]
+
 volumes:
   postgres-dados:
+  minio-dados:

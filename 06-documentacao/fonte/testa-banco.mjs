@@ -139,5 +139,19 @@ await falha('incluir item na versão aceita', `insert into item_versao(versao_id
 await falha('apagar escolha aceita', `delete from item_opcao`);
 await falha('mudar consumo aceito', `update item_consumo set quantidade=9`);
 await ok('versão não aceita muda', `update pedido_versao set total=60 where id=(select versao_vigente_id from pedido where numero=2)`);
+// Arquivos (P7)
+const arq = (chave, tipo = 'foto', bytes = 100) => `insert into arquivo(usuario_id,tipo,chave,mime,tamanho_bytes) select id,'${tipo}','${chave}','image/jpeg',${bytes} from usuario limit 1`;
+await ok('arquivo de foto', arq('f1'));
+await ok('arquivo de referência', arq('r1', 'referencia'));
+await falha('chave repetida', arq('f1'));
+await falha('arquivo vazio', arq('f2', 'foto', 0));
+await falha('tipo que não existe', arq('f3', 'video'));
+const arqId = (c) => `(select id from arquivo where chave='${c}')`;
+await ok('foto no item de versão não aceita', `insert into item_versao(versao_id,modelo_id,sequencia,modelo_copia,grossura_mm,preco_unitario) select versao_vigente_id,(select id from modelo),1,'{}',13.4,80 from pedido where numero=2; insert into item_arquivo select id,${arqId('f1')} from item_versao where versao_id=(select versao_vigente_id from pedido where numero=2)`);
+await falha('mesma foto duas vezes no item', `insert into item_arquivo select * from item_arquivo`);
+await falha('foto que não existe', `insert into item_arquivo select item_id,gen_random_uuid() from item_arquivo`);
+await ok('referência na solicitação', `insert into solicitacao_arquivo select id,${arqId('r1')} from solicitacao limit 1`);
+await falha('referência repetida', `insert into solicitacao_arquivo select * from solicitacao_arquivo`);
+await falha('apagar arquivo em uso', `delete from arquivo where chave='f1'`);
 console.log('aceitos:', n);
 if (process.exitCode) console.log('Há falhas.');
