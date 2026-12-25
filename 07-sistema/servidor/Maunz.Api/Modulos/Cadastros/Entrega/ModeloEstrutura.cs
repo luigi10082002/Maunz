@@ -92,7 +92,7 @@ public static class ModeloEstrutura
 
             var atuais = await Estado.CarregarAsync(banco, id, ct);
             ConferirIdsDoModelo(atuais, pedidas, validacao);
-            var usadas = await OpcoesEmFichasAsync(banco, atuais, ct);
+            var usadas = await OpcoesEmUsoAsync(banco, atuais, ct);
             ConferirRemocoes(atuais, usadas, pedidas, validacao);
             if (validacao.Errors.Count > 0) return Respostas.Invalido(validacao);
 
@@ -163,19 +163,21 @@ public static class ModeloEstrutura
         }
     }
 
-    /// <summary>Parte que sai leva as opções junto; se alguma já está numa ficha técnica, não pode sair (desative as opções).</summary>
+    /// <summary>Parte que sai leva as opções junto; se alguma já está numa ficha técnica ou num pedido, não pode sair (desative as opções).</summary>
     private static void ConferirRemocoes(Estado atuais, HashSet<Guid> usadas, List<ParteEntrada> pedidas, ValidationResult validacao)
     {
         var mantidas = pedidas.Where(p => p.Id is not null).Select(p => p.Id!.Value).ToHashSet();
         if (atuais.Opcoes.Any(o => !mantidas.Contains(o.ParteId) && usadas.Contains(o.Id)))
-            validacao.Errors.Add(new("partes", "Uma parte que saiu tem opção usada numa ficha técnica. Mantenha a parte e desative as opções."));
+            validacao.Errors.Add(new("partes", "Uma parte que saiu tem opção usada numa ficha técnica ou num pedido. Mantenha a parte e desative as opções."));
     }
 
-    /// <summary>Opções do modelo que já entraram numa ficha técnica (hoje a única tabela que aponta para opção).</summary>
-    private static async Task<HashSet<Guid>> OpcoesEmFichasAsync(MaunzDbContext banco, Estado atuais, CancellationToken ct)
+    /// <summary>Opções do modelo que já entraram numa ficha técnica ou num pedido.</summary>
+    private static async Task<HashSet<Guid>> OpcoesEmUsoAsync(MaunzDbContext banco, Estado atuais, CancellationToken ct)
     {
         var ids = atuais.Opcoes.Select(o => o.Id).ToList();
-        return (await banco.FichaItens.Where(f => f.OpcaoId != null && ids.Contains(f.OpcaoId.Value)).Select(f => f.OpcaoId!.Value).Distinct().ToListAsync(ct)).ToHashSet();
+        return (await banco.FichaItens.Where(f => f.OpcaoId != null && ids.Contains(f.OpcaoId.Value)).Select(f => f.OpcaoId!.Value)
+            .Union(banco.ItemOpcoes.Where(i => ids.Contains(i.OpcaoId)).Select(i => i.OpcaoId))
+            .ToListAsync(ct)).ToHashSet();
     }
 
     private static void AplicarRemocoes(MaunzDbContext banco, Estado atuais, HashSet<Guid> usadas, List<ParteEntrada> pedidas)
@@ -191,7 +193,7 @@ public static class ModeloEstrutura
             if (pedidas.Single(p => p.Id == parteId).Area is null) banco.Areas.Remove(area);
     }
 
-    /// <summary>Opção que saiu da lista: apagada se nada a usa; desativada se já entrou numa ficha técnica (e, no futuro, num pedido).</summary>
+    /// <summary>Opção que saiu da lista: apagada se nada a usa; desativada se já entrou numa ficha técnica ou num pedido.</summary>
     private static void Retirar(MaunzDbContext banco, Opcao opcao, HashSet<Guid> usadas)
     {
         if (usadas.Contains(opcao.Id)) opcao.Desativar();

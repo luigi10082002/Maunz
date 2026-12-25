@@ -4,7 +4,9 @@ Cada pacote de alterações entra aqui, do mais novo para o mais antigo, com a s
 
 ## Não lançado
 
+- S4 · P1 (#17): tabelas do pedido e regras no servidor: situações permitidas, preço calculado pelo sistema (com desconto em opção, nunca negativo) e cópia congelada das escolhas.
 - Documento 1.29: Sprint 3 encerrada; início da Sprint 4.
+- Documento 1.30: S4 · P1.
 
 ## marco-2026-12-24 · Sprint 3, Cadastros
 

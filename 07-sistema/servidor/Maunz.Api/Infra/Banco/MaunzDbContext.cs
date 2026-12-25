@@ -4,7 +4,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Maunz.Api.Infra.Banco;
 
-public sealed class MaunzDbContext(DbContextOptions<MaunzDbContext> opcoes) : DbContext(opcoes)
+public sealed partial class MaunzDbContext(DbContextOptions<MaunzDbContext> opcoes) : DbContext(opcoes)
 {
     public DbSet<Usuario> Usuarios => Set<Usuario>();
     public DbSet<UsuarioPapel> UsuarioPapeis => Set<UsuarioPapel>();
@@ -37,6 +37,7 @@ public sealed class MaunzDbContext(DbContextOptions<MaunzDbContext> opcoes) : Db
         o.MapEnum<TipoArea>("tipo_area");
         o.MapEnum<OrigemConsumo>("origem_consumo");
         o.MapEnum<TipoConsumo>("tipo_consumo");
+        MapearEnumsPedidos(o);
     }
 
     protected override void OnModelCreating(ModelBuilder m)
@@ -118,9 +119,17 @@ public sealed class MaunzDbContext(DbContextOptions<MaunzDbContext> opcoes) : Db
         MapearCadastros(m);
         MapearCatalogo(m);
         MapearFichaTecnica(m);
+        MapearPedidos(m);
     }
 
     private static void MapearRastro<T>(Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<T> e) where T : RegistroRastreado
+    {
+        MapearRastroSemExclusao(e);
+        e.Property(x => x.ExcluidoEm).HasColumnName("excluido_em");
+        e.HasQueryFilter(x => x.ExcluidoEm == null);
+    }
+
+    private static void MapearRastroSemExclusao<T>(Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<T> e) where T : RegistroComRastro
     {
         e.HasKey(x => x.Id);
         e.Property(x => x.Id).HasColumnName("id").HasDefaultValueSql("gen_random_uuid()");
@@ -131,8 +140,6 @@ public sealed class MaunzDbContext(DbContextOptions<MaunzDbContext> opcoes) : Db
         e.Property(x => x.AtualizadoPor).HasColumnName("atualizado_por");
         e.HasOne<Usuario>().WithMany().HasForeignKey(x => x.AtualizadoPor);
         e.Property(x => x.Versao).HasColumnName("versao").HasDefaultValue(1).IsConcurrencyToken();
-        e.Property(x => x.ExcluidoEm).HasColumnName("excluido_em");
-        e.HasQueryFilter(x => x.ExcluidoEm == null);
     }
 
     private static void MapearCadastros(ModelBuilder m)

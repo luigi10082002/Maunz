@@ -169,7 +169,7 @@ tabela([850, 1950, 6600], ['Código', 'Tema', 'Requisito'], [
 add(h1('5. Regras de negócio'),
 tabela([850, 7200, 1350], ['Código', 'Regra', 'Situação'], [
 ['RN01', 'O cliente só altera o que a permissão da parte autoriza. O servidor confere, mesmo que a tela já impeça.', D],
-['RN02', 'O preço do item é o preço base mais os acréscimos das opções. O total é a soma dos itens, multiplicados pela quantidade, mais o ajuste do papeleiro. O cálculo que vale é o do servidor.', P],
+['RN02', 'O preço do item é o preço base mais os acréscimos das opções. O total é a soma dos itens, multiplicados pela quantidade, mais o ajuste do papeleiro. O cálculo que vale é o do servidor. O preço de cada item e o ajuste são arredondados em centavos (meio centavo para cima); o total só soma.', P],
 ['RN03', 'Grossura = número de folhas × espessura da folha + 2 × espessura do papelão.', P],
 ['RN04', 'O envio do pedido registra o aceite do cliente para aquela versão.', P],
 ['RN05', 'O pedido fecha quando o papeleiro aceita a versão enviada pelo cliente.', D],

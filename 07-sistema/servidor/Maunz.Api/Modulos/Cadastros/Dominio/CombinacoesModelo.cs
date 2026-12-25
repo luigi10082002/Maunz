@@ -55,6 +55,18 @@ public static class CombinacoesModelo
         return erros;
     }
 
+    /// <summary>
+    /// Confere as opções escolhidas numa peça: nenhum par proibido junto e nenhuma opção sem aquela de que depende (RN29).
+    /// </summary>
+    public static IReadOnlyList<ErroCampo> ValidarEscolhas(IReadOnlySet<Guid> escolhidas,
+        IReadOnlyList<IncompatibilidadeProposta> incompatibilidades, IReadOnlyList<DependenciaProposta> dependencias) =>
+        [
+            .. incompatibilidades.Where(i => escolhidas.Contains(i.OpcaoAId) && escolhidas.Contains(i.OpcaoBId))
+                .Select(i => new ErroCampo("opcoes", i.Mensagem)),
+            .. dependencias.Where(d => escolhidas.Contains(d.OpcaoId) && !escolhidas.Contains(d.RequerOpcaoId))
+                .Select(_ => new ErroCampo("opcoes", "Uma das opções escolhidas depende de outra que não foi escolhida.")),
+        ];
+
     /// <summary>Se, seguindo "requer", sai de <paramref name="inicio"/> e chega em <paramref name="alvo"/>.</summary>
     private static bool Alcanca(Dictionary<Guid, List<Guid>> requer, Guid inicio, Guid alvo)
     {
