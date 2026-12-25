@@ -62,10 +62,11 @@ test('lança um rascunho com dois itens, reabre e apaga', async ({ page }) => {
 
   const itens = page.getByRole('list', { name: 'Itens do pedido' }).getByRole('listitem')
   const adicionar = async (quantidade: string, opcao: RegExp, texto: string) => {
+    await page.getByRole('link', { name: 'Adicionar item' }).click()
+    await expect(page.getByLabel(/^Modelo/).locator('option', { hasText: PREFIXO })).toBeAttached()
     await page.getByLabel(/^Modelo/).selectOption({ index: await page.getByLabel(/^Modelo/).locator('option').evaluateAll((o, p) => o.findIndex((x) => x.textContent!.startsWith(p)), PREFIXO) })
     await page.getByLabel(/^Quantidade/).fill(quantidade)
-    const elastico = page.getByLabel('Elástico')
-    await elastico.selectOption(await elastico.locator('option').filter({ hasText: opcao }).getAttribute('value'))
+    await page.getByRole('group', { name: 'Elástico' }).getByRole('radio', { name: opcao }).check()
     await page.getByLabel('Quero algo diferente').fill(texto)
     await page.getByRole('button', { name: 'Adicionar item' }).click()
   }
@@ -132,7 +133,7 @@ test('opção desativada e modelo despublicado avisam no item e têm saída', as
   await expect(page.getByText('Total: R$ 49,90')).toBeVisible()
   await expect(itens.first().getByRole('status')).toBeVisible()
   await conferir(page, 'pedido-opcao')
-  await page.getByRole('button', { name: 'Trocar opções do item 1' }).click()
+  await page.getByRole('link', { name: 'Trocar opções do item 1' }).click()
   await page.getByRole('button', { name: 'Salvar opções' }).click()
   await expect(page.getByText('Total: R$ 99,80')).toBeVisible()
   await expect(itens.first()).not.toContainText('não vale mais')
@@ -145,7 +146,7 @@ test('opção desativada e modelo despublicado avisam no item e têm saída', as
     await expect(item.getByRole('button', { name: /Remover item/ })).toBeVisible()
   }
   await expect(page.getByText('Total: R$ 0,00')).toBeVisible()
-  await expect(page.getByRole('button', { name: /Trocar opções/ })).toHaveCount(0)
+  await expect(page.getByRole('link', { name: /Trocar opções|Personalizar item/ })).toHaveCount(0)
   await page.getByRole('button', { name: 'Remover item 1' }).click()
   await expect(itens).toHaveCount(1)
   await page.getByRole('button', { name: 'Remover item 1' }).click()

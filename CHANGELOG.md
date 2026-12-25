@@ -4,10 +4,12 @@ Cada pacote de alterações entra aqui, do mais novo para o mais antigo, com a s
 
 ## Não lançado
 
+- S4 · P3a (#19): personalizador no sistema: opções do catálogo, preço com desconto, incompatibilidades e o 3D do caderno.
 - S4 · P1 (#17): tabelas do pedido e regras no servidor: situações permitidas, preço calculado pelo sistema (com desconto em opção, nunca negativo) e cópia congelada das escolhas.
 - Documento 1.29: Sprint 3 encerrada; início da Sprint 4.
 - Documento 1.30: S4 · P1.
 - Documento 1.31: S4 · P2.
+- Documento 1.32: S4 · P3a.
 - S4 · P2 (#18): pedido lançado pelo papeleiro: lista de pedidos, rascunho com itens e preço calculado pelo sistema, e apagar só rascunho.
 
 ## marco-2026-12-24 · Sprint 3, Cadastros

@@ -136,6 +136,19 @@ public sealed class ModelosTestes(BancoFixture banco) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Cor_da_capa_grava_no_formato_do_codigo_e_recusa_o_que_o_3d_nao_entende()
+    {
+        var modelo = await CriarAsync("Formato");
+        OpcaoEntrada Com(string valor) => new(null, "Azul", JsonDocument.Parse(valor).RootElement, 0m, true);
+
+        var erros = await ErrosAsync(await Partes(modelo.Id, new ParteEntrada(null, "cor", "Cor", "lista", true, [Com("\"azul\"")], null)));
+        Assert.Equal("A opção \"Azul\" não diz como aparece no 3D. Escolha a cor no seletor.", erros["partes[0].opcoes[0].valor"][0]);
+
+        var salvo = await (await Partes(modelo.Id, new ParteEntrada(null, "cor", "Cor", "lista", true, [Com("\"#2b4c7e\"")], null))).Content.ReadFromJsonAsync<ModeloResposta>();
+        Assert.Equal("#2b4c7e", salvo!.Partes[0].Opcoes[0].Valor.GetProperty("cor").GetString());
+    }
+
+    [Fact]
     public async Task Publicar_sem_o_que_falta_devolve_422_listando_tudo_e_completo_publica()
     {
         var m = await CriarAsync();

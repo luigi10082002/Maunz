@@ -157,6 +157,13 @@ public sealed class PedidosDominioTestes
             Tag = Nova(Parte("tag", PermissaoParte.Lista, false), "Tag espelhada", 3m, false);
         }
 
+        public Opcao Miolo(string nome, string valor)
+        {
+            var opcao = new Opcao(Guid.NewGuid(), Parte("miolo", PermissaoParte.Lista, false).Id, nome, valor, 0m, false, true, 0);
+            _opcoes.Add(opcao);
+            return opcao;
+        }
+
         /// <summary>Linha de ficha pela fórmula do corte: na base, ou só com a opção.</summary>
         public static FichaTecnicaItem Consumo(Opcao? opcao) => new(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(),
             opcao is null ? OrigemConsumo.Base : OrigemConsumo.Opcao, opcao?.Id, TipoConsumo.Formula, null, CorteElastico.Nome);
@@ -194,6 +201,20 @@ public sealed class PedidosDominioTestes
         Assert.Empty(erros);
         Assert.Equal((55.90m, 14.36m, 273.7m), (item!.PrecoUnitario, item.GrossuraMm, item.CorteElasticoMm));
         Assert.Equal(["cor", "acabamento", "elastico"], item.Opcoes.Select(o => o.ParteCodigo));
+    }
+
+    // CA27: a opção da parte "miolo" troca o papel, e a grossura e o corte acompanham.
+    [Fact]
+    public void Opcao_do_miolo_troca_o_papel_da_grossura_e_do_corte()
+    {
+        var c = new Catalogo();
+        var fino = c.Miolo("75 g", """{"gramatura":75,"folhaMm":0.1}""");
+
+        var (item, erros) = c.Montar(c.Brilho, c.Elastico, fino);
+
+        Assert.Empty(erros);
+        Assert.Equal((13.4m, 271.8m), (item!.GrossuraMm, Math.Round(item.CorteElasticoMm!.Value, 1)));
+        Assert.Contains("\"gramatura\":75", item.ModeloCopia);
     }
 
     [Fact]

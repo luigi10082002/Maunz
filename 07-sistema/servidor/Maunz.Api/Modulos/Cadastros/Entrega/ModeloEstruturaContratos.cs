@@ -73,9 +73,19 @@ public sealed class PartesValidador : AbstractValidator<PartesEntrada>
                 o.RuleFor(v => v.Valor).Must(j => j is { ValueKind: not (JsonValueKind.Null or JsonValueKind.Undefined) }).WithMessage((o, _) => $"Falta dizer como a opção \"{o.Nome}\" aparece no 3D.");
                 o.RuleFor(v => v.Acrescimo).PrecisionScale(12, 2, false).WithMessage("O acréscimo aceita até 10 dígitos e 2 casas decimais.");
             });
+            p.RuleFor(v => v).Custom((parte, contexto) => ConferirAparencia(parte, contexto));
             p.RuleFor(v => v.Area).SetValidator(new AreaValidador()!);
         });
         });
+    }
+
+    private static void ConferirAparencia(ParteEntrada parte, ValidationContext<ParteEntrada> contexto)
+    {
+        var opcoes = parte.Opcoes ?? [];
+        for (var j = 0; j < opcoes.Count; j++)
+            if (opcoes[j].Valor is { ValueKind: not (JsonValueKind.Null or JsonValueKind.Undefined) } valor
+                && !ValorOpcao.Normalizar(parte.Codigo ?? "", valor, out _, out var esperado))
+                contexto.AddFailure($"Opcoes[{j}].Valor", $"A opção \"{opcoes[j].Nome}\" não diz como aparece no 3D. {esperado}");
     }
 
     private static bool SemItensVazios(List<ParteEntrada> partes) => partes.All(p => p is not null && (p.Opcoes is null || p.Opcoes.All(o => o is not null)));

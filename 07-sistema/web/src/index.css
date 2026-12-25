@@ -71,4 +71,26 @@ h3 .selo { margin-left: 0.5rem; }
 .campo .com-lado input[type='color'] { flex: none; width: 3.5rem; height: 44px; padding: 0.25rem; cursor: pointer; }
 .itens-pedido { list-style: none; padding: 0; }
 .total { font-size: 1.2rem; font-weight: 700; }
-.reservado { padding: 1rem; margin-bottom: 1rem; text-align: center; color: #4b5563; border: 2px dashed #6b7280; border-radius: 8px; }
+.personalizador .previa { position: sticky; top: 0; z-index: 1; padding: 0.25rem 0; background: #fbf8f3; }
+.cena3d { height: 32vh; min-height: 200px; touch-action: none; }
+.cena3d canvas { display: block; }
+.capa-plana { display: block; max-width: 100%; max-height: 34vh; margin: 0 auto; }
+.vistas { display: flex; justify-content: center; gap: 0.25rem; }
+.vistas button { flex: 1; padding: 0 0.25rem; }
+.vistas button[aria-pressed='true'] { color: #fff; background: #2b4c7e; text-decoration: underline; }
+.personalizador input, .personalizador button, .personalizador select, .personalizador textarea { scroll-margin-top: 55vh; }
+.opcao { cursor: pointer; }
+.opcao input[aria-disabled='true'] { opacity: 0.4; cursor: not-allowed; }
+.motivo { margin: 0 0 0.25rem 2rem; }
+.amostra { flex: none; width: 1.5rem; height: 1.5rem; border: 1px solid #6b7280; border-radius: 50%; }
+.aviso-escolha { padding: 0.75rem 1rem; margin-bottom: 1rem; color: #6b4a00; background: #fdf0cd; border: 1px solid #8a6100; border-radius: 8px; }
+.preco p { margin: 0 0 0.25rem; }
+.desconto { color: #14532d; font-weight: 600; }
+.salvar button { flex: 1; }
+@media (min-width: 900px) {
+  .personalizador { display: grid; grid-template-columns: minmax(0, 6fr) minmax(0, 5fr); gap: 1.5rem; align-items: start; }
+  .personalizador .escolhas { grid-column: 2; }
+  .cena3d { height: 65vh; }
+  .capa-plana { max-height: 65vh; }
+  .personalizador input, .personalizador button, .personalizador select, .personalizador textarea { scroll-margin-top: 0; }
+}
