@@ -11,6 +11,10 @@ public sealed class PedidoVersao
     public Guid CriadoPor { get; private set; }
     public decimal Ajuste { get; private set; }
     public decimal Total { get; private set; }
+    /// <summary>% do sinal que o cliente viu no envio; o aceite cobra por ele.</summary>
+    public decimal? PercentualSinal { get; private set; }
+    /// <summary>Dias corridos de produção combinados no aceite; contam do pagamento do sinal (RN48).</summary>
+    public short? PrazoProducaoDias { get; private set; }
     public DateTimeOffset? AceitoClienteEm { get; private set; }
     public DateTimeOffset? AceitoPapeleiroEm { get; private set; }
     public DateTimeOffset CriadoEm { get; private set; }
@@ -29,6 +33,20 @@ public sealed class PedidoVersao
         };
         versao._itens.AddRange(itens);
         return versao;
+    }
+
+    /// <summary>O envio registra o aceite do cliente (RN04) e o % do sinal que ele viu.</summary>
+    public void RegistrarAceiteDoCliente(decimal percentualSinal, DateTimeOffset agora)
+    {
+        PercentualSinal = percentualSinal;
+        AceitoClienteEm = agora;
+    }
+
+    /// <summary>Fecha o pedido (RN05). Daqui em diante o banco não deixa a versão mudar (RN07).</summary>
+    public void AceitarPeloPapeleiro(short prazoProducaoDias, DateTimeOffset agora)
+    {
+        PrazoProducaoDias = prazoProducaoDias;
+        AceitoPapeleiroEm = agora;
     }
 
     /// <summary>

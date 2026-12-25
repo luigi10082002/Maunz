@@ -47,8 +47,10 @@ CREATE TABLE papelaria (
   anos_retencao_financeiro smallint NOT NULL DEFAULT 5 CHECK (anos_retencao_financeiro > 0),
   dias_lembrete_sinal smallint NOT NULL DEFAULT 3 CHECK (dias_lembrete_sinal > 0),
   versao_termos smallint NOT NULL DEFAULT 1 CHECK (versao_termos > 0),
-  texto_confirmacao text NOT NULL
+  texto_confirmacao text NOT NULL,
+  fuso varchar(60) NOT NULL DEFAULT 'America/Sao_Paulo'
 );
+INSERT INTO papelaria (id, nome, texto_confirmacao) VALUES (1, 'Minha papelaria', 'Conferi nomes, datas, cores e fotos, e confirmo o pedido.') ON CONFLICT (id) DO NOTHING;
 
 CREATE TABLE auditoria (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -313,10 +315,14 @@ CREATE TABLE pedido_versao (
   total numeric(12,2) NOT NULL CHECK (total >= 0),
   aceito_cliente_em timestamptz,
   aceito_papeleiro_em timestamptz,
+  percentual_sinal numeric(5,2) CHECK (percentual_sinal BETWEEN 0 AND 100),
+  prazo_producao_dias smallint CHECK (prazo_producao_dias > 0),
   criado_em timestamptz NOT NULL DEFAULT now(),
   UNIQUE (pedido_id, numero),
   UNIQUE (id, pedido_id)
 );
+CREATE FUNCTION versao_aceita_nao_muda() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN IF OLD.aceito_papeleiro_em IS NOT NULL THEN RAISE EXCEPTION 'A versão aceita do pedido não muda.'; END IF; IF TG_OP = 'DELETE' THEN RETURN OLD; END IF; RETURN NEW; END $$;
+CREATE TRIGGER versao_imutavel BEFORE UPDATE OR DELETE ON pedido_versao FOR EACH ROW EXECUTE FUNCTION versao_aceita_nao_muda();
 
 -- Garante que a versão vigente pertence ao próprio pedido.
 ALTER TABLE pedido ADD CONSTRAINT pedido_versao_vigente_fk
@@ -352,6 +358,22 @@ CREATE TABLE item_consumo (
   custo_unitario numeric(12,4) NOT NULL CHECK (custo_unitario >= 0),
   PRIMARY KEY (item_id, insumo_id)
 );
+CREATE FUNCTION item_de_versao_aceita_nao_muda() RETURNS trigger LANGUAGE plpgsql AS $$
+DECLARE linhas jsonb[] := '{}'; linha jsonb;
+BEGIN
+  IF TG_OP <> 'INSERT' THEN linhas := linhas || to_jsonb(OLD); END IF;
+  IF TG_OP <> 'DELETE' THEN linhas := linhas || to_jsonb(NEW); END IF;
+  FOREACH linha IN ARRAY linhas LOOP
+    IF EXISTS (SELECT 1 FROM pedido_versao v WHERE v.aceito_papeleiro_em IS NOT NULL AND v.id = COALESCE((linha->>'versao_id')::uuid, (SELECT i.versao_id FROM item_versao i WHERE i.id = (linha->>'item_id')::uuid))) THEN
+      RAISE EXCEPTION 'A versão aceita do pedido não muda.';
+    END IF;
+  END LOOP;
+  IF TG_OP = 'DELETE' THEN RETURN OLD; END IF;
+  RETURN NEW;
+END $$;
+CREATE TRIGGER item_versao_imutavel BEFORE INSERT OR UPDATE OR DELETE ON item_versao FOR EACH ROW EXECUTE FUNCTION item_de_versao_aceita_nao_muda();
+CREATE TRIGGER item_opcao_imutavel BEFORE INSERT OR UPDATE OR DELETE ON item_opcao FOR EACH ROW EXECUTE FUNCTION item_de_versao_aceita_nao_muda();
+CREATE TRIGGER item_consumo_imutavel BEFORE INSERT OR UPDATE OR DELETE ON item_consumo FOR EACH ROW EXECUTE FUNCTION item_de_versao_aceita_nao_muda();
 
 CREATE TABLE item_arquivo (
   item_id uuid NOT NULL REFERENCES item_versao(id) ON DELETE CASCADE,
@@ -438,8 +460,7 @@ CREATE TABLE conta_receber (
   criado_por uuid REFERENCES usuario(id),
   atualizado_em timestamptz NOT NULL DEFAULT now(),
   atualizado_por uuid REFERENCES usuario(id),
-  versao integer NOT NULL DEFAULT 1 CHECK (versao > 0),
-  CHECK (tipo = 'sinal' OR vencimento IS NOT NULL)
+  versao integer NOT NULL DEFAULT 1 CHECK (versao > 0)
 );
 CREATE UNIQUE INDEX conta_receber_tipo_unica ON conta_receber (pedido_id, tipo) WHERE cancelada_em IS NULL;
 CREATE INDEX conta_receber_vencimento ON conta_receber (vencimento) WHERE cancelada_em IS NULL;

@@ -286,4 +286,20 @@ public sealed class PedidosDominioTestes
         Assert.Equal(89.80m, PedidoVersao.Montar(Guid.NewGuid(), 1, Guid.NewGuid(), -10m, [item], Agora)!.Total);
         Assert.Null(PedidoVersao.Montar(Guid.NewGuid(), 1, Guid.NewGuid(), -100m, [item], Agora));
     }
+
+    [Theory]
+    [InlineData("2026-12-25", 1, "2026-12-26")]
+    [InlineData("2026-12-25", 15, "2027-01-09")]
+    [InlineData("2028-02-28", 1, "2028-02-29")]
+    public void Entrega_conta_o_prazo_em_dias_corridos_a_partir_do_pagamento(string pagamento, short prazo, string entrega) =>
+        Assert.Equal(DateOnly.Parse(entrega), Pedido.EntregaAPartirDe(DateOnly.Parse(pagamento), prazo));
+
+    [Fact]
+    public void No_aceite_so_o_sinal_zero_ja_define_a_entrega()
+    {
+        var aceite = new DateOnly(2027, 1, 9);
+
+        Assert.Equal(new DateOnly(2027, 1, 24), Pedido.EntregaNoAceite(Precos.Sinal(80m, 0m), aceite, 15));
+        Assert.Null(Pedido.EntregaNoAceite(Precos.Sinal(80m, 50m), aceite, 15));
+    }
 }

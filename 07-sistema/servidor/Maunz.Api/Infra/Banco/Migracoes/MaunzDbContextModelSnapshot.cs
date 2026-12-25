@@ -1096,8 +1096,6 @@ namespace Maunz.Api.Infra.Banco.Migracoes
                         {
                             t.HasCheckConstraint("ck_conta_receber_valor", "valor > 0");
 
-                            t.HasCheckConstraint("ck_conta_receber_vencimento", "tipo = 'sinal' OR vencimento IS NOT NULL");
-
                             t.HasCheckConstraint("ck_conta_receber_versao", "versao > 0");
                         });
                 });
@@ -1497,6 +1495,14 @@ namespace Maunz.Api.Infra.Banco.Migracoes
                         .HasColumnType("uuid")
                         .HasColumnName("pedido_id");
 
+                    b.Property<decimal?>("PercentualSinal")
+                        .HasColumnType("numeric(5,2)")
+                        .HasColumnName("percentual_sinal");
+
+                    b.Property<short?>("PrazoProducaoDias")
+                        .HasColumnType("smallint")
+                        .HasColumnName("prazo_producao_dias");
+
                     b.Property<decimal>("Total")
                         .HasColumnType("numeric(12,2)")
                         .HasColumnName("total");
@@ -1513,6 +1519,10 @@ namespace Maunz.Api.Infra.Banco.Migracoes
                     b.ToTable("pedido_versao", null, t =>
                         {
                             t.HasCheckConstraint("ck_pedido_versao_numero", "numero > 0");
+
+                            t.HasCheckConstraint("ck_pedido_versao_percentual_sinal", "percentual_sinal BETWEEN 0 AND 100");
+
+                            t.HasCheckConstraint("ck_pedido_versao_prazo_producao_dias", "prazo_producao_dias > 0");
 
                             t.HasCheckConstraint("ck_pedido_versao_total", "total >= 0");
                         });
@@ -1663,6 +1673,14 @@ namespace Maunz.Api.Infra.Banco.Migracoes
                         .HasColumnType("smallint")
                         .HasColumnName("dias_retencao_foto");
 
+                    b.Property<string>("Fuso")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(60)
+                        .HasColumnType("character varying(60)")
+                        .HasDefaultValue("America/Sao_Paulo")
+                        .HasColumnName("fuso");
+
                     b.Property<string>("Nome")
                         .IsRequired()
                         .HasMaxLength(120)
@@ -1684,6 +1702,12 @@ namespace Maunz.Api.Infra.Banco.Migracoes
                         .IsRequired()
                         .HasColumnType("text")
                         .HasColumnName("texto_confirmacao");
+
+                    b.Property<uint>("Versao")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
 
                     b.Property<short>("VersaoTermos")
                         .ValueGeneratedOnAdd()

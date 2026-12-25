@@ -10,5 +10,6 @@ public static class PedidosModulo
         servicos
             .AddSingleton<IValidator<PedidoEntrada>, PedidoValidador>()
             .AddSingleton<IValidator<ItensEntrada>, ItensValidador>()
-            .AddSingleton<IRotas, PedidoRotas>();
+            .AddSingleton<IRotas, PedidoRotas>()
+            .AddSingleton<IRotas, PedidoFluxoRotas>();
 }

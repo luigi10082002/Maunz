@@ -4,9 +4,10 @@ namespace Maunz.Api.Modulos.Pedidos.Dominio;
 
 /// <summary>
 /// Como um item de rascunho está no catálogo de agora. <c>Motivo</c> diz por que ele não vale mais (e não entra no total);
-/// nulo quando vale, e então <c>PrecoUnitario</c> é o recalculado. <c>Fixas</c> são as escolhas que o servidor preenche sozinho.
+/// nulo quando vale, e então <c>PrecoUnitario</c> é o recalculado
+/// e <c>Atual</c> é a peça remontada com o catálogo de agora (a que o envio congela). <c>Fixas</c> são as escolhas que o servidor preenche sozinho.
 /// </summary>
-public sealed record AvaliacaoDoItem(decimal PrecoUnitario, string? Motivo, bool ModeloDisponivel, IReadOnlySet<Guid> Fixas)
+public sealed record AvaliacaoDoItem(decimal PrecoUnitario, string? Motivo, bool ModeloDisponivel, IReadOnlySet<Guid> Fixas, ItemVersao? Atual = null)
 {
     /// <summary>O rascunho segue o catálogo atual até o envio. <paramref name="catalogo"/> nulo é modelo fora do catálogo.</summary>
     public static AvaliacaoDoItem De(ItemVersao item, CatalogoDoModelo? catalogo)
@@ -22,10 +23,10 @@ public sealed record AvaliacaoDoItem(decimal PrecoUnitario, string? Motivo, bool
             .ToList();
         if (desativadas.Count > 0) return new(item.PrecoUnitario, string.Join(" ", desativadas), true, daFixa);
 
-        var (atual, erros) = MontagemItem.Montar(catalogo, item.Sequencia, item.Quantidade, [.. escolhidas.Select(o => o.OpcaoId)]);
+        var (atual, erros) = MontagemItem.Montar(catalogo, item.Sequencia, item.Quantidade, [.. escolhidas.Select(o => o.OpcaoId)], item.Personalizacao);
         return atual is null
             ? new(item.PrecoUnitario, string.Join(" ", erros.Select(e => e.Mensagem).Distinct()), true, daFixa)
-            : new(atual.PrecoUnitario, null, true, daFixa);
+            : new(atual.PrecoUnitario, null, true, daFixa, atual);
     }
 
     /// <summary>Total do rascunho: só os itens que ainda valem, pelo preço de agora, mais o ajuste.</summary>

@@ -1,8 +1,17 @@
 # Pedidos (módulo 3)
 
-Mesma divisão de `Usuarios`. O P1 (#17) traz as tabelas e o domínio (`Dominio/`); o P2 (#18), as rotas `/api/v1/pedidos` do papeleiro.
+Mesma divisão de `Usuarios`. O P1 (#17) traz as tabelas e o domínio (`Dominio/`); o P2 (#18), as rotas `/api/v1/pedidos` do papeleiro; o P4 (#21, #22), resumo, envio, devolução e aceite.
 
 - **Rascunho (Proposto):** segue o catálogo atual até o envio. A leitura recalcula o preço e marca com `motivo` o item que não vale mais (fica fora do total). Cada gravação refaz a cópia e o preço dos itens que valem, na versão 1; o que não vale fica como está se vier com o `id` e sem mudança. Só o rascunho nunca enviado pode ser apagado (CA86).
 - **Personalização:** por ora, `{ "versao_formato": 1, "quero_algo_diferente": "..." }`; o personalizador (P3) acrescenta o resto do Apêndice B.
 
 - **Preço (RN02, RN56):** centavos arredondados em cada preço unitário e no ajuste, para longe do zero; o total soma os valores já arredondados.
+- **Envio:** exige a conferência e o total visto no resumo (se o preço mudou, 409); remonta os itens pelo catálogo de agora e congela (RN57).
+- **Devolução:** a versão enviada fica como registro; o rascunho segue numa versão nova.
+- **Aceite:** trava a linha do pedido; grava consumo, cobranças e a data de entrega; repetido devolve o pedido sem gravar. Daí em diante o banco recusa mudar a versão (RN07).
+- **Avisos:** só a linha em `notificacao` (o envio do e-mail é o P6). Cliente sem conta não recebe.
+- **Sinal (Proposto):** o % é copiado na versão no envio (`pedido_versao.percentual_sinal`); o aceite cobra por ele, e mudar a configuração depois não afeta o pedido enviado.
+- **Prazo e saldo (Proposto):** o aceite recebe `prazoProducaoDias` (dias corridos), guardado em `pedido_versao.prazo_producao_dias`. O saldo nasce sem vencimento. **Módulo 4:** ao quitar o sinal, usar `Pedido.EntregaAPartirDe(dataDoPagamento, versao.PrazoProducaoDias)` e gravar o resultado em `pedido.entrega_prevista` (`PreverEntrega`) e no vencimento do saldo. Sem sinal (0%), isso já acontece no aceite, a partir dele. Por isso o banco não exige mais vencimento no saldo.
+- **Datas de negócio:** contadas no fuso da papelaria (`papelaria.fuso`, IANA, padrão `America/Sao_Paulo`), por `Papelaria.Hoje`; o módulo 4 usa o mesmo para "hoje".
+- **Ajuste na devolução (UC07):** `ajuste` opcional entra na versão nova; o cliente confirma reenviando.
+- **P6:** envio pelo próprio cliente (hoje só o papeleiro) e aviso a cliente sem conta.

@@ -1,6 +1,6 @@
 namespace Maunz.Api.Modulos.Usuarios.Dominio;
 
-/// <summary>Configuração da papelaria: uma única linha, preenchida pela própria papelaria.</summary>
+/// <summary>Configuração da papelaria: uma única linha, criada pela migração com valores neutros e preenchida pela própria papelaria.</summary>
 public sealed class Papelaria
 {
     private Papelaria() { }
@@ -14,4 +14,29 @@ public sealed class Papelaria
     public short DiasLembreteSinal { get; private set; } = 3;
     public short VersaoTermos { get; private set; } = 1;
     public string TextoConfirmacao { get; private set; } = "";
+    public const string FusoPadrao = "America/Sao_Paulo";
+
+    /// <summary>Fuso IANA em que a papelaria conta os dias.</summary>
+    public string Fuso { get; private set; } = FusoPadrao;
+    /// <summary>O <c>xmin</c> da linha, para a concorrência otimista.</summary>
+    public uint Versao { get; private set; }
+
+    public void Atualizar(string nome, string? telefone, decimal percentualSinal, short? diasRetencaoFoto, short anosRetencaoFinanceiro,
+        short diasLembreteSinal, string textoConfirmacao, string fuso)
+    {
+        Fuso = fuso;
+        Nome = nome;
+        Telefone = telefone;
+        PercentualSinal = percentualSinal;
+        DiasRetencaoFoto = diasRetencaoFoto;
+        AnosRetencaoFinanceiro = anosRetencaoFinanceiro;
+        DiasLembreteSinal = diasLembreteSinal;
+        TextoConfirmacao = textoConfirmacao;
+    }
+
+    public static bool FusoValido(string fuso) => TimeZoneInfo.TryFindSystemTimeZoneById(fuso, out var zona) && zona.HasIanaId;
+
+    /// <summary>A data de agora no calendário da papelaria: é a das datas de negócio (entrega, vencimento).</summary>
+    public DateOnly Hoje(DateTimeOffset agora) =>
+        DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(agora, TimeZoneInfo.FindSystemTimeZoneById(Fuso)).DateTime);
 }

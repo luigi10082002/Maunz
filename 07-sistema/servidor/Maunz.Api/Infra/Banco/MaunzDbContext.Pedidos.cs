@@ -72,6 +72,8 @@ public sealed partial class MaunzDbContext
             {
                 t.HasCheckConstraint("ck_pedido_versao_numero", "numero > 0");
                 t.HasCheckConstraint("ck_pedido_versao_total", "total >= 0");
+                t.HasCheckConstraint("ck_pedido_versao_percentual_sinal", "percentual_sinal BETWEEN 0 AND 100");
+                t.HasCheckConstraint("ck_pedido_versao_prazo_producao_dias", "prazo_producao_dias > 0");
             });
             Id(e);
             CriadoEm(e);
@@ -82,6 +84,8 @@ public sealed partial class MaunzDbContext
             e.HasOne<Usuario>().WithMany().HasForeignKey(x => x.CriadoPor).OnDelete(DeleteBehavior.NoAction);
             e.Property(x => x.Ajuste).HasColumnName("ajuste").HasColumnType("numeric(12,2)").HasDefaultValue(0m);
             e.Property(x => x.Total).HasColumnName("total").HasColumnType("numeric(12,2)");
+            e.Property(x => x.PercentualSinal).HasColumnName("percentual_sinal").HasColumnType("numeric(5,2)");
+            e.Property(x => x.PrazoProducaoDias).HasColumnName("prazo_producao_dias");
             e.Property(x => x.AceitoClienteEm).HasColumnName("aceito_cliente_em");
             e.Property(x => x.AceitoPapeleiroEm).HasColumnName("aceito_papeleiro_em");
             e.HasIndex(x => new { x.PedidoId, x.Numero }).IsUnique();
@@ -230,7 +234,6 @@ public sealed partial class MaunzDbContext
             {
                 t.HasCheckConstraint("ck_conta_receber_versao", "versao > 0");
                 t.HasCheckConstraint("ck_conta_receber_valor", "valor > 0");
-                t.HasCheckConstraint("ck_conta_receber_vencimento", "tipo = 'sinal' OR vencimento IS NOT NULL");
             });
             MapearRastroSemExclusao(e);
             e.Property(x => x.PedidoId).HasColumnName("pedido_id");
