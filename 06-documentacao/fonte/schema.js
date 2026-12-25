@@ -93,7 +93,7 @@ const grupos = [
     { nome: 'opcao', desc: 'Alternativa cadastrada para uma parte.', cols: [id, fk('parte_id', 'parte', 'Parte a que pertence.', false, true),
       ['nome', 'varchar(80)', "NOT NULL CHECK (trim(nome) <> '')", 'Exemplo: Wire-o 1 1/8".'],
       ['valor', 'jsonb', 'NOT NULL', 'Dado usado no cálculo e no 3D: cor, espessura da folha, diâmetro do wire-o, largura do elástico ou arquivo da estampa.'],
-      ['acrescimo', 'numeric(12,2)', 'NOT NULL DEFAULT 0', 'Valor somado ao preço base.'],
+      ['acrescimo', 'numeric(12,2)', 'NOT NULL DEFAULT 0', 'Valor somado ao preço base. Negativo é desconto (RN56).'],
       ['padrao', 'boolean', 'NOT NULL DEFAULT false', 'Escolha inicial do modelo.'],
       ['ativo', 'boolean', 'NOT NULL DEFAULT true', 'Opção desativada some do catálogo, mas continua nos pedidos.'],
       ['ordem', 'smallint', 'NOT NULL DEFAULT 0', 'Ordem na tela.']], idx: ['CREATE UNIQUE INDEX opcao_padrao_unica ON opcao (parte_id) WHERE padrao;', 'CREATE INDEX opcao_parte ON opcao (parte_id);'] },

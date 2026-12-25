@@ -29,4 +29,5 @@ module.exports = [
   ['1.26', '21/12/2026', 'Sprint 3, P7: API de ficha técnica; ficha sem alteração depois de criada e unidade da fórmula igual à do insumo.'],
   ['1.27', '21/12/2026', 'Sprint 3, P8 parte 1: telas de clientes e fornecedores; trocar os fornecedores de um insumo exige a versão.'],
   ['1.28', '24/12/2026', 'Sprint 3, P8 parte 2: telas de insumos, papéis do miolo, modelos e ficha técnica; a sessão se renova sozinha. Fontes ficam para quando houver envio de arquivos.'],
+  ['1.29', '24/12/2026', 'Sprint 3 aprovada pelo usuário e encerrada (etiqueta marco-2026-12-24). Início da Sprint 4, Pedidos. Decidido em 25/12: 3D e editor dentro do sistema, fotos por último, papeleiro e depois cliente fazem pedidos, desconto em opção (RN56); CA83 a CA100 propostos.'],
 ];

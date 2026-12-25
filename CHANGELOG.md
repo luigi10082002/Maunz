@@ -4,6 +4,10 @@ Cada pacote de alterações entra aqui, do mais novo para o mais antigo, com a s
 
 ## Não lançado
 
+- Documento 1.29: Sprint 3 encerrada; início da Sprint 4.
+
+## marco-2026-12-24 · Sprint 3, Cadastros
+
 - S3 · P8, parte 1 (#7): telas de clientes e fornecedores, no celular e no computador; menu conforme o papel. Trocar os fornecedores de um insumo passa a exigir a versão. Documento 1.27.
 - S3 · P8, parte 2 (#7): telas de insumos, modelos e ficha técnica; cadastro dos papéis do miolo e consulta de fontes; a sessão se renova sozinha. Documento 1.28.
 - S3 · P1 (#1): tabelas de clientes, fornecedores, insumos e fornecedores de cada insumo, com testes do banco; textos obrigatórios não aceitam só espaços, contato e CPF vazios são recusados (CPF só com 11 números). Documento 1.20: plano da S3 (CA48 a CA82, RN53 a RN55).
