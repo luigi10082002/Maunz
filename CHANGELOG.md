@@ -13,8 +13,10 @@ Cada pacote de alterações entra aqui, do mais novo para o mais antigo, com a s
 - Documento 1.32: S4 · P3a.
 - Documento 1.33: S4 · P4.
 - Documento 1.34: S4 · P5.
+- Documento 1.35: S4 · P6.
 - S4 · P2 (#18): pedido lançado pelo papeleiro: lista de pedidos, rascunho com itens e preço calculado pelo sistema, e apagar só rascunho.
 - S4 · P5 (#23): servidor de alteração e cancelamento: solicitações com uma aberta por vez, novo preço só depois da confirmação, cancelamento que cancela as cobranças, e comentários.
+- S4 · P6 (#24, #25): servidor da conta do cliente e dos avisos: cadastro pelo Keycloak, cliente só nos próprios pedidos e e-mails enviados pela fila com novas tentativas.
 
 ## marco-2026-12-24 · Sprint 3, Cadastros
 

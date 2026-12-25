@@ -73,4 +73,21 @@ public sealed class Notificacao(Guid usuarioId, Guid? pedidoId, string tipo, Dat
     public DateTimeOffset ProximaTentativaEm { get; private set; } = criadoEm;
     public DateTimeOffset? EnviadoEm { get; private set; }
     public DateTimeOffset CriadoEm { get; private set; } = criadoEm;
+
+    public void Enviada(DateTimeOffset agora)
+    {
+        Tentativas = SomarTentativa();
+        EnviadoEm = agora;
+        UltimoErro = null;
+    }
+
+    /// <summary>Espera crescente: 1, 2, 4, 8... minutos, até 6 horas. Não desiste: o aviso sai quando o e-mail voltar.</summary>
+    public void Falhou(string erro, DateTimeOffset agora)
+    {
+        Tentativas = SomarTentativa();
+        UltimoErro = erro.Length > 500 ? erro[..500] : erro;
+        ProximaTentativaEm = agora.AddMinutes(Math.Min(360, 1 << Math.Min(Tentativas - 1, 9)));
+    }
+
+    private short SomarTentativa() => (short)Math.Min(Tentativas + 1, short.MaxValue);
 }

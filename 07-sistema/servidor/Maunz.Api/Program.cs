@@ -2,6 +2,7 @@ using Maunz.Api.Infra;
 using Maunz.Api.Infra.Autenticacao;
 using Maunz.Api.Infra.Banco;
 using Maunz.Api.Infra.Rastro;
+using Maunz.Api.Modulos.Avisos;
 using Maunz.Api.Modulos.Cadastros;
 using Maunz.Api.Modulos.Pedidos;
 using Maunz.Api.Modulos.Usuarios;
@@ -25,6 +26,7 @@ builder.Services.AddHealthChecks();
 builder.Services.AddUsuarios();
 builder.Services.AddCadastros();
 builder.Services.AddPedidos();
+builder.Services.AddAvisos(config);
 builder.Services.AddCors(o => o.AddDefaultPolicy(p =>
     p.WithOrigins(config.GetSection("Cors:Origens").Get<string[]>() ?? [])
         .AllowAnyHeader().AllowAnyMethod()));

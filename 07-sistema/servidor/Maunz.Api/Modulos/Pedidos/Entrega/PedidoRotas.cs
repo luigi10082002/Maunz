@@ -13,26 +13,30 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Maunz.Api.Modulos.Pedidos.Entrega;
 
-/// <summary>Pedido lançado pelo papeleiro: lista, rascunho com itens e preço calculado aqui, e apagar só rascunho.</summary>
+/// <summary>
+/// Lista, rascunho com itens e preço calculado aqui, e apagar só rascunho. O papeleiro lança o pedido de qualquer cliente;
+/// o cliente vê e mexe só nos próprios.
+/// </summary>
 public sealed class PedidoRotas : IRotas
 {
     public void Mapear(IEndpointRouteBuilder rotas)
     {
         var grupo = rotas.MapGroup("/api/v1/pedidos")
             .WithTags("Pedidos")
-            .RequireAuthorization("papeleiro")
+            .RequireAuthorization("cliente_ou_papeleiro")
             .AddEndpointFilter<UsuarioAtualFiltro>()
+            .AddEndpointFilter<DonoDoPedidoFiltro>()
             .ProducesProblem(StatusCodes.Status401Unauthorized)
             .ProducesProblem(StatusCodes.Status403Forbidden);
 
         grupo.MapGet("/", Listar)
             .WithName("ListarPedidos")
-            .WithSummary("Pedidos do mais novo para o mais antigo (q busca pelo número ou pelo nome do cliente; tamanho até 100).")
+            .WithSummary("Pedidos do mais novo para o mais antigo (q busca pelo número ou pelo nome do cliente; tamanho até 100). O cliente vê só os próprios.")
             .Produces<ListaPaginada<PedidoResumo>>();
 
         grupo.MapPost("/", Criar)
             .WithName("CriarPedido")
-            .WithSummary("Cria o rascunho de um cliente, ainda sem itens.")
+            .WithSummary("Cria o rascunho, com ou sem itens. O cliente cria sempre para si (clienteId e canal são ignorados).")
             .Produces<PedidoResposta>(StatusCodes.Status201Created)
             .ProducesValidationProblem(StatusCodes.Status422UnprocessableEntity);
 
@@ -61,7 +65,7 @@ public sealed class PedidoRotas : IRotas
 
     internal static IResult NaoEncontrado() => Results.Problem(title: "Pedido não encontrado.", statusCode: StatusCodes.Status404NotFound);
 
-    private static async Task<IResult> Listar(MaunzDbContext banco, CancellationToken ct, string? q = null, int? pagina = null, int? tamanho = null)
+    private static async Task<IResult> Listar(MaunzDbContext banco, UsuarioAtual usuario, CancellationToken ct, string? q = null, int? pagina = null, int? tamanho = null)
     {
         var (numero, itensPorPagina) = Respostas.Limites(pagina, tamanho);
         // O nome continua aparecendo mesmo que o cliente tenha sido excluído depois.
@@ -69,6 +73,7 @@ public sealed class PedidoRotas : IRotas
                        join c in banco.Clientes.IgnoreQueryFilters() on p.ClienteId equals c.Id
                        join v in banco.PedidoVersoes on p.VersaoVigenteId equals (Guid?)v.Id
                        select new { p, c.Nome, v.Total, v.Ajuste };
+        if (!usuario.Papeleiro) consulta = consulta.Where(x => x.p.ClienteId == usuario.ClienteId);
         if (Normalizacao.TextoOuNulo(q) is { } busca)
         {
             var padrao = Respostas.Contem(busca);
@@ -120,21 +125,39 @@ public sealed class PedidoRotas : IRotas
     private static async Task<IResult> Obter(Guid id, MaunzDbContext banco, CancellationToken ct) =>
         await CarregarAsync(banco, id, ct) is { } pedido ? Results.Ok(pedido) : NaoEncontrado();
 
-    private static async Task<IResult> Criar(PedidoEntrada corpo, IValidator<PedidoEntrada> validador, MaunzDbContext banco, UsuarioAtual usuario, TimeProvider relogio, CancellationToken ct)
+    private static async Task<IResult> Criar(PedidoEntrada corpo, IValidator<PedidoEntrada> validador, IValidator<ItensEntrada> validadorDosItens,
+        MaunzDbContext banco, UsuarioAtual usuario, TimeProvider relogio, CancellationToken ct)
     {
+        if (!usuario.Papeleiro)
+        {
+            if (usuario.ClienteId is null)
+                return Results.Problem(title: "Confirme seu e-mail para fazer pedidos.", statusCode: StatusCodes.Status403Forbidden);
+            corpo = corpo with { ClienteId = usuario.ClienteId, Canal = "site" };
+        }
+        else if (corpo.Canal == "site") corpo = corpo with { Canal = "" }; // "site" é só do próprio cliente
+
         var validacao = await validador.ValidateAsync(corpo, ct);
-        if (validacao.IsValid && !await banco.Clientes.AnyAsync(c => c.Id == corpo.ClienteId, ct))
+        if (validacao.IsValid && !await banco.Clientes.IgnoreQueryFilters().AnyAsync(c => c.Id == corpo.ClienteId && (c.ExcluidoEm == null || !usuario.Papeleiro), ct))
             validacao.Errors.Add(new("clienteId", "Cliente não encontrado."));
+        if (corpo.Itens is not null) validacao.Errors.AddRange((await validadorDosItens.ValidateAsync(new ItensEntrada(corpo.Itens), ct)).Errors);
+        if (!validacao.IsValid) return Respostas.Invalido(validacao);
+        // CA97: a montagem feita antes do login chega junto; item inválido não cria nada.
+        var itens = await MontarAsync(banco, corpo.Itens ?? [], [], validacao, ct);
         if (!validacao.IsValid) return Respostas.Invalido(validacao);
 
         var agora = relogio.GetUtcNow();
-        var canal = corpo.Canal == "whatsapp" ? CanalPedido.Whatsapp : CanalPedido.Balcao;
+        var canal = corpo.Canal switch { "site" => CanalPedido.Site, "whatsapp" => CanalPedido.Whatsapp, _ => CanalPedido.Balcao };
         await using var transacao = await banco.Database.BeginTransactionAsync(ct);
         var pedido = new Pedido(corpo.ClienteId!.Value, canal, usuario.Id, agora);
         banco.AddRange(pedido, pedido.HistoricoDaCriacao());
         await banco.SaveChangesAsync(ct);
         // A versão vigente só pode ser apontada depois de gravada (ver Pedido).
-        var versao = PedidoVersao.Montar(pedido.Id, 1, usuario.Id!.Value, 0m, [], agora)!;
+        var versao = PedidoVersao.Montar(pedido.Id, 1, usuario.Id!.Value, 0m, itens, agora)!;
+        if (versao.Total >= 10_000_000_000m)
+        {
+            validacao.Errors.Add(new("itens", "O total do pedido ficou fora do limite."));
+            return Respostas.Invalido(validacao);
+        }
         banco.Add(versao);
         await banco.SaveChangesAsync(ct);
         pedido.ApontarVersao(versao.Id, agora);

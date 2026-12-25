@@ -6,8 +6,11 @@ using Maunz.Api.Modulos.Pedidos.Dominio;
 
 namespace Maunz.Api.Modulos.Pedidos.Entrega;
 
-/// <summary>Pedido lançado pela papelaria. O canal é "balcao" (o padrão) ou "whatsapp".</summary>
-public sealed record PedidoEntrada(Guid? ClienteId, string? Canal = null);
+/// <summary>
+/// Rascunho novo. A papelaria informa o cliente e o canal, "balcao" (o padrão) ou "whatsapp"; para o próprio cliente
+/// os dois são ignorados (canal "site"). <c>Itens</c>: a montagem pronta, para criar tudo de uma vez.
+/// </summary>
+public sealed record PedidoEntrada(Guid? ClienteId = null, string? Canal = null, List<ItemEntrada>? Itens = null);
 
 public sealed record PersonalizacaoEntrada(string? QueroAlgoDiferente);
 
@@ -67,7 +70,7 @@ public sealed class PedidoValidador : AbstractValidator<PedidoEntrada>
     public PedidoValidador()
     {
         RuleFor(x => x.ClienteId).NotEmpty().WithMessage("Escolha o cliente.");
-        RuleFor(x => x.Canal).Must(c => c is null or "balcao" or "whatsapp").WithMessage("O canal é balcão ou WhatsApp.");
+        RuleFor(x => x.Canal).Must(c => c is null or "site" or "balcao" or "whatsapp").WithMessage("O canal é balcão ou WhatsApp.");
     }
 }
 

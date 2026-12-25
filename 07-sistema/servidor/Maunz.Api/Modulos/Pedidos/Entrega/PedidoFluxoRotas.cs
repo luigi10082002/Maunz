@@ -25,8 +25,9 @@ public sealed class PedidoFluxoRotas : IRotas
     {
         var grupo = rotas.MapGroup("/api/v1/pedidos/{id:guid}")
             .WithTags("Pedidos")
-            .RequireAuthorization("papeleiro")
+            .RequireAuthorization("cliente_ou_papeleiro")
             .AddEndpointFilter<UsuarioAtualFiltro>()
+            .AddEndpointFilter<DonoDoPedidoFiltro>()
             .ProducesProblem(StatusCodes.Status401Unauthorized)
             .ProducesProblem(StatusCodes.Status403Forbidden)
             .ProducesProblem(StatusCodes.Status404NotFound);
@@ -44,6 +45,7 @@ public sealed class PedidoFluxoRotas : IRotas
             .ProducesProblem(StatusCodes.Status409Conflict);
 
         grupo.MapPost("/devolucao", Devolver)
+            .RequireAuthorization("papeleiro")
             .WithName("DevolverPedido")
             .WithSummary("Devolve o pedido enviado para rascunho, com um comentário.")
             .Produces<PedidoResposta>()
@@ -51,6 +53,7 @@ public sealed class PedidoFluxoRotas : IRotas
             .ProducesProblem(StatusCodes.Status409Conflict);
 
         grupo.MapPost("/aceite", Aceitar)
+            .RequireAuthorization("papeleiro")
             .WithName("AceitarPedido")
             .WithSummary("Fecha o pedido: grava o consumo de insumos e cria as cobranças. Repetir não duplica nada.")
             .Produces<PedidoResposta>()
@@ -127,7 +130,7 @@ public sealed class PedidoFluxoRotas : IRotas
         if (vigente.Total != corpo.Total!.Value) return Recusado("O preço mudou. Confira o resumo de novo.");
 
         var agora = relogio.GetUtcNow();
-        var (historico, recusa) = pedido.MudarSituacao(StatusPedido.Enviado, QuemMuda.Papeleiro,
+        var (historico, recusa) = pedido.MudarSituacao(StatusPedido.Enviado, usuario.Lado(),
             new(DadosValidos: true, ConferenciaConfirmada: true), usuario.Id, agora);
         if (recusa is not null) return Recusado(recusa);
         vigente.RegistrarAceiteDoCliente(await banco.Papelarias.Select(p => p.PercentualSinal).SingleAsync(ct), agora);

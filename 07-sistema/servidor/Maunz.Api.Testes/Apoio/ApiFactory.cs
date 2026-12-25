@@ -10,7 +10,7 @@ using Microsoft.IdentityModel.Protocols.OpenIdConnect;
 namespace Maunz.Api.Testes.Apoio;
 
 /// <summary>A API inteira, com o banco do teste e a chave de teste no lugar do Keycloak.</summary>
-public sealed class ApiFactory(string conexao, TimeProvider? relogio = null) : WebApplicationFactory<Program>
+public sealed class ApiFactory(string conexao, TimeProvider? relogio = null, Dictionary<string, string?>? extra = null) : WebApplicationFactory<Program>
 {
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
@@ -19,7 +19,8 @@ public sealed class ApiFactory(string conexao, TimeProvider? relogio = null) : W
             ["ConnectionStrings:Maunz"] = conexao,
             ["Autenticacao:Authority"] = "",
             ["Banco:MigrarAoIniciar"] = "true",
-        }));
+            ["Avisos:Agendar"] = "false", // sem envio automático, salvo no teste que pedir em "extra"
+        }).AddInMemoryCollection(extra ?? []));
 
         builder.ConfigureServices(servicos =>
         {

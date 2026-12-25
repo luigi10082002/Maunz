@@ -199,7 +199,7 @@ public sealed class PedidosApiTestes(BancoFixture banco) : IAsyncLifetime
 
     [Theory]
     [InlineData("estoque")]
-    [InlineData("cliente")]
+    [InlineData("financeiro")]
     public async Task Quem_nao_e_papeleiro_recebe_403(string papel)
     {
         var outro = _api.ClienteCom(GeradorDeToken.Gerar(Guid.NewGuid(), "Caio", "caio@exemplo.com", papel));

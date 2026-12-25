@@ -22,6 +22,12 @@ public sealed class Cliente : RegistroRastreado
     public string? Cpf { get; private set; }
     public string? Observacao { get; private set; }
 
+    public void LigarConta(Guid usuarioId, DateTimeOffset agora)
+    {
+        UsuarioId = usuarioId;
+        Alterar(null, agora);
+    }
+
     /// <summary>Troca os dados editáveis. Quem alterou e quando o rastro do SaveChanges anota.</summary>
     public void Atualizar(string nome, string? email, string? telefone, string? cpf, string? observacao, DateTimeOffset agora)
     {
