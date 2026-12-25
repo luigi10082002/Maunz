@@ -21,10 +21,10 @@ public sealed class PedidoSolicitacaoRotas : IRotas
 
     public void Mapear(IEndpointRouteBuilder rotas)
     {
-        // P6: os dois grupos "doCliente" passam a aceitar o dono do pedido (o dos outros responde 404).
-        var doCliente = Grupo(rotas, "/api/v1/pedidos/{id:guid}");
-        var daSolicitacaoDoCliente = Grupo(rotas, "/api/v1/solicitacoes/{id:guid}");
-        var daPapelaria = Grupo(rotas, "/api/v1/solicitacoes/{id:guid}");
+        // Os dois grupos "doCliente" aceitam o dono do pedido (o dos outros responde 404); a resposta é só da papelaria.
+        var doCliente = Grupo(rotas, "/api/v1/pedidos/{id:guid}", "cliente_ou_papeleiro").AddEndpointFilter<DonoDoPedidoFiltro>();
+        var daSolicitacaoDoCliente = Grupo(rotas, "/api/v1/solicitacoes/{id:guid}", "cliente_ou_papeleiro").AddEndpointFilter<DonoDaSolicitacaoFiltro>();
+        var daPapelaria = Grupo(rotas, "/api/v1/solicitacoes/{id:guid}", "papeleiro");
 
         doCliente.MapPost("/cancelamento", Cancelar)
             .WithName("CancelarPedido")
@@ -78,9 +78,9 @@ public sealed class PedidoSolicitacaoRotas : IRotas
             .ProducesProblem(StatusCodes.Status409Conflict);
     }
 
-    private static RouteGroupBuilder Grupo(IEndpointRouteBuilder rotas, string prefixo) => rotas.MapGroup(prefixo)
+    private static RouteGroupBuilder Grupo(IEndpointRouteBuilder rotas, string prefixo, string politica) => rotas.MapGroup(prefixo)
         .WithTags("Pedidos")
-        .RequireAuthorization("papeleiro")
+        .RequireAuthorization(politica)
         .AddEndpointFilter<UsuarioAtualFiltro>()
         .ProducesProblem(StatusCodes.Status401Unauthorized)
         .ProducesProblem(StatusCodes.Status403Forbidden)
@@ -166,6 +166,8 @@ public sealed class PedidoSolicitacaoRotas : IRotas
         ValidarVersao(validacao, versao);
         var motivo = ValidarTexto(validacao, "motivo", corpo.Motivo, "Informe o motivo do cancelamento.");
         if (!validacao.IsValid) return Respostas.Invalido(validacao);
+        if (corpo.Direto && !usuario.Papeleiro)
+            return Results.Problem(title: "Só a papelaria cancela direto um pedido fechado.", statusCode: StatusCodes.Status403Forbidden);
 
         await using var transacao = await banco.Database.BeginTransactionAsync(ct);
         if (await TravarAsync(banco, id, ct) is not { } pedido) return PedidoRotas.NaoEncontrado();
@@ -181,7 +183,7 @@ public sealed class PedidoSolicitacaoRotas : IRotas
             if (await TemAbertaAsync(banco, id, ct)) return Recusado("Já há uma solicitação aberta neste pedido.");
             solicitacao = await AbrirAsync(banco, pedido, TipoSolicitacao.Cancelamento, motivo!, usuario.Id, agora, ct);
         }
-        else if (await CancelarPedidoAsync(banco, pedido, motivo!, usuario.Id, agora, ct) is { } recusa) return Recusado(recusa);
+        else if (await CancelarPedidoAsync(banco, pedido, motivo!, usuario, agora, ct) is { } recusa) return Recusado(recusa);
 
         await banco.SaveChangesAsync(ct);
         await transacao.CommitAsync(ct);
@@ -190,10 +192,11 @@ public sealed class PedidoSolicitacaoRotas : IRotas
     }
 
     /// <summary>Cancela o pedido, as cobranças em aberto (CA96) e a solicitação que tiver ficado sem sentido. Devolve a recusa.</summary>
-    private static async Task<string?> CancelarPedidoAsync(MaunzDbContext banco, Pedido pedido, string motivo, Guid? usuarioId,
+    private static async Task<string?> CancelarPedidoAsync(MaunzDbContext banco, Pedido pedido, string motivo, UsuarioAtual usuario,
         DateTimeOffset agora, CancellationToken ct)
     {
-        var (historico, recusa) = pedido.MudarSituacao(StatusPedido.Cancelado, QuemMuda.Papeleiro, new(Motivo: motivo), usuarioId, agora);
+        var usuarioId = usuario.Id;
+        var (historico, recusa) = pedido.MudarSituacao(StatusPedido.Cancelado, usuario.Lado(), new(Motivo: motivo), usuarioId, agora);
         if (recusa is not null) return recusa;
         banco.Add(historico!);
         var abertas = await banco.Solicitacoes.Where(s => s.PedidoId == pedido.Id
@@ -201,7 +204,9 @@ public sealed class PedidoSolicitacaoRotas : IRotas
         foreach (var aberta in abertas.Where(s => s.Aberta)) aberta.Retirar();
         var cobrancas = await banco.ContasReceber.Where(c => c.PedidoId == pedido.Id && c.CanceladaEm == null).ToListAsync(ct);
         foreach (var cobranca in cobrancas) cobranca.Cancelar(usuarioId, agora);
-        await AvisarClienteAsync(banco, pedido, "pedido_cancelado", agora, ct);
+        // Avisa o outro lado.
+        if (usuario.Papeleiro) await AvisarClienteAsync(banco, pedido, "pedido_cancelado", agora, ct);
+        else await AvisarPapelariaAsync(banco, pedido, "pedido_cancelado", agora, ct);
         return null;
     }
 
@@ -243,7 +248,7 @@ public sealed class PedidoSolicitacaoRotas : IRotas
         else if (cancelamento)
         {
             solicitacao.Aceitar(texto, usuario.Id, agora);
-            if (await CancelarPedidoAsync(banco, pedido, solicitacao.Descricao!, usuario.Id, agora, ct) is { } recusa) return Recusado(recusa);
+            if (await CancelarPedidoAsync(banco, pedido, solicitacao.Descricao!, usuario, agora, ct) is { } recusa) return Recusado(recusa);
         }
         else if (!propoe) solicitacao.Aceitar(texto, usuario.Id, agora);
         else

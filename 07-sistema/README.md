@@ -10,7 +10,7 @@ Base técnica do sistema final: servidor ASP.NET Core, banco PostgreSQL, login K
 
 ```bash
 cp .env.exemplo .env            # valores só para desenvolvimento
-docker compose up -d            # PostgreSQL 17, Keycloak 26.8 (importa o realm maunz) e RabbitMQ 4
+docker compose up -d            # PostgreSQL 17, Keycloak 26.8 (importa o realm maunz), RabbitMQ 4 e Mailpit
 cd servidor/Maunz.Api
 dotnet run --launch-profile http   # http://localhost:5080, aplica a migração ao iniciar (só em Development)
 ```
@@ -23,7 +23,7 @@ npm ci
 npm run dev                     # http://localhost:5173
 ```
 
-O Keycloak leva cerca de 30 segundos para ficar pronto. Endereços úteis: API `http://localhost:5080/saude`, OpenAPI `http://localhost:5080/openapi/v1.json`, Keycloak `http://localhost:8080` (admin / `admin_dev`), RabbitMQ `http://localhost:15672` (maunz / `maunz_dev`).
+O Keycloak leva cerca de 30 segundos para ficar pronto. Endereços úteis: API `http://localhost:5080/saude`, OpenAPI `http://localhost:5080/openapi/v1.json`, Keycloak `http://localhost:8080` (admin / `admin_dev`), RabbitMQ `http://localhost:15672` (maunz / `maunz_dev`), Mailpit (caixa dos e-mails de desenvolvimento) `http://localhost:8025`.
 
 Para derrubar: `docker compose down` (acrescente `-v` para apagar os dados).
 
@@ -46,10 +46,29 @@ curl -s -d grant_type=password -d client_id=maunz-dev-teste -d username=papeleir
   -d "scope=openid profile email" http://localhost:8080/realms/maunz/protocol/openid-connect/token
 ```
 
+## Cadastro do cliente
+
+Na tela de login do Keycloak, "Registre-se" cria a conta sem senha: a pessoa confirma o e-mail pelo link e só então define a senha (assim ninguém cria senha para o e-mail de outra pessoa e herda o cadastro dela). O Keycloak manda a confirmação de e-mail (em desenvolvimento, para o Mailpit) quando a tela de verificação abre, e não no envio do formulário. O usuário novo entra no grupo `clientes`, que dá o papel `cliente`.
+
+No primeiro acesso, a API liga a conta ao cadastro de cliente (`ContaDoCliente`), só para quem tem o papel `cliente` e nenhum papel da equipe:
+
+- com o e-mail confirmado: liga ao cadastro ativo de mesmo e-mail que a papelaria já tinha, ou cria um;
+- sem confirmação: nada é ligado nem criado, e o cliente não faz pedidos (RN52).
+
+O cliente vê e mexe só nos próprios pedidos (o resto é 404). Devolução, aceite, resposta de solicitação, configurações e cadastros são da papelaria.
+
+Quem já tem o Keycloak rodando (o realm não é reimportado): em `http://localhost:8080`, realm maunz, ligue "User registration" e "Verify email" (Realm settings, Login), configure o SMTP `mailpit`, porta 1025 (Email), ligue o idioma pt-BR como padrão (Realm settings, Localization), copie para lá os textos de `localizationTexts` do arquivo do realm e crie o grupo `clientes` com o papel `cliente`, marcado como grupo padrão.
+
+## E-mails
+
+Cada mudança de pedido grava o aviso em `notificacao`, na mesma transação. Um serviço em segundo plano da própria API (`EnvioDeAvisos`, a cada 20 s, `Avisos__IntervaloSegundos`) envia os pendentes por SMTP; uma rodada que falhe é registrada no log, e a seguinte tenta de novo. Se falhar, tenta de novo com espera crescente (1, 2, 4... minutos, até 6 horas); `tentativas` e `ultimo_erro` ficam na linha. Cliente sem conta não recebe.
+
+Configuração (seção `Email`): `Email__Servidor`, `Email__Porta`, `Email__Seguranca` (`Auto`, `None`, `StartTls`, `SslOnConnect`), `Email__Usuario`, `Email__Senha`, `Email__Remetente` e `Email__EnderecoDoSite`. Sem `Servidor`, os avisos ficam na fila. `Avisos__Agendar=false` desliga o envio nesse processo.
+
 ## Testes
 
 ```bash
-dotnet test        # na pasta 07-sistema; sobe um PostgreSQL real pelo Testcontainers
+dotnet test        # na pasta 07-sistema; sobe um PostgreSQL e um Mailpit reais pelo Testcontainers
 ```
 
 Os testes não usam o Keycloak: geram tokens assinados com uma chave só dos testes. Se o Testcontainers falhar ao baixar a imagem do Ryuk com `unauthorized` (credenciais antigas no `~/.docker/config.json`), rode com `TESTCONTAINERS_RYUK_DISABLED=true`.
@@ -74,7 +93,7 @@ Os enums do PostgreSQL, o índice por `lower(email)` e o gatilho da auditoria es
 
 ## Configuração
 
-`appsettings.json` + variáveis de ambiente (`ConnectionStrings__Maunz`, `Autenticacao__Authority`, `Cors__Origens__0`, `Banco__MigrarAoIniciar`). Nada da papelaria fica no código: nome, telefone e regras vêm da tabela `papelaria`.
+`appsettings.json` + variáveis de ambiente (`ConnectionStrings__Maunz`, `Autenticacao__Authority`, `Cors__Origens__0`, `Banco__MigrarAoIniciar`, `Email__*`, `Avisos__Agendar`). Nada da papelaria fica no código: nome, telefone e regras vêm da tabela `papelaria`.
 
 ## Estrutura
 
@@ -86,7 +105,9 @@ Os enums do PostgreSQL, o índice por `lower(email)` e o gatilho da auditoria es
   servidor/
     Maunz.Api/
       Modulos/Usuarios/            módulo 1: Dominio, Aplicacao, Entrega (rota /api/v1/eu)
-      Modulos/Cadastros|Pedidos|Receber/   vazios, com README do que vem
+      Modulos/Cadastros|Pedidos/     módulos 2 e 3 (README em cada um)
+      Modulos/Avisos/                envio dos e-mails da fila
+      Modulos/Receber/               vazio, com README do que vem
       Infra/                       banco (DbContext, migrações), autenticação JWT e políticas por papel
     Maunz.Api.Testes/              xUnit + Testcontainers + WebApplicationFactory
   web/                             React + TypeScript + Vite, login com oidc-client-ts

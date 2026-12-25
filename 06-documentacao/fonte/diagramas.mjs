@@ -59,7 +59,7 @@ const txt = (x, y, t, o = '', f = 20) => `<text x="${x}" y="${y}" text-anchor="m
 }
 gera('arquitetura', `digraph { ${pre('rankdir=TB nodesep=0.45 ranksep=0.65 compound=true')} node [shape=box style="filled,rounded" margin="0.2,0.13"];
  subgraph cluster_n { label="Navegador (celular ou computador)"; color="${C.l}"; style=rounded; ui [label="Telas do cliente\\ne do papeleiro" fillcolor="${C.m}" color="${C.mb}"]; tres [label="Personalizador 3D\\n(Three.js)" fillcolor="${C.m}" color="${C.mb}"]; }
- subgraph cluster_s { label="Servidor"; color="${C.l}"; style=rounded; api [label="API REST (ASP.NET Core)\\nregras, acesso, preço" fillcolor="${C.c}"]; worker [label="Tarefas (RabbitMQ e Hangfire)\\nimagens, PDF, avisos, limpeza" fillcolor="${C.c}"]; }
+ subgraph cluster_s { label="Servidor"; color="${C.l}"; style=rounded; api [label="API REST (ASP.NET Core)\\nregras, acesso, preço" fillcolor="${C.c}"]; worker [label="Tarefas (RabbitMQ e BackgroundService)\\nimagens, PDF, avisos, limpeza" fillcolor="${C.c}"]; }
  db [shape=cylinder label="PostgreSQL" fillcolor="${C.c}"]; st [shape=cylinder label="Armazenamento\\nprivado de arquivos" fillcolor="${C.c}"]; mail [label="Serviço de e-mail"];
  ui -> tres [dir=both constraint=false]; ui -> api [label="HTTPS"]; tres -> st [label="foto, por link temporário"]; api -> db; api -> worker [label="tarefas" constraint=false]; worker -> db; worker -> st; worker -> mail; }`, 1700);
 

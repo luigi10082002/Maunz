@@ -1,5 +1,6 @@
 using FluentValidation;
 using Maunz.Api.Infra;
+using Maunz.Api.Modulos.Cadastros.Aplicacao;
 using Maunz.Api.Modulos.Cadastros.Entrega;
 
 namespace Maunz.Api.Modulos.Cadastros;
@@ -8,6 +9,7 @@ public static class CadastrosModulo
 {
     public static IServiceCollection AddCadastros(this IServiceCollection servicos) =>
         servicos
+            .AddScoped<ContaDoCliente>()
             .AddSingleton<IValidator<ClienteEntrada>, ClienteValidador>()
             .AddSingleton<IValidator<FornecedorEntrada>, FornecedorValidador>()
             .AddSingleton<IValidator<InsumoEntrada>, InsumoValidador>()

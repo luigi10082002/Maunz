@@ -332,10 +332,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Pedidos do mais novo para o mais antigo (q busca pelo número ou pelo nome do cliente; tamanho até 100). */
+        /** Pedidos do mais novo para o mais antigo (q busca pelo número ou pelo nome do cliente; tamanho até 100). O cliente vê só os próprios. */
         get: operations["ListarPedidos"];
         put?: never;
-        /** Cria o rascunho de um cliente, ainda sem itens. */
+        /** Cria o rascunho, com ou sem itens. O cliente cria sempre para si (clienteId e canal são ignorados). */
         post: operations["CriarPedido"];
         delete?: never;
         options?: never;
@@ -1168,8 +1168,9 @@ export interface components {
         };
         PedidoEntrada: {
             /** Format: uuid */
-            clienteId: null | string;
+            clienteId?: null | string;
             canal?: null | string;
+            itens?: null | components["schemas"]["ItemEntrada"][];
         };
         PedidoResposta: {
             /** Format: uuid */

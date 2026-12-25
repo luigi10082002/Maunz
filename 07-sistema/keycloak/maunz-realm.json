@@ -3,7 +3,34 @@
   "enabled": true,
   "displayName": "Maunz (desenvolvimento)",
   "sslRequired": "none",
-  "registrationAllowed": false,
+  "registrationAllowed": true,
+  "verifyEmail": true,
+  "smtpServer": {
+    "host": "mailpit",
+    "port": "1025",
+    "from": "nao-responda@maunz.local",
+    "fromDisplayName": "Maunz (desenvolvimento)"
+  },
+  "groups": [
+    {
+      "name": "clientes",
+      "realmRoles": ["cliente"]
+    }
+  ],
+  "defaultGroups": ["/clientes"],
+  "internationalizationEnabled": true,
+  "supportedLocales": ["pt-BR"],
+  "defaultLocale": "pt-BR",
+  "localizationTexts": {
+    "pt-BR": {
+      "registerTitle": "Criar conta: a senha vem depois de confirmar o e-mail",
+      "emailVerifyInstruction1": "Enviamos um e-mail para {0}. Clique no link dele para confirmar o endereço e depois criar a sua senha.",
+      "updatePasswordTitle": "Criar sua senha",
+      "emailVerificationSubject": "Confirme seu e-mail para criar a senha",
+      "emailVerificationBody": "Alguém criou uma conta {2} com este endereço de e-mail. Se foi você, clique no link abaixo para confirmar o e-mail. A senha você cria em seguida.\n\n{0}\n\nEste link expira em {3}.\n\nSe não foi você, ignore esta mensagem.",
+      "emailVerificationBodyHtml": "<p>Alguém criou uma conta {2} com este endereço de e-mail. Se foi você, confirme o e-mail pelo link abaixo. A senha você cria em seguida.</p><p><a href=\"{0}\">Confirmar o e-mail</a></p><p>Este link expira em {3}.</p><p>Se não foi você, ignore esta mensagem.</p>"
+    }
+  },
   "loginWithEmailAllowed": true,
   "duplicateEmailsAllowed": false,
   "roles": {

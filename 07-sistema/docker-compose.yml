@@ -24,6 +24,11 @@ services:
     ports: ["127.0.0.1:8080:8080"]
     volumes: ["./keycloak:/opt/keycloak/data/import:ro"]
 
+  # SMTP falso: nada sai de verdade; os e-mails aparecem em http://localhost:8025.
+  mailpit:
+    image: axllent/mailpit:v1.35.1
+    ports: ["127.0.0.1:1025:1025", "127.0.0.1:8025:8025"]
+
   rabbitmq:
     image: rabbitmq:4-management-alpine
     environment:
