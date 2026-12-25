@@ -4,9 +4,16 @@ Cada pacote de alterações entra aqui, do mais novo para o mais antigo, com a s
 
 ## Não lançado
 
+- Documento 1.37: Sprint 4 encerrada.
+
+## marco-2026-12-25 · Sprint 4, Pedidos
+
 - S4 · P7 (#26): servidor das fotos: envio privado, cópia sem localização, link temporário, acesso só do dono e recusa de foto abaixo de 200 dpi no envio.
+- S4 · P6 (#24, #25): servidor da conta do cliente e dos avisos: cadastro pelo Keycloak, cliente só nos próprios pedidos e e-mails enviados pela fila com novas tentativas.
+- S4 · P5 (#23): servidor de alteração e cancelamento: solicitações com uma aberta por vez, novo preço só depois da confirmação, cancelamento que cancela as cobranças, e comentários.
 - S4 · P4 (#21, #22): servidor do envio e da avaliação: configurações da papelaria, resumo com sinal, envio com conferência, devolução com comentário e aceite que grava o consumo e cria as cobranças, sem duplicar.
 - S4 · P3a (#19): personalizador no sistema: opções do catálogo, preço com desconto, incompatibilidades e o 3D do caderno.
+- S4 · P2 (#18): pedido lançado pelo papeleiro: lista de pedidos, rascunho com itens e preço calculado pelo sistema, e apagar só rascunho.
 - S4 · P1 (#17): tabelas do pedido e regras no servidor: situações permitidas, preço calculado pelo sistema (com desconto em opção, nunca negativo) e cópia congelada das escolhas.
 - Documento 1.29: Sprint 3 encerrada; início da Sprint 4.
 - Documento 1.30: S4 · P1.
@@ -16,9 +23,6 @@ Cada pacote de alterações entra aqui, do mais novo para o mais antigo, com a s
 - Documento 1.34: S4 · P5.
 - Documento 1.35: S4 · P6.
 - Documento 1.36: S4 · P7.
-- S4 · P2 (#18): pedido lançado pelo papeleiro: lista de pedidos, rascunho com itens e preço calculado pelo sistema, e apagar só rascunho.
-- S4 · P5 (#23): servidor de alteração e cancelamento: solicitações com uma aberta por vez, novo preço só depois da confirmação, cancelamento que cancela as cobranças, e comentários.
-- S4 · P6 (#24, #25): servidor da conta do cliente e dos avisos: cadastro pelo Keycloak, cliente só nos próprios pedidos e e-mails enviados pela fila com novas tentativas.
 
 ## marco-2026-12-24 · Sprint 3, Cadastros
 
