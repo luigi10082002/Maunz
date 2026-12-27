@@ -1,5 +1,6 @@
 ﻿using System;
 using Maunz.Api.Modulos.Pedidos.Dominio;
+using Maunz.Api.Modulos.Receber.Dominio;
 using Microsoft.EntityFrameworkCore.Migrations;
 using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 

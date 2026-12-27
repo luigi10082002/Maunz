@@ -48,6 +48,7 @@ CREATE TABLE papelaria (
   dias_lembrete_sinal smallint NOT NULL DEFAULT 3 CHECK (dias_lembrete_sinal > 0),
   versao_termos smallint NOT NULL DEFAULT 1 CHECK (versao_termos > 0),
   texto_confirmacao text NOT NULL,
+  texto_termos text NOT NULL DEFAULT '',
   fuso varchar(60) NOT NULL DEFAULT 'America/Sao_Paulo'
 );
 INSERT INTO papelaria (id, nome, texto_confirmacao) VALUES (1, 'Minha papelaria', 'Conferi nomes, datas, cores e fotos, e confirmo o pedido.') ON CONFLICT (id) DO NOTHING;
@@ -448,8 +449,10 @@ CREATE TABLE forma_pagamento (
   forma forma_recebimento PRIMARY KEY,
   nome varchar(40) NOT NULL,
   ativo boolean NOT NULL DEFAULT true,
-  maximo_parcelas smallint NOT NULL DEFAULT 1 CHECK (maximo_parcelas BETWEEN 1 AND 24)
+  maximo_parcelas smallint NOT NULL DEFAULT 1 CHECK (maximo_parcelas BETWEEN 1 AND 24),
+  CHECK (maximo_parcelas = 1 OR forma = 'cartao_credito')
 );
+INSERT INTO forma_pagamento (forma, nome) VALUES ('pix', 'Pix'), ('dinheiro', 'Dinheiro'), ('cartao_debito', 'Cartão de débito'), ('cartao_credito', 'Cartão de crédito'), ('transferencia', 'Transferência'), ('outra', 'Outra');
 
 CREATE TABLE conta_receber (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -481,9 +484,14 @@ CREATE TABLE recebimento (
   criado_em timestamptz NOT NULL DEFAULT now(),
   criado_por uuid REFERENCES usuario(id),
   CHECK (parcelas = 1 OR forma = 'cartao_credito'),
-  CHECK ((estornado_em IS NULL) = (estornado_por IS NULL))
+  CHECK ((estornado_em IS NULL) = (estornado_por IS NULL)),
+  CHECK (estornado_em IS NULL OR coalesce(trim(motivo_estorno), '') <> '')
 );
 CREATE INDEX recebimento_conta ON recebimento (conta_id);
+CREATE INDEX recebimento_data ON recebimento (recebido_em);
+CREATE FUNCTION recebimento_so_estorno() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN IF TG_OP = 'UPDATE' THEN IF OLD.estornado_em IS NULL AND NEW.estornado_em IS NOT NULL AND to_jsonb(NEW) - '{estornado_em,estornado_por,motivo_estorno}'::text[] = to_jsonb(OLD) - '{estornado_em,estornado_por,motivo_estorno}'::text[] THEN RETURN NEW; END IF; END IF; RAISE EXCEPTION 'O recebimento não muda nem se apaga: só se estorna, uma vez.'; END $$;
+CREATE TRIGGER recebimento_imutavel BEFORE UPDATE OR DELETE ON recebimento FOR EACH ROW EXECUTE FUNCTION recebimento_so_estorno();
+CREATE TRIGGER recebimento_sem_truncate BEFORE TRUNCATE ON recebimento FOR EACH STATEMENT EXECUTE FUNCTION somente_insercao();
 
 CREATE TABLE devolucao (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -500,3 +508,5 @@ CREATE TABLE devolucao (
   CHECK (causa = 'desistencia_depois_compra' OR custo_retido = 0)
 );
 CREATE INDEX devolucao_pedido ON devolucao (pedido_id);
+CREATE TRIGGER devolucao_imutavel BEFORE UPDATE OR DELETE ON devolucao FOR EACH ROW EXECUTE FUNCTION somente_insercao();
+CREATE TRIGGER devolucao_sem_truncate BEFORE TRUNCATE ON devolucao FOR EACH STATEMENT EXECUTE FUNCTION somente_insercao();

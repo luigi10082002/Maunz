@@ -7,6 +7,7 @@ using Maunz.Api.Modulos.Cadastros.Entrega;
 using Maunz.Api.Modulos.Pedidos.Aplicacao;
 using Maunz.Api.Modulos.Pedidos.Dominio;
 using Maunz.Api.Modulos.Usuarios.Dominio;
+using Maunz.Api.Modulos.Receber.Dominio;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 

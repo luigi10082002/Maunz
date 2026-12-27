@@ -8,6 +8,7 @@ using Maunz.Api.Modulos.Pedidos.Entrega;
 using Maunz.Api.Modulos.Usuarios.Dominio;
 using Maunz.Api.Modulos.Usuarios.Entrega;
 using Maunz.Api.Testes.Apoio;
+using Maunz.Api.Modulos.Receber.Dominio;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 

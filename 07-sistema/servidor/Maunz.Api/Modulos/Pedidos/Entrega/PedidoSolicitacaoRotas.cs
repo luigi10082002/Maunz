@@ -5,6 +5,7 @@ using Maunz.Api.Infra.Entrega;
 using Maunz.Api.Infra.Rastro;
 using Maunz.Api.Modulos.Cadastros.Entrega;
 using Maunz.Api.Modulos.Pedidos.Dominio;
+using Maunz.Api.Modulos.Receber.Dominio;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using static Maunz.Api.Modulos.Pedidos.Entrega.PedidoFluxoRotas;

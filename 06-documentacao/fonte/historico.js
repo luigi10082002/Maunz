@@ -40,4 +40,5 @@ module.exports = [
   ['1.37', '25/12/2026', 'Sprint 4 aprovada pelo usuário e encerrada (etiqueta marco-2026-12-25). A próxima é a sprint de telas com o tema da papelaria ou o módulo 4, conforme a decisão do usuário.'],
   ['1.38', '26/12/2026', 'Planejamento das sprints 5 a 11 e decisões: aceite antes do sinal, excedente devolvido, fotos por 90 dias, exclusão confirmada pelo papeleiro, sobra ao estoque, um caixa e venda pelo aceite (RN63 a RN68).'],
   ['1.39', '26/12/2026', 'Todas as recomendações do planejamento das sprints 5 a 11 aceitas pelo usuário (RN69 a RN94, UC19 a UC24 e CA101 a CA143).'],
+  ['1.40', '27/12/2026', 'Sprint 5, P1: tabelas e domínio do contas a receber e rotas das formas de pagamento no servidor, com recebimentos e devoluções protegidos no banco (proposta).'],
 ];

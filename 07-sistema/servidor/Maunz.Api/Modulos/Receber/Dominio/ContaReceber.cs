@@ -1,6 +1,6 @@
 using Maunz.Api.Modulos.Cadastros.Dominio;
 
-namespace Maunz.Api.Modulos.Pedidos.Dominio;
+namespace Maunz.Api.Modulos.Receber.Dominio;
 
 /// <summary>Enum <c>tipo_cobranca</c>.</summary>
 public enum TipoCobranca { Sinal, Saldo }

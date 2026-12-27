@@ -46,6 +46,8 @@ public static class AutenticacaoExtensoes
         builder.AddPolicy("papeleiro_ou_estoque", p => p.RequireRole(PapelAcesso.Papeleiro.Nome(), PapelAcesso.Estoque.Nome()));
         // Pedidos: o cliente entra, e o filtro do dono limita ao que é dele.
         builder.AddPolicy("cliente_ou_papeleiro", p => p.RequireRole(PapelAcesso.Cliente.Nome(), PapelAcesso.Papeleiro.Nome()));
+        // Recebimentos: quem atende (papeleiro) e quem cuida do dinheiro (financeiro).
+        builder.AddPolicy("papeleiro_ou_financeiro", p => p.RequireRole(PapelAcesso.Papeleiro.Nome(), PapelAcesso.Financeiro.Nome()));
         return builder;
     }
 

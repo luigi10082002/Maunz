@@ -94,8 +94,10 @@ await falha('mesmo insumo duas vezes no item', `insert into item_consumo select 
 await falha('total negativo', `update pedido_versao set total=-0.01`);
 await ok('aviso com nova tentativa', `insert into notificacao(usuario_id,tipo,tentativas,ultimo_erro,proxima_tentativa_em) select id,'aceite',1,'timeout',now()+interval '5 minutes' from usuario limit 1`);
 await falha('tentativas negativas', `insert into notificacao(usuario_id,tipo,tentativas) select id,'aceite',-1 from usuario limit 1`);
-await db.exec(`insert into forma_pagamento(forma,nome,maximo_parcelas) values('pix','Pix',1),('cartao_credito','Cartão de crédito',12),('dinheiro','Dinheiro',1)`);
-await falha('forma com 25 parcelas', `insert into forma_pagamento(forma,nome,maximo_parcelas) values('outra','Outra',25)`);
+await ok('cartão em até 12 parcelas, nas formas já semeadas', `update forma_pagamento set maximo_parcelas=12 where forma='cartao_credito'`);
+await falha('forma com 25 parcelas', `update forma_pagamento set maximo_parcelas=25 where forma='cartao_credito'`);
+await falha('forma parcelada que não é cartão de crédito', `update forma_pagamento set maximo_parcelas=2 where forma='pix'`);
+await falha('forma repetida', `insert into forma_pagamento(forma,nome) values('pix','Pix')`);
 const cr = (t, v) => `insert into conta_receber(pedido_id,tipo,valor,vencimento) select id,'${t}',${v},current_date from pedido where numero=1`;
 await ok('cobrança do sinal', cr('sinal', 40));
 await ok('cobrança do saldo', cr('saldo', 40));
@@ -109,11 +111,19 @@ await ok('cartão em 3 parcelas, um só recebimento', rc(10, 'cartao_credito', 3
 await falha('parcelado no Pix', rc(10, 'pix', 3, 'k3'));
 await falha('25 parcelas', rc(10, 'cartao_credito', 25, 'k4'));
 await falha('recebimento de valor zero', rc(0, 'pix', 1, 'k5'));
-await falha('forma não cadastrada', rc(10, 'transferencia', 1, 'k6'));
+await falha('forma que não existe', rc(10, 'cheque', 1, 'k6'));
 await falha('estorno sem responsável', `update recebimento set estornado_em=now() where chave_idempotencia='k2'`);
+await falha('estorno sem motivo', `update recebimento set estornado_em=now(),estornado_por=(select id from usuario limit 1) where chave_idempotencia='k2'`);
+await falha('alterar valor recebido', `update recebimento set valor=1 where chave_idempotencia='k2'`);
+await falha('apagar recebimento', `delete from recebimento where chave_idempotencia='k2'`);
+await falha('esvaziar recebimentos', `truncate recebimento`);
 await ok('estorno sem apagar', `update recebimento set estornado_em=now(),estornado_por=(select id from usuario limit 1),motivo_estorno='engano' where chave_idempotencia='k2'`);
 const dv = (v, m, k, causa = 'excedente', ret = 0) => `insert into devolucao(pedido_id,valor,forma,devolvido_em,causa,custo_retido,motivo,chave_idempotencia) select id,${v},'pix',current_date,'${causa}',${ret},${m},'${k}' from pedido where numero=1`;
+await falha('estornar de novo', `update recebimento set motivo_estorno='outro' where chave_idempotencia='k2'`);
 await ok('devolução', dv(10, `'excedente'`, 'd1'));
+await falha('alterar devolução', `update devolucao set valor=1`);
+await falha('apagar devolução', `delete from devolucao`);
+await falha('esvaziar devoluções', `truncate devolucao`);
 await falha('devolução sem motivo', dv(10, 'null', 'd2'));
 await falha('devolução de valor zero', dv(0, `'x'`, 'd3'));
 await falha('devolução repetida', dv(10, `'excedente'`, 'd1'));
@@ -123,6 +133,8 @@ await falha('custo retido negativo', dv(5, `'x'`, 'd6', 'desistencia_depois_comp
 await ok('sinal sem vencimento', `insert into conta_receber(pedido_id,tipo,valor) select id,'sinal',30 from pedido where numero=2`);
 await ok('saldo sem vencimento até o sinal ser pago', `insert into conta_receber(pedido_id,tipo,valor) select id,'saldo',30 from pedido where numero=2`);
 await ok('termos aceitos no pedido', `update pedido set termos_aceitos_em=now(),termos_versao=1 where numero=1`);
+await ok('texto dos termos', `update papelaria set texto_termos='Regras'`);
+await falha('texto dos termos nulo', `update papelaria set texto_termos=null`);
 await falha('lembrete de sinal com zero dias', `update papelaria set dias_lembrete_sinal=0`);
 await falha('retenção financeira com zero anos', `update papelaria set anos_retencao_financeiro=0`);
 // Envio e aceite (P4)

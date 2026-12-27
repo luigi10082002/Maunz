@@ -7,6 +7,8 @@ Cada pacote de alterações entra aqui, do mais novo para o mais antigo, com a s
 - Documento 1.37: Sprint 4 encerrada.
 - Documento 1.38: planejamento das sprints 5 a 11 (`05-produto/sprints/`) e decisões do usuário (RN63 a RN68; questões 34 e 35).
 - Documento 1.39: todas as recomendações do planejamento das sprints 5 a 11 aceitas pelo usuário (RN69 a RN94, UC19 a UC24, CA101 a CA143).
+- S5 P1 (#37): banco e domínio do contas a receber: tabelas de formas, recebimentos e devoluções, cálculo do saldo, rotas das formas de pagamento e sinal de 0% levado a "Sinal pago" na migração.
+- Documento 1.40: Sprint 5, P1.
 
 ## marco-2026-12-25 · Sprint 4, Pedidos
 

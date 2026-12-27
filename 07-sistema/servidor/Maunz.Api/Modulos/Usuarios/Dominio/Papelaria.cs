@@ -14,6 +14,8 @@ public sealed class Papelaria
     public short DiasLembreteSinal { get; private set; } = 3;
     public short VersaoTermos { get; private set; } = 1;
     public string TextoConfirmacao { get; private set; } = "";
+    /// <summary>Regras de cancelamento que o cliente aceita (RN63); vazio até a papelaria escrever.</summary>
+    public string TextoTermos { get; private set; } = "";
     public const string FusoPadrao = "America/Sao_Paulo";
 
     /// <summary>Fuso IANA em que a papelaria conta os dias.</summary>

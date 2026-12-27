@@ -57,6 +57,13 @@ Política nova `papeleiro_ou_financeiro`; usuário `financeiro.dev` no realm.
 ## 5. Pacotes
 
 ### P1 · Banco e domínio do contas a receber
+**Feito em 27/12/2026** (documento 1.40). Desvios, Propostos:
+- CHECK do estorno com `coalesce(trim(motivo_estorno), '') <> ''` (o da seção 3 aceitava motivo nulo).
+- As 6 formas nascem ativas, com máximo de 1 parcela; o cartão é ajustado por PATCH.
+- Na migração, sinal 0% é `percentual_sinal = 0` da versão vigente; sobe também `pedido.versao`.
+- Gatilhos também contra TRUNCATE em `recebimento` e `devolucao`.
+- `ContaReceber` movido para `Modulos/Receber`; política `papeleiro_ou_financeiro`; usuário de dev `financeiro.dev`.
+
 Etiquetas: `modulo:receber`, `tipo:tarefa`. Tabelas, enums, gatilhos, classes `Recebimento`, `Devolucao`, `FormaPagamento`, cálculo puro `Saldo` (RN15, RN69) em `Modulos/Receber/Dominio`, rotas de formas de pagamento. Mover `ContaReceber` para `Receber` (Proposto).
 
 - CA101: Dado o banco anterior, quando a migração aplica e reverte, então não há erro e as 6 formas existem. Testes: `migracao_aplica_reverte`, `formas_semeadas`.
