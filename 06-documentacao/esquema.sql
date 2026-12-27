@@ -43,7 +43,7 @@ CREATE TABLE papelaria (
   nome varchar(120) NOT NULL,
   telefone varchar(20),
   percentual_sinal numeric(5,2) NOT NULL DEFAULT 50 CHECK (percentual_sinal BETWEEN 0 AND 100),
-  dias_retencao_foto smallint CHECK (dias_retencao_foto > 0),
+  dias_retencao_foto smallint DEFAULT 90 CHECK (dias_retencao_foto > 0),
   anos_retencao_financeiro smallint NOT NULL DEFAULT 5 CHECK (anos_retencao_financeiro > 0),
   dias_lembrete_sinal smallint NOT NULL DEFAULT 3 CHECK (dias_lembrete_sinal > 0),
   versao_termos smallint NOT NULL DEFAULT 1 CHECK (versao_termos > 0),

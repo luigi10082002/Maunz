@@ -45,7 +45,7 @@ const grupos = [
       ['nome', 'varchar(120)', 'NOT NULL', 'Nome exibido aos clientes.'],
       ['telefone', 'varchar(20)', '', 'Contato exibido aos clientes.'],
       ['percentual_sinal', 'numeric(5,2)', 'NOT NULL DEFAULT 50 CHECK (percentual_sinal BETWEEN 0 AND 100)', 'Percentual do total cobrado como sinal.'],
-      ['dias_retencao_foto', 'smallint', 'CHECK (dias_retencao_foto > 0)', 'Dias até apagar as fotos depois da entrega.'],
+      ['dias_retencao_foto', 'smallint', 'DEFAULT 90 CHECK (dias_retencao_foto > 0)', 'Dias até apagar as fotos depois da entrega. Vazio não apaga.'],
       ['anos_retencao_financeiro', 'smallint', 'NOT NULL DEFAULT 5 CHECK (anos_retencao_financeiro > 0)', 'Anos de guarda de recebimentos e auditoria.'],
       ['dias_lembrete_sinal', 'smallint', 'NOT NULL DEFAULT 3 CHECK (dias_lembrete_sinal > 0)', 'Dias com o sinal em aberto até lembrar o papeleiro.'],
       ['versao_termos', 'smallint', 'NOT NULL DEFAULT 1 CHECK (versao_termos > 0)', 'Versão das regras de cancelamento em vigor.'],

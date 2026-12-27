@@ -127,6 +127,7 @@ await falha('lembrete de sinal com zero dias', `update papelaria set dias_lembre
 await falha('retenção financeira com zero anos', `update papelaria set anos_retencao_financeiro=0`);
 // Envio e aceite (P4)
 console.log((await q('select id,nome from papelaria'))[0].nome === 'Minha papelaria' ? 'ok, linha inicial da papelaria' : (process.exitCode = 1, 'FALHOU: linha inicial da papelaria'));
+console.log((await q('select dias_retencao_foto d from papelaria'))[0].d === 90 ? 'ok, fotos guardadas por 90 dias' : (process.exitCode = 1, 'FALHOU: padrão de retenção das fotos'));
 const v1 = `(select versao_vigente_id from pedido where numero=1)`;
 await falha('percentual do sinal acima de 100', `update pedido_versao set percentual_sinal=101 where id=${v1}`);
 await falha('prazo de produção zero', `update pedido_versao set prazo_producao_dias=0 where id=${v1}`);

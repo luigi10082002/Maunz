@@ -10,3 +10,8 @@ bin/
 obj/
 .env
 dist/
+
+# Local: plugins do Claude Code e análise de negócio (estratégia, fora do repositório público)
+.claude/
+FOUNDER_CONTEXT.md
+04-negocio/analise-founder-skills.md

@@ -5,6 +5,8 @@ Cada pacote de alterações entra aqui, do mais novo para o mais antigo, com a s
 ## Não lançado
 
 - Documento 1.37: Sprint 4 encerrada.
+- Documento 1.38: planejamento das sprints 5 a 11 (`05-produto/sprints/`) e decisões do usuário (RN63 a RN68; questões 34 e 35).
+- Documento 1.39: todas as recomendações do planejamento das sprints 5 a 11 aceitas pelo usuário (RN69 a RN94, UC19 a UC24, CA101 a CA143).
 
 ## marco-2026-12-25 · Sprint 4, Pedidos
 
