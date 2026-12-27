@@ -1,0 +1,13 @@
+using FluentValidation;
+using Maunz.Api.Infra;
+using Maunz.Api.Modulos.Receber.Entrega;
+
+namespace Maunz.Api.Modulos.Receber;
+
+public static class ReceberModulo
+{
+    public static IServiceCollection AddReceber(this IServiceCollection servicos) =>
+        servicos
+            .AddSingleton<IValidator<FormaPagamentoEntrada>, FormaPagamentoValidador>()
+            .AddSingleton<IRotas, FormaPagamentoRotas>();
+}

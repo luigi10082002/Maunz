@@ -13,7 +13,7 @@ function gera(nome, dot, largura = 1900) {
   writeFileSync(`saida/dia-${nome}.png`, r.asPng()); console.log(nome, r.width, r.height);
 }
 
-const uc = { UC01: 'Criar conta e entrar', UC02: 'Abrir pedido e escolher modelo', UC03: 'Personalizar a peça', UC04: 'Inserir foto ou imagem', UC05: 'Inserir e posicionar texto', UC06: 'Enviar pedido', UC07: 'Avaliar pedido', UC08: 'Registrar recebimento', UC09: 'Solicitar alteração', UC10: 'Responder solicitação', UC11: 'Confirmar condição', UC12: 'Atualizar produção e entrega', UC13: 'Cadastrar modelos e permissões', UC14: 'Gerar ficha e arquivo de impressão', UC15: 'Cancelar pedido', UC16: 'Apagar fotos vencidas', UC17: 'Cadastrar cliente e lançar pedido', UC18: 'Cadastrar insumos e ficha técnica' };
+const uc = { UC01: 'Criar conta e entrar', UC02: 'Abrir pedido e escolher modelo', UC03: 'Personalizar a peça', UC04: 'Inserir foto ou imagem', UC05: 'Inserir e posicionar texto', UC06: 'Enviar pedido', UC07: 'Avaliar pedido', UC08: 'Registrar recebimento', UC09: 'Solicitar alteração', UC10: 'Responder solicitação', UC11: 'Confirmar condição', UC12: 'Atualizar produção e entrega', UC13: 'Cadastrar modelos e permissões', UC14: 'Gerar ficha e arquivo de impressão', UC15: 'Cancelar pedido', UC16: 'Apagar fotos vencidas', UC17: 'Cadastrar cliente e lançar pedido', UC18: 'Cadastrar insumos e ficha técnica', UC19: 'Pedir cópia ou exclusão dos dados', UC20: 'Comprar insumos', UC21: 'Movimentar e conferir o estoque', UC22: 'Lançar e pagar conta', UC23: 'Conferir o caixa do mês', UC24: 'Acompanhar o painel' };
 
 function salvar(nome, svg, largura) {
   const r = new Resvg(svg, { fitTo: { mode: 'width', value: largura }, background: 'white', font: { fontFiles: ['/mnt/c/Windows/Fonts/segoeui.ttf', '/mnt/c/Windows/Fonts/segoeuib.ttf'], loadSystemFonts: false, defaultFontFamily: 'Segoe UI' } }).render();
@@ -21,13 +21,13 @@ function salvar(nome, svg, largura) {
 }
 const txt = (x, y, t, o = '', f = 20) => `<text x="${x}" y="${y}" text-anchor="middle" font-family="Segoe UI" font-size="${f}" fill="#1c2b30" ${o}>${t}</text>`;
 {
-  const de = { cliente: ['UC01', 'UC02', 'UC03', 'UC04', 'UC05', 'UC06', 'UC09', 'UC11', 'UC15'], papeleiro: ['UC01', 'UC07', 'UC08', 'UC10', 'UC12', 'UC13', 'UC14', 'UC15', 'UC17', 'UC18'], rotina: ['UC16'] };
-  const ks = Object.keys(uc), y = (k) => 78 + ks.indexOf(k) * 50;
+  const de = { cliente: ['UC01', 'UC02', 'UC03', 'UC04', 'UC05', 'UC06', 'UC09', 'UC11', 'UC15', 'UC19'], papeleiro: ['UC01', 'UC07', 'UC08', 'UC10', 'UC12', 'UC13', 'UC14', 'UC15', 'UC17', 'UC18', 'UC19', 'UC20', 'UC21', 'UC22', 'UC23', 'UC24'], rotina: ['UC16'] };
+  const ks = Object.keys(uc), y = (k) => 78 + ks.indexOf(k) * 41;
   const ator = (x, yy, t) => `<rect x="${x - 58}" y="${yy - 24}" width="116" height="48" rx="10" fill="${C.m}" stroke="${C.mb}" stroke-width="1.5"/>${txt(x, yy + 7, t, 'font-weight="bold"')}`;
   const linhas = (x, yy, l, lado) => l.map((k) => `<line x1="${x + lado * 58}" y1="${yy}" x2="${500 - lado * 205}" y2="${y(k)}" stroke="${C.l}" stroke-width="1.3"/>`).join('');
-  salvar('casos', `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 960"><rect x="275" y="10" width="450" height="938" rx="12" fill="none" stroke="${C.l}" stroke-width="1.5"/>${txt(500, 36, 'Sistema Maunz', 'font-weight="bold"')}
+  salvar('casos', `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1040"><rect x="275" y="10" width="450" height="1018" rx="12" fill="none" stroke="${C.l}" stroke-width="1.5"/>${txt(500, 36, 'Sistema Maunz', 'font-weight="bold"')}
   ${linhas(80, 330, de.cliente, 1)}${linhas(920, 430, de.papeleiro, -1)}${linhas(920, y('UC16'), de.rotina, -1)}
-  ${ks.map((k) => `<ellipse cx="500" cy="${y(k)}" rx="205" ry="22" fill="${C.c}" stroke="${C.l}" stroke-width="1.3"/>${txt(500, y(k) + 7, `${k.slice(2)}. ${uc[k]}`)}`).join('')}
+  ${ks.map((k) => `<ellipse cx="500" cy="${y(k)}" rx="205" ry="19" fill="${C.c}" stroke="${C.l}" stroke-width="1.3"/>${txt(500, y(k) + 7, `${k.slice(2)}. ${uc[k]}`)}`).join('')}
   ${ator(80, 330, 'Cliente')}${ator(920, 430, 'Papeleiro')}${ator(920, y('UC16'), 'Rotina')}</svg>`, 1700);
 }
 {

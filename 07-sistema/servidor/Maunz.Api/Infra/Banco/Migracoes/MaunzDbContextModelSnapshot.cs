@@ -4,6 +4,7 @@ using Maunz.Api.Infra.Banco;
 using Maunz.Api.Modulos.Arquivos.Dominio;
 using Maunz.Api.Modulos.Cadastros.Dominio;
 using Maunz.Api.Modulos.Pedidos.Dominio;
+using Maunz.Api.Modulos.Receber.Dominio;
 using Maunz.Api.Modulos.Usuarios.Dominio;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
@@ -28,8 +29,12 @@ namespace Maunz.Api.Infra.Banco.Migracoes
             NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "acao_auditoria", "acao_auditoria", new[] { "criou", "alterou", "excluiu" });
             NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "canal_pedido", new[] { "balcao", "site", "whatsapp" });
             NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "canal_pedido", "canal_pedido", new[] { "site", "balcao", "whatsapp" });
+            NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "causa_devolucao", new[] { "desistencia_antes_compra", "desistencia_depois_compra", "excedente" });
+            NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "causa_devolucao", "causa_devolucao", new[] { "desistencia_antes_compra", "desistencia_depois_compra", "excedente" });
             NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "face_peca", new[] { "frente", "verso" });
             NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "face_peca", "face_peca", new[] { "frente", "verso" });
+            NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "forma_recebimento", new[] { "cartao_credito", "cartao_debito", "dinheiro", "outra", "pix", "transferencia" });
+            NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "forma_recebimento", "forma_recebimento", new[] { "pix", "dinheiro", "cartao_debito", "cartao_credito", "transferencia", "outra" });
             NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "origem_consumo", new[] { "base", "opcao" });
             NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "origem_consumo", "origem_consumo", new[] { "base", "opcao" });
             NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "papel_acesso", new[] { "admin", "cliente", "estoque", "financeiro", "papeleiro" });
@@ -1088,84 +1093,6 @@ namespace Maunz.Api.Infra.Banco.Migracoes
                         });
                 });
 
-            modelBuilder.Entity("Maunz.Api.Modulos.Pedidos.Dominio.ContaReceber", b =>
-                {
-                    b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("uuid")
-                        .HasColumnName("id")
-                        .HasDefaultValueSql("gen_random_uuid()");
-
-                    b.Property<DateTimeOffset>("AtualizadoEm")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("timestamp with time zone")
-                        .HasColumnName("atualizado_em")
-                        .HasDefaultValueSql("now()");
-
-                    b.Property<Guid?>("AtualizadoPor")
-                        .HasColumnType("uuid")
-                        .HasColumnName("atualizado_por");
-
-                    b.Property<DateTimeOffset?>("CanceladaEm")
-                        .HasColumnType("timestamp with time zone")
-                        .HasColumnName("cancelada_em");
-
-                    b.Property<DateTimeOffset>("CriadoEm")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("timestamp with time zone")
-                        .HasColumnName("criado_em")
-                        .HasDefaultValueSql("now()");
-
-                    b.Property<Guid?>("CriadoPor")
-                        .HasColumnType("uuid")
-                        .HasColumnName("criado_por");
-
-                    b.Property<Guid>("PedidoId")
-                        .HasColumnType("uuid")
-                        .HasColumnName("pedido_id");
-
-                    b.Property<TipoCobranca>("Tipo")
-                        .HasColumnType("tipo_cobranca")
-                        .HasColumnName("tipo");
-
-                    b.Property<decimal>("Valor")
-                        .HasColumnType("numeric(12,2)")
-                        .HasColumnName("valor");
-
-                    b.Property<DateOnly?>("Vencimento")
-                        .HasColumnType("date")
-                        .HasColumnName("vencimento");
-
-                    b.Property<int>("Versao")
-                        .IsConcurrencyToken()
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("integer")
-                        .HasDefaultValue(1)
-                        .HasColumnName("versao");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("AtualizadoPor");
-
-                    b.HasIndex("CriadoPor");
-
-                    b.HasIndex("Vencimento")
-                        .HasDatabaseName("conta_receber_vencimento")
-                        .HasFilter("cancelada_em IS NULL");
-
-                    b.HasIndex("PedidoId", "Tipo")
-                        .IsUnique()
-                        .HasDatabaseName("conta_receber_tipo_unica")
-                        .HasFilter("cancelada_em IS NULL");
-
-                    b.ToTable("conta_receber", null, t =>
-                        {
-                            t.HasCheckConstraint("ck_conta_receber_valor", "valor > 0");
-
-                            t.HasCheckConstraint("ck_conta_receber_versao", "versao > 0");
-                        });
-                });
-
             modelBuilder.Entity("Maunz.Api.Modulos.Pedidos.Dominio.HistoricoStatus", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1704,6 +1631,292 @@ namespace Maunz.Api.Infra.Banco.Migracoes
                     b.ToTable("solicitacao_arquivo", (string)null);
                 });
 
+            modelBuilder.Entity("Maunz.Api.Modulos.Receber.Dominio.ContaReceber", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id")
+                        .HasDefaultValueSql("gen_random_uuid()");
+
+                    b.Property<DateTimeOffset>("AtualizadoEm")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("atualizado_em")
+                        .HasDefaultValueSql("now()");
+
+                    b.Property<Guid?>("AtualizadoPor")
+                        .HasColumnType("uuid")
+                        .HasColumnName("atualizado_por");
+
+                    b.Property<DateTimeOffset?>("CanceladaEm")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("cancelada_em");
+
+                    b.Property<DateTimeOffset>("CriadoEm")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("criado_em")
+                        .HasDefaultValueSql("now()");
+
+                    b.Property<Guid?>("CriadoPor")
+                        .HasColumnType("uuid")
+                        .HasColumnName("criado_por");
+
+                    b.Property<Guid>("PedidoId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("pedido_id");
+
+                    b.Property<TipoCobranca>("Tipo")
+                        .HasColumnType("tipo_cobranca")
+                        .HasColumnName("tipo");
+
+                    b.Property<decimal>("Valor")
+                        .HasColumnType("numeric(12,2)")
+                        .HasColumnName("valor");
+
+                    b.Property<DateOnly?>("Vencimento")
+                        .HasColumnType("date")
+                        .HasColumnName("vencimento");
+
+                    b.Property<int>("Versao")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(1)
+                        .HasColumnName("versao");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AtualizadoPor");
+
+                    b.HasIndex("CriadoPor");
+
+                    b.HasIndex("Vencimento")
+                        .HasDatabaseName("conta_receber_vencimento")
+                        .HasFilter("cancelada_em IS NULL");
+
+                    b.HasIndex("PedidoId", "Tipo")
+                        .IsUnique()
+                        .HasDatabaseName("conta_receber_tipo_unica")
+                        .HasFilter("cancelada_em IS NULL");
+
+                    b.ToTable("conta_receber", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_conta_receber_valor", "valor > 0");
+
+                            t.HasCheckConstraint("ck_conta_receber_versao", "versao > 0");
+                        });
+                });
+
+            modelBuilder.Entity("Maunz.Api.Modulos.Receber.Dominio.Devolucao", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id")
+                        .HasDefaultValueSql("gen_random_uuid()");
+
+                    b.Property<CausaDevolucao>("Causa")
+                        .HasColumnType("causa_devolucao")
+                        .HasColumnName("causa");
+
+                    b.Property<string>("ChaveIdempotencia")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("chave_idempotencia");
+
+                    b.Property<DateTimeOffset>("CriadoEm")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("criado_em")
+                        .HasDefaultValueSql("now()");
+
+                    b.Property<Guid?>("CriadoPor")
+                        .HasColumnType("uuid")
+                        .HasColumnName("criado_por");
+
+                    b.Property<decimal>("CustoRetido")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("numeric(12,2)")
+                        .HasDefaultValue(0m)
+                        .HasColumnName("custo_retido");
+
+                    b.Property<DateOnly>("DevolvidoEm")
+                        .HasColumnType("date")
+                        .HasColumnName("devolvido_em");
+
+                    b.Property<FormaRecebimento>("Forma")
+                        .HasColumnType("forma_recebimento")
+                        .HasColumnName("forma");
+
+                    b.Property<string>("Motivo")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("motivo");
+
+                    b.Property<Guid>("PedidoId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("pedido_id");
+
+                    b.Property<decimal>("Valor")
+                        .HasColumnType("numeric(12,2)")
+                        .HasColumnName("valor");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ChaveIdempotencia")
+                        .IsUnique()
+                        .HasDatabaseName("devolucao_chave_unica");
+
+                    b.HasIndex("CriadoPor");
+
+                    b.HasIndex("Forma");
+
+                    b.HasIndex("PedidoId")
+                        .HasDatabaseName("devolucao_pedido");
+
+                    b.ToTable("devolucao", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_devolucao_causa_custo", "causa = 'desistencia_depois_compra' OR custo_retido = 0");
+
+                            t.HasCheckConstraint("ck_devolucao_custo_retido", "custo_retido >= 0");
+
+                            t.HasCheckConstraint("ck_devolucao_valor", "valor > 0");
+                        });
+                });
+
+            modelBuilder.Entity("Maunz.Api.Modulos.Receber.Dominio.FormaPagamento", b =>
+                {
+                    b.Property<FormaRecebimento>("Forma")
+                        .HasColumnType("forma_recebimento")
+                        .HasColumnName("forma");
+
+                    b.Property<bool>("Ativo")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(true)
+                        .HasColumnName("ativo");
+
+                    b.Property<short>("MaximoParcelas")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("smallint")
+                        .HasDefaultValue((short)1)
+                        .HasColumnName("maximo_parcelas");
+
+                    b.Property<string>("Nome")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
+                        .HasColumnName("nome");
+
+                    b.Property<uint>("Versao")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("Forma");
+
+                    b.ToTable("forma_pagamento", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_forma_pagamento_maximo_parcelas", "maximo_parcelas BETWEEN 1 AND 24");
+
+                            t.HasCheckConstraint("ck_forma_pagamento_parcelamento", "maximo_parcelas = 1 OR forma = 'cartao_credito'");
+                        });
+                });
+
+            modelBuilder.Entity("Maunz.Api.Modulos.Receber.Dominio.Recebimento", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id")
+                        .HasDefaultValueSql("gen_random_uuid()");
+
+                    b.Property<string>("ChaveIdempotencia")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("chave_idempotencia");
+
+                    b.Property<Guid>("ContaId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("conta_id");
+
+                    b.Property<DateTimeOffset>("CriadoEm")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("criado_em")
+                        .HasDefaultValueSql("now()");
+
+                    b.Property<Guid?>("CriadoPor")
+                        .HasColumnType("uuid")
+                        .HasColumnName("criado_por");
+
+                    b.Property<DateTimeOffset?>("EstornadoEm")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("estornado_em");
+
+                    b.Property<Guid?>("EstornadoPor")
+                        .HasColumnType("uuid")
+                        .HasColumnName("estornado_por");
+
+                    b.Property<FormaRecebimento>("Forma")
+                        .HasColumnType("forma_recebimento")
+                        .HasColumnName("forma");
+
+                    b.Property<string>("MotivoEstorno")
+                        .HasColumnType("text")
+                        .HasColumnName("motivo_estorno");
+
+                    b.Property<short>("Parcelas")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("smallint")
+                        .HasDefaultValue((short)1)
+                        .HasColumnName("parcelas");
+
+                    b.Property<DateOnly>("RecebidoEm")
+                        .HasColumnType("date")
+                        .HasColumnName("recebido_em");
+
+                    b.Property<decimal>("Valor")
+                        .HasColumnType("numeric(12,2)")
+                        .HasColumnName("valor");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ChaveIdempotencia")
+                        .IsUnique()
+                        .HasDatabaseName("recebimento_chave_unica");
+
+                    b.HasIndex("ContaId")
+                        .HasDatabaseName("recebimento_conta");
+
+                    b.HasIndex("CriadoPor");
+
+                    b.HasIndex("EstornadoPor");
+
+                    b.HasIndex("Forma");
+
+                    b.HasIndex("RecebidoEm")
+                        .HasDatabaseName("recebimento_data");
+
+                    b.ToTable("recebimento", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_recebimento_estorno", "(estornado_em IS NULL) = (estornado_por IS NULL)");
+
+                            t.HasCheckConstraint("ck_recebimento_motivo_estorno", "estornado_em IS NULL OR coalesce(trim(motivo_estorno), '') <> ''");
+
+                            t.HasCheckConstraint("ck_recebimento_parcelamento", "parcelas = 1 OR forma = 'cartao_credito'");
+
+                            t.HasCheckConstraint("ck_recebimento_parcelas", "parcelas BETWEEN 1 AND 24");
+
+                            t.HasCheckConstraint("ck_recebimento_valor", "valor > 0");
+                        });
+                });
+
             modelBuilder.Entity("Maunz.Api.Modulos.Usuarios.Dominio.Auditoria", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1802,6 +2015,13 @@ namespace Maunz.Api.Infra.Banco.Migracoes
                         .IsRequired()
                         .HasColumnType("text")
                         .HasColumnName("texto_confirmacao");
+
+                    b.Property<string>("TextoTermos")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("text")
+                        .HasDefaultValue("")
+                        .HasColumnName("texto_termos");
 
                     b.Property<uint>("Versao")
                         .IsConcurrencyToken()
@@ -2111,23 +2331,6 @@ namespace Maunz.Api.Infra.Banco.Migracoes
                         .IsRequired();
                 });
 
-            modelBuilder.Entity("Maunz.Api.Modulos.Pedidos.Dominio.ContaReceber", b =>
-                {
-                    b.HasOne("Maunz.Api.Modulos.Usuarios.Dominio.Usuario", null)
-                        .WithMany()
-                        .HasForeignKey("AtualizadoPor");
-
-                    b.HasOne("Maunz.Api.Modulos.Usuarios.Dominio.Usuario", null)
-                        .WithMany()
-                        .HasForeignKey("CriadoPor");
-
-                    b.HasOne("Maunz.Api.Modulos.Pedidos.Dominio.Pedido", null)
-                        .WithMany()
-                        .HasForeignKey("PedidoId")
-                        .OnDelete(DeleteBehavior.NoAction)
-                        .IsRequired();
-                });
-
             modelBuilder.Entity("Maunz.Api.Modulos.Pedidos.Dominio.HistoricoStatus", b =>
                 {
                     b.HasOne("Maunz.Api.Modulos.Pedidos.Dominio.Pedido", null)
@@ -2283,6 +2486,65 @@ namespace Maunz.Api.Infra.Banco.Migracoes
                         .WithMany()
                         .HasForeignKey("SolicitacaoId")
                         .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Maunz.Api.Modulos.Receber.Dominio.ContaReceber", b =>
+                {
+                    b.HasOne("Maunz.Api.Modulos.Usuarios.Dominio.Usuario", null)
+                        .WithMany()
+                        .HasForeignKey("AtualizadoPor");
+
+                    b.HasOne("Maunz.Api.Modulos.Usuarios.Dominio.Usuario", null)
+                        .WithMany()
+                        .HasForeignKey("CriadoPor");
+
+                    b.HasOne("Maunz.Api.Modulos.Pedidos.Dominio.Pedido", null)
+                        .WithMany()
+                        .HasForeignKey("PedidoId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Maunz.Api.Modulos.Receber.Dominio.Devolucao", b =>
+                {
+                    b.HasOne("Maunz.Api.Modulos.Usuarios.Dominio.Usuario", null)
+                        .WithMany()
+                        .HasForeignKey("CriadoPor");
+
+                    b.HasOne("Maunz.Api.Modulos.Receber.Dominio.FormaPagamento", null)
+                        .WithMany()
+                        .HasForeignKey("Forma")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.HasOne("Maunz.Api.Modulos.Pedidos.Dominio.Pedido", null)
+                        .WithMany()
+                        .HasForeignKey("PedidoId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Maunz.Api.Modulos.Receber.Dominio.Recebimento", b =>
+                {
+                    b.HasOne("Maunz.Api.Modulos.Receber.Dominio.ContaReceber", null)
+                        .WithMany()
+                        .HasForeignKey("ContaId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.HasOne("Maunz.Api.Modulos.Usuarios.Dominio.Usuario", null)
+                        .WithMany()
+                        .HasForeignKey("CriadoPor");
+
+                    b.HasOne("Maunz.Api.Modulos.Usuarios.Dominio.Usuario", null)
+                        .WithMany()
+                        .HasForeignKey("EstornadoPor");
+
+                    b.HasOne("Maunz.Api.Modulos.Receber.Dominio.FormaPagamento", null)
+                        .WithMany()
+                        .HasForeignKey("Forma")
+                        .OnDelete(DeleteBehavior.NoAction)
                         .IsRequired();
                 });
 
