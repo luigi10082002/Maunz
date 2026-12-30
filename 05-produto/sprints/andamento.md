@@ -1,12 +1,10 @@
 # Andamento das sprints
 
-Desde 30/12/2026 (ordem do usuário): sprints seguem sem parar, com **commit local e sem push** até o usuário mandar. Cada pacote fica pronto com o QA local aprovado e o documento atualizado. Dúvidas sem recomendação do arquiteto vão para [duvidas.md](duvidas.md).
+Desde 30/12/2026 (ordem do usuário): as sprints seguem sem parar, com commit, push e PR por pacote; merge com o GitHub Actions verde e o QA de acordo. Dúvidas sem recomendação do arquiteto vão para [duvidas.md](duvidas.md). A revisão de cada sprint com o usuário fica anotada aqui, sem parar o trabalho.
 
-## Para fazer quando o usuário mandar o push
+## Revisões de sprint pendentes
 
-- Publicar as branches `sprint/*` e abrir um PR por pacote (ou por sprint), com `Closes #n`.
-- Criar no GitHub as issues das sprints S6 em diante e atualizar o quadro.
-- Revisão de cada sprint com o usuário, etiqueta `marco-AAAA-MM-DD` e milestone fechado.
+(nenhuma ainda)
 
 ## Pacotes
 
