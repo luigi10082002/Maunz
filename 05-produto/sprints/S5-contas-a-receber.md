@@ -71,7 +71,14 @@ Etiquetas: `modulo:receber`, `tipo:tarefa`. Tabelas, enums, gatilhos, classes `R
 - CA103: Dado o papeleiro, quando desativa uma forma ou muda o máximo de parcelas, então vale nos próximos recebimentos. Testes: `patch_forma_200`, `patch_versao_antiga_409`, `parcelas_fora_1_24_422`, `cliente_403`.
 
 ### P2 · Registrar recebimento e passar a "Sinal pago"
-Etiquetas: `modulo:receber`, `tipo:historia`. Recusa o sinal sem o aceite dos termos (RN63; a coluna já existe no pedido, o texto e a rota de aceite vêm junto). Trava o pedido (`TravarAsync`), grava, recalcula, muda a situação, chama `EntregaAPartirDe` (ou `nova_entrega`), define o vencimento do saldo e grava o aviso, tudo numa transação. Inclui RN70 no aceite e o GET das cobranças do pedido.
+Etiquetas: `modulo:receber`, `tipo:historia`. **Feito em 30/12/2026** (documento 1.41). Decisões, Propostas (RN95 a RN97, CA144, CA145):
+- Confirmação quando o valor difere do que falta na cobrança, limitado ao saldo do pedido.
+- Aceite dos termos exigido para todo recebimento em "Aguardando sinal" (sinal 0% não); texto vazio e versão nova não o invalidam.
+- Papeleiro não aceita por cliente com conta (409); recebimento repetido responde 201 com o mesmo registro.
+- Prazo conta do recebimento mais recente; nova entrega anterior ao pagamento é ignorada; sem limite para data retroativa.
+- Questões 36 (aceite no balcão) e 37 (data retroativa). As rotas de termos saíram do P5 para o P2.
+
+Recusa o sinal sem o aceite dos termos (RN63; a coluna já existe no pedido, o texto e a rota de aceite vêm junto). Trava o pedido (`TravarAsync`), grava, recalcula, muda a situação, chama `EntregaAPartirDe` (ou `nova_entrega`), define o vencimento do saldo e grava o aviso, tudo numa transação. Inclui RN70 no aceite e o GET das cobranças do pedido.
 
 - CA36: Dado um recebimento enviado, quando a tela repete com a mesma chave, então há um só registro. Testes: `repetido_mesmo_resultado`, `simultaneo_um_registro`, `chave_com_outro_corpo_409`.
 - CA38: Testes: `cartao_3x_um_registro`, `pix_parcelado_422`, `parcelas_acima_do_maximo_422`, `forma_inativa_422`.

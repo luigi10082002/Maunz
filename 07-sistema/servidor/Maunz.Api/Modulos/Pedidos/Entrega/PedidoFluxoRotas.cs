@@ -208,6 +208,8 @@ public sealed class PedidoFluxoRotas : IRotas
         vigente.AceitarPeloPapeleiro(prazo, agora);
         banco.Add(historico!);
         var sinal = Precos.Sinal(vigente.Total, vigente.PercentualSinal!.Value);
+        // Sem sinal a pagar, nada mais tiraria o pedido de "Aguardando sinal" (RN70).
+        if (sinal == 0) banco.Add(pedido.MudarSituacao(StatusPedido.SinalPago, QuemMuda.Papeleiro, new(SinalCoberto: true), usuario.Id, agora).Historico!);
         var papelaria = await banco.Papelarias.AsNoTracking().SingleAsync(ct);
         var entrega = Pedido.EntregaNoAceite(sinal, papelaria.Hoje(agora), prazo);
         if (entrega is { } data) pedido.PreverEntrega(data);

@@ -41,4 +41,5 @@ module.exports = [
   ['1.38', '26/12/2026', 'Planejamento das sprints 5 a 11 e decisões: aceite antes do sinal, excedente devolvido, fotos por 90 dias, exclusão confirmada pelo papeleiro, sobra ao estoque, um caixa e venda pelo aceite (RN63 a RN68).'],
   ['1.39', '26/12/2026', 'Todas as recomendações do planejamento das sprints 5 a 11 aceitas pelo usuário (RN69 a RN94, UC19 a UC24 e CA101 a CA143).'],
   ['1.40', '27/12/2026', 'Sprint 5, P1: tabelas e domínio do contas a receber e rotas das formas de pagamento no servidor, com recebimentos e devoluções protegidos no banco (proposta).'],
+  ['1.41', '30/12/2026', 'Sprint 5, P2: recebimento, passagem a Sinal pago com entrega e vencimento do saldo, cobranças do pedido e aceite das regras de cancelamento no servidor (RN95 a RN97, propostas; questões 36 e 37).'],
 ];

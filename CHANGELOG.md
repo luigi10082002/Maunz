@@ -9,6 +9,8 @@ Cada pacote de alterações entra aqui, do mais novo para o mais antigo, com a s
 - Documento 1.39: todas as recomendações do planejamento das sprints 5 a 11 aceitas pelo usuário (RN69 a RN94, UC19 a UC24, CA101 a CA143).
 - S5 P1 (#37): banco e domínio do contas a receber: tabelas de formas, recebimentos e devoluções, cálculo do saldo, rotas das formas de pagamento e sinal de 0% levado a "Sinal pago" na migração.
 - Documento 1.40: Sprint 5, P1.
+- S5 P2 (#38): registro do recebimento (com chave de idempotência), passagem a "Sinal pago" com entrega e vencimento do saldo, cobranças do pedido, aceite dos termos (RN63) e sinal de 0% no aceite (RN70).
+- Documento 1.41: Sprint 5, P2.
 
 ## marco-2026-12-25 · Sprint 4, Pedidos
 

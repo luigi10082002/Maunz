@@ -9,5 +9,8 @@ public static class ReceberModulo
     public static IServiceCollection AddReceber(this IServiceCollection servicos) =>
         servicos
             .AddSingleton<IValidator<FormaPagamentoEntrada>, FormaPagamentoValidador>()
-            .AddSingleton<IRotas, FormaPagamentoRotas>();
+            .AddSingleton<IRotas, FormaPagamentoRotas>()
+            .AddSingleton<IValidator<RecebimentoEntrada>, RecebimentoValidador>()
+            .AddSingleton<IRotas, RecebimentoRotas>()
+            .AddSingleton<IRotas, TermosRotas>();
 }
