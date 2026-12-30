@@ -4,7 +4,7 @@ Desde 30/12/2026 (ordem do usuário): as sprints seguem sem parar, com commit, p
 
 ## Revisões de sprint pendentes
 
-- **S5 · Contas a receber:** servidor pronto em 30/12/2026 (P1 a P5, documento 1.40 a 1.44). Falta a revisão com o usuário; depois dela, etiqueta `marco-AAAA-MM-DD` e milestone fechado.
+- **S5 · Contas a receber:** revisada e aprovada pelo usuário em 30/12/2026; etiqueta `marco-2026-12-30` e milestone fechado.
 
 ## Dívidas de teste
 
