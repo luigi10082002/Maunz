@@ -66,6 +66,9 @@ public sealed class Pedido : RegistroComRastro
         sinal == 0 ? EntregaAPartirDe(aceite, prazoProducaoDias) : null;
     public void PreverEntrega(DateOnly data) => EntregaPrevista = data;
 
+    /// <summary>Sem o sinal coberto, o prazo não corre (RN71).</summary>
+    public void LimparEntrega() => EntregaPrevista = null;
+
     /// <summary>A linha do histórico da criação (sem situação anterior).</summary>
     public HistoricoStatus HistoricoDaCriacao() => new(Id, null, Status, CriadoPor, null, CriadoEm);
 

@@ -7,3 +7,6 @@ Dúvidas que surgiram durante as sprints e que o arquiteto não tinha recomenda�
 | 30/12/2026 | S5 P2 | Questão 34: texto das regras de cancelamento (vem da papelaria, com orientação jurídica). | Aceite permitido com o texto vazio (Proposto pelo arquiteto), para não parar os recebimentos. O texto precisa existir antes da produção real. |
 | 30/12/2026 | S5 P2 | Questão 36: o papeleiro pode aceitar os termos por um cliente que tem conta (venda no balcão)? | Mantido como a RN63 Definida: só o próprio cliente aceita; o papeleiro recebe 409. |
 | 30/12/2026 | S5 P2 | Questão 37: há limite para registrar recebimento com data passada? | Sem limite por ora; data futura é recusada. Rever com o caixa (S10). |
+| 30/12/2026 | S5 P3 | Questão 38: avisar o cliente de estorno e devolução? | Sem aviso (Proposto pelo arquiteto, RN98). |
+| 30/12/2026 | S5 P3 | Questão 39: como corrigir uma devolução lançada errado? | Sem correção por ora; o arquiteto propõe estorno de devolução, com motivo, em pacote próprio antes da S10. |
+| 30/12/2026 | S5 P3 | Questão 40: a RN49 prevê desistência depois do início da produção, mas a RN59 não deixa cancelar em produção; a devolução por desistência só vale em pedido cancelado (RN99). | Mantidas as regras atuais; essa devolução não pode ser registrada até a papelaria decidir. |

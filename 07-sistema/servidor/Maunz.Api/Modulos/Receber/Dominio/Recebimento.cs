@@ -32,4 +32,11 @@ public sealed class Recebimento
     public string? MotivoEstorno { get; private set; }
     public DateTimeOffset CriadoEm { get; private set; }
     public Guid? CriadoPor { get; private set; }
+
+    public void Estornar(string motivo, Guid? usuarioId, DateTimeOffset agora)
+    {
+        MotivoEstorno = motivo;
+        EstornadoPor = usuarioId;
+        EstornadoEm = agora;
+    }
 }
