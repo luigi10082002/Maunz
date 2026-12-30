@@ -58,7 +58,9 @@ public sealed class RecebimentoRotas : IRotas
         var pedido = await banco.Pedidos.AsNoTracking().SingleOrDefaultAsync(p => p.Id == id, ct);
         // CA11: o pedido de outra pessoa responde como o que não existe.
         if (pedido is null || (!equipe && pedido.ClienteId != usuario.ClienteId)) return PedidoRotas.NaoEncontrado();
-        return Results.Ok(await LerAsync(banco, pedido, ct));
+        var resposta = await LerAsync(banco, pedido, ct);
+        // A sugestão de devolução é só da equipe: antes das compras, o cliente criaria expectativa errada (RN100).
+        return Results.Ok(equipe ? resposta : resposta with { DevolucaoSugerida = null });
     }
 
     private static async Task<IResult> Registrar(Guid id, RecebimentoEntrada corpo, [FromHeader(Name = "Idempotency-Key")] string? chave,
@@ -140,9 +142,7 @@ public sealed class RecebimentoRotas : IRotas
         // O lado é o da papelaria, mesmo quando quem registra é o financeiro.
         banco.Add(pedido.MudarSituacao(StatusPedido.SinalPago, QuemMuda.Papeleiro, new(SinalCoberto: true), usuarioId, agora).Historico!);
         // A nova entrega combinada numa solicitação prevalece (RN58), se não for anterior ao pagamento (RN97).
-        var combinada = await banco.Solicitacoes
-            .Where(s => s.PedidoId == pedido.Id && s.Status == StatusSolicitacao.Aceita && s.NovaEntrega != null)
-            .OrderByDescending(s => s.RespondidoEm).Select(s => s.NovaEntrega).FirstOrDefaultAsync(ct);
+        var combinada = await NovaEntregaAceitaAsync(banco, pedido.Id, ct);
         var prazo = await banco.PedidoVersoes.Where(v => v.Id == pedido.VersaoVigenteId).Select(v => v.PrazoProducaoDias).SingleAsync(ct);
         // Em partes, o sinal se completa no pagamento mais recente.
         var pagoEm = recebimentos.Where(r => r.EstornadoEm is null).Max(r => r.RecebidoEm);
@@ -152,10 +152,15 @@ public sealed class RecebimentoRotas : IRotas
         saldo?.Cobrar(saldo.Valor, entrega, usuarioId, agora);
     }
 
-    private sealed record Dinheiro(List<ContaReceber> Contas, List<Recebimento> Recebimentos, List<Devolucao> Devolucoes, Saldo Saldo);
+    internal static Task<DateOnly?> NovaEntregaAceitaAsync(MaunzDbContext banco, Guid pedidoId, CancellationToken ct) =>
+        banco.Solicitacoes
+            .Where(s => s.PedidoId == pedidoId && s.Status == StatusSolicitacao.Aceita && s.NovaEntrega != null)
+            .OrderByDescending(s => s.RespondidoEm).Select(s => s.NovaEntrega).FirstOrDefaultAsync(ct);
+
+    internal sealed record Dinheiro(List<ContaReceber> Contas, List<Recebimento> Recebimentos, List<Devolucao> Devolucoes, Saldo Saldo);
 
     /// <summary>Tudo do pedido, também os recebimentos de cobranças canceladas (RN69).</summary>
-    private static async Task<Dinheiro> DinheiroAsync(MaunzDbContext banco, Pedido pedido, CancellationToken ct)
+    internal static async Task<Dinheiro> DinheiroAsync(MaunzDbContext banco, Pedido pedido, CancellationToken ct)
     {
         var contas = await banco.ContasReceber.AsNoTracking().Where(c => c.PedidoId == pedido.Id).OrderBy(c => c.Tipo).ToListAsync(ct);
         var ids = contas.Select(c => c.Id).ToList();
@@ -167,20 +172,25 @@ public sealed class RecebimentoRotas : IRotas
         return new(contas, recebimentos, devolucoes, Saldo.De(total, sinal, recebimentos, devolucoes));
     }
 
-    private static async Task<CobrancasDoPedidoResposta> LerAsync(MaunzDbContext banco, Pedido pedido, CancellationToken ct)
+    internal static async Task<CobrancasDoPedidoResposta> LerAsync(MaunzDbContext banco, Pedido pedido, CancellationToken ct)
     {
-        var (contas, recebimentos, _, saldo) = await DinheiroAsync(banco, pedido, ct);
+        var (contas, recebimentos, devolucoes, saldo) = await DinheiroAsync(banco, pedido, ct);
         var porConta = recebimentos.ToLookup(r => r.ContaId);
+        var cancelado = pedido.Status == StatusPedido.Cancelado;
+        // Sugestão: antes da compra, tudo (RN49); o custo já retido numa devolução não volta a ser sugerido.
+        // Até o módulo 5 não se sabe se houve compra: o custo é o papeleiro quem informa.
+        decimal? sugerida = cancelado ? Math.Max(0m, saldo.Liquido - devolucoes.Sum(d => d.CustoRetido)) : null;
         return new(pedido.Id, PedidoRotas.Texto(pedido.Status), saldo.Total, saldo.Sinal, saldo.Liquido,
-            pedido.Status == StatusPedido.Cancelado ? 0m : saldo.APagar, saldo.Excedente, pedido.EntregaPrevista,
+            cancelado ? 0m : saldo.APagar, saldo.Excedente, pedido.EntregaPrevista,
             [.. contas.Select(c => new CobrancaResposta(c.Id, PedidoRotas.Texto(c.Tipo), c.Valor, c.Vencimento, c.CanceladaEm is not null,
-                [.. porConta[c.Id].Select(RecebimentoResposta.De)]))]);
+                [.. porConta[c.Id].Select(RecebimentoResposta.De)]))],
+            [.. devolucoes.OrderBy(d => d.CriadoEm).ThenBy(d => d.Id).Select(DevolucaoResposta.De)], sugerida);
     }
 
     private static IResult Registrado(Recebimento recebimento, CobrancasDoPedidoResposta pedido) =>
         Results.Created($"/api/v1/pedidos/{pedido.PedidoId}/cobrancas", new RecebimentoRegistradoResposta(RecebimentoResposta.De(recebimento), pedido));
 
-    private static IResult ChaveReusada() => Recusado("Esta chave de envio já foi usada com outros dados.");
+    internal static IResult ChaveReusada() => Recusado("Esta chave de envio já foi usada com outros dados.");
 
     private static IResult CobrancaNaoEncontrada() => Results.Problem(title: "Cobrança não encontrada.", statusCode: StatusCodes.Status404NotFound);
 }

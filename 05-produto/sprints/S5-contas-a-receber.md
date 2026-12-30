@@ -88,7 +88,12 @@ Recusa o sinal sem o aceite dos termos (RN63; a coluna já existe no pedido, o t
 - CA106: Dado um cliente, quando lê as cobranças, então vê só as dos próprios pedidos. Testes: `dono_200`, `outro_404`, `cliente_nao_registra_403`.
 
 ### P3 · Estorno e devolução
-Etiquetas: `modulo:receber`, `tipo:historia`. Estorno, devolução, sugestão de valor no cancelamento e revisão de `AplicarPropostaAsync` e do cancelamento: **o líquido soma recebimentos também de cobranças canceladas**.
+Etiquetas: `modulo:receber`, `tipo:historia`. **Feito em 30/12/2026** (documento 1.42). Decisões, Propostas (RN98 a RN100, CA146 a CA148):
+- Estorno: 409 se o líquido ficaria negativo; repetido responde 200; sem aviso ao cliente. Nova entrega aceita volta a valer, mesmo anterior ao pagamento desfeito (leitura literal da RN71).
+- Devolução: desistência só em cancelado; excedente até o excedente; valor mais custo até o líquido; forma desativada e data futura recusadas. Sugestão só para a equipe.
+- Fica para pacote próprio, antes da S10: estorno de devolução (questão 39). Questões 38 (aviso) e 40 (desistência em produção).
+
+Estorno, devolução, sugestão de valor no cancelamento e revisão de `AplicarPropostaAsync` e do cancelamento: **o líquido soma recebimentos também de cobranças canceladas**.
 
 - CA107: Dado um sinal pago, quando é estornado, então volta a "Aguardando sinal" (RN71). Testes: `estorno_volta_situacao`, `estorno_em_producao_nao_muda`, `estorno_sem_motivo_422`, `estorno_repetido`.
 - CA41: Dado desistência antes da compra com R$ 40 pagos, então a devolução é R$ 40. Teste: `devolucao_sinal_inteiro`.

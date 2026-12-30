@@ -20,7 +20,8 @@ public sealed record CobrancaResposta(Guid Id, string Tipo, decimal Valor, DateO
 
 /// <summary>A situação do dinheiro de um pedido: a cobertura é do pedido, não de cada cobrança (RN69).</summary>
 public sealed record CobrancasDoPedidoResposta(Guid PedidoId, string Situacao, decimal Total, decimal Sinal, decimal Recebido,
-    decimal APagar, decimal Excedente, DateOnly? EntregaPrevista, IReadOnlyList<CobrancaResposta> Cobrancas);
+    decimal APagar, decimal Excedente, DateOnly? EntregaPrevista, IReadOnlyList<CobrancaResposta> Cobrancas,
+    IReadOnlyList<DevolucaoResposta> Devolucoes, decimal? DevolucaoSugerida);
 
 public sealed record RecebimentoRegistradoResposta(RecebimentoResposta Recebimento, CobrancasDoPedidoResposta Pedido);
 

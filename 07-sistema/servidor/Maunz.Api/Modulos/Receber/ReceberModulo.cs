@@ -12,5 +12,8 @@ public static class ReceberModulo
             .AddSingleton<IRotas, FormaPagamentoRotas>()
             .AddSingleton<IValidator<RecebimentoEntrada>, RecebimentoValidador>()
             .AddSingleton<IRotas, RecebimentoRotas>()
-            .AddSingleton<IRotas, TermosRotas>();
+            .AddSingleton<IRotas, TermosRotas>()
+            .AddSingleton<IValidator<EstornoEntrada>, EstornoValidador>()
+            .AddSingleton<IValidator<ValorDevolvidoEntrada>, DevolucaoValidador>()
+            .AddSingleton<IRotas, EstornoEDevolucaoRotas>();
 }

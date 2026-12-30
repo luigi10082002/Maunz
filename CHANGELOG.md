@@ -11,6 +11,8 @@ Cada pacote de alterações entra aqui, do mais novo para o mais antigo, com a s
 - Documento 1.40: Sprint 5, P1.
 - S5 P2 (#38): registro do recebimento (com chave de idempotência), passagem a "Sinal pago" com entrega e vencimento do saldo, cobranças do pedido, aceite dos termos (RN63) e sinal de 0% no aceite (RN70).
 - Documento 1.41: Sprint 5, P2.
+- S5 P3 (#39): estorno de recebimento (com volta a "Aguardando sinal" quando o sinal fica descoberto), devolução idempotente com custo retido e sugestão de valor no cancelamento.
+- Documento 1.42: Sprint 5, P3.
 
 ## marco-2026-12-25 · Sprint 4, Pedidos
 
