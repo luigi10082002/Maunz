@@ -13,6 +13,7 @@ public static class ModeloDeEmail
             "pedido_cancelado" => "foi cancelado",
             "recebimento_registrado" => "teve um pagamento registrado",
             "sinal_pago" => "teve o sinal confirmado",
+            "lembrete_sinal" => "continua aguardando o sinal",
             "pedido_em_producao" => "entrou em produção",
             "pedido_pronto" => "está pronto",
             "pedido_entregue" => "foi entregue",

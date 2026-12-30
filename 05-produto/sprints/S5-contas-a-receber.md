@@ -1,5 +1,7 @@
 # S5 · Contas a receber (etapa 4, módulo 4)
 
+**Sprint terminada em 30/12/2026** (P1 a P5, só servidor); telas no marco Front.
+
 Rascunho de planejamento, 26/12/2026. Só servidor. Recomendações aceitas pelo usuário: **Definidas em 26/12/2026**.
 
 ## 1. Objetivo e escopo
@@ -112,7 +114,12 @@ Rota de situação sobre `Situacoes`; avisos `pedido_em_producao`, `pedido_pront
 - CA35: Testes: `entrega_com_saldo_422_mostra_falta`, `entrega_paga_grava_entregue_em`, `salto_de_situacao_422` (CA83), `versao_antiga_409`, `repetir_situacao_nao_duplica_historico`.
 
 ### P5 · Cobranças em aberto, termos e lembrete
-Etiquetas: `modulo:receber`, `tipo:historia`. Lista paginada (situação calculada: aberta, vencida, paga, cancelada), termos e serviço diário do lembrete (mesmo padrão de `EnvioDeAvisos`; uma linha `lembrete_sinal` por pedido).
+Etiquetas: `modulo:receber`, `tipo:historia`. **Feito em 30/12/2026** (documento 1.44). Decisões, Propostas (RN103 a RN105, CA151 a CA153):
+- `textoTermos` no GET/PATCH da papelaria; texto diferente sobe a versão.
+- Lembrete a cada papeleiro ativo, uma vez por pedido (mesmo que volte a "Aguardando sinal"), com o modelo de e-mail dos avisos, sem texto próprio.
+- Lista: falta pelo líquido do pedido; sem vencimento no fim; sem filtro vêm todas. Questão 41 (forma de pagamento na lista).
+
+Lista paginada (situação calculada: aberta, vencida, paga, cancelada), termos e serviço diário do lembrete (mesmo padrão de `EnvioDeAvisos`; uma linha `lembrete_sinal` por pedido).
 
 - CA109: Testes: `lista_abertas`, `lista_vencidas`, `paginacao_maximo_100`, `cliente_403`.
 - CA44 (RN63): Dado um cliente antes do sinal, quando aceita os termos, então ficam data, hora e versão; sem o aceite, o recebimento do sinal é recusado (422). Sem conta, o papeleiro registra o aceite. Testes: `aceite_grava_versao`, `versao_mudou_409`, `recebimento_sem_termos_422`, `papeleiro_aceita_por_cliente_sem_conta`.

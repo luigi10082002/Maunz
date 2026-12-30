@@ -1,5 +1,6 @@
 using FluentValidation;
 using Maunz.Api.Infra;
+using Maunz.Api.Modulos.Receber.Aplicacao;
 using Maunz.Api.Modulos.Receber.Entrega;
 
 namespace Maunz.Api.Modulos.Receber;
@@ -15,5 +16,8 @@ public static class ReceberModulo
             .AddSingleton<IRotas, TermosRotas>()
             .AddSingleton<IValidator<EstornoEntrada>, EstornoValidador>()
             .AddSingleton<IValidator<ValorDevolvidoEntrada>, DevolucaoValidador>()
-            .AddSingleton<IRotas, EstornoEDevolucaoRotas>();
+            .AddSingleton<IRotas, EstornoEDevolucaoRotas>()
+            .AddSingleton<IRotas, CobrancaListaRotas>()
+            .AddScoped<LembreteDeSinal>()
+            .AddHostedService<LembreteDiario>();
 }
