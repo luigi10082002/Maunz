@@ -11,6 +11,8 @@ public static class ModeloDeEmail
             "pedido_devolvido" => "voltou para ajustes",
             "pedido_aceito" => "foi aceito",
             "pedido_cancelado" => "foi cancelado",
+            "recebimento_registrado" => "teve um pagamento registrado",
+            "sinal_pago" => "teve o sinal confirmado",
             "solicitacao_criada" => "recebeu uma solicitação",
             "solicitacao_respondida" => "teve a solicitação respondida",
             "solicitacao_confirmada" => "teve a proposta confirmada",

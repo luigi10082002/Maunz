@@ -47,6 +47,14 @@ public sealed class Pedido : RegistroComRastro
     /// <summary>Solicitação criada ou respondida: sobe a versão, para quem viu o pedido antes receber 409.</summary>
     public void SolicitacaoMudou(Guid? usuarioId, DateTimeOffset agora) => Alterar(usuarioId, agora);
 
+    /// <summary>Aceite das regras de cancelamento, antes do sinal (RN63).</summary>
+    public void AceitarTermos(short versao, Guid? usuarioId, DateTimeOffset agora)
+    {
+        TermosAceitosEm = agora;
+        TermosVersao = versao;
+        Alterar(usuarioId, agora);
+    }
+
     /// <summary>
     /// A entrega conta, em dias corridos, do pagamento do sinal (RN48); sem sinal, do aceite.
     /// O módulo 4 usa ao registrar o pagamento, e a mesma data é o vencimento do saldo (RN40).
