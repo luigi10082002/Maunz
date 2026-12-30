@@ -49,7 +49,8 @@ public sealed class PapelariaRotas : IRotas
         if (papelaria.Versao != versao!.Value) return Respostas.VersaoAntiga();
 
         papelaria.Atualizar(dados.Nome!, dados.Telefone, dados.PercentualSinal!.Value, (short?)dados.DiasRetencaoFoto,
-            (short)dados.AnosRetencaoFinanceiro!.Value, (short)dados.DiasLembreteSinal!.Value, dados.TextoConfirmacao!, dados.Fuso ?? papelaria.Fuso);
+            (short)dados.AnosRetencaoFinanceiro!.Value, (short)dados.DiasLembreteSinal!.Value, dados.TextoConfirmacao!, dados.Fuso ?? papelaria.Fuso,
+            dados.TextoTermos ?? papelaria.TextoTermos);
         var mudados = banco.Entry(papelaria).Properties.Where(p => p.IsModified).Select(p => p.Metadata.GetColumnName()).ToList();
         if (mudados.Count == 0) return Results.Ok(PapelariaResposta.De(papelaria));
         // A papelaria é a única linha e não tem id em uuid: a auditoria usa o id vazio.

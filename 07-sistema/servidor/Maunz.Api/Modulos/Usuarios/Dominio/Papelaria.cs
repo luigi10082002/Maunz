@@ -24,8 +24,14 @@ public sealed class Papelaria
     public uint Versao { get; private set; }
 
     public void Atualizar(string nome, string? telefone, decimal percentualSinal, short? diasRetencaoFoto, short anosRetencaoFinanceiro,
-        short diasLembreteSinal, string textoConfirmacao, string fuso)
+        short diasLembreteSinal, string textoConfirmacao, string fuso, string textoTermos)
     {
+        // Texto novo é versão nova: quem ainda não pagou o sinal pode aceitar de novo (RN63).
+        if (textoTermos != TextoTermos)
+        {
+            TextoTermos = textoTermos;
+            VersaoTermos++;
+        }
         Fuso = fuso;
         Nome = nome;
         Telefone = telefone;

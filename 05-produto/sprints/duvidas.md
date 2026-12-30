@@ -10,3 +10,4 @@ Dúvidas que surgiram durante as sprints e que o arquiteto não tinha recomenda�
 | 30/12/2026 | S5 P3 | Questão 38: avisar o cliente de estorno e devolução? | Sem aviso (Proposto pelo arquiteto, RN98). |
 | 30/12/2026 | S5 P3 | Questão 39: como corrigir uma devolução lançada errado? | Sem correção por ora; o arquiteto propõe estorno de devolução, com motivo, em pacote próprio antes da S10. |
 | 30/12/2026 | S5 P3 | Questão 40: a RN49 prevê desistência depois do início da produção, mas a RN59 não deixa cancelar em produção; a devolução por desistência só vale em pedido cancelado (RN99). | Mantidas as regras atuais; essa devolução não pode ser registrada até a papelaria decidir. |
+| 30/12/2026 | S5 P5 | Questão 41: a RF63 (Definida) pede a forma de pagamento nas cobranças em aberto, mas a forma só existe no recebimento. | A lista não mostra a forma (Proposto pelo arquiteto). |

@@ -44,4 +44,5 @@ module.exports = [
   ['1.41', '30/12/2026', 'Sprint 5, P2: recebimento, passagem a Sinal pago com entrega e vencimento do saldo, cobranças do pedido e aceite das regras de cancelamento no servidor (RN95 a RN97, propostas; questões 36 e 37).'],
   ['1.42', '30/12/2026', 'Sprint 5, P3: estorno de recebimento, devolução e sugestão de valor no cancelamento no servidor (RN98 a RN100 e CA146 a CA148, propostos; questões 38 a 40).'],
   ['1.43', '30/12/2026', 'Sprint 5, P4: produção, pronto e entrega no servidor, com recusa sem o pagamento e aviso ao cliente (RN101, RN102, CA149 e CA150, propostos).'],
+  ['1.44', '30/12/2026', 'Sprint 5, P5: lista das cobranças, texto das regras de cancelamento e lembrete do sinal no servidor, encerrando a sprint (RN103 a RN105 e CA151 a CA153, propostos; questão 41).'],
 ];

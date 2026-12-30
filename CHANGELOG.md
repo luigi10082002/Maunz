@@ -15,6 +15,8 @@ Cada pacote de alterações entra aqui, do mais novo para o mais antigo, com a s
 - Documento 1.42: Sprint 5, P3.
 - S5 P4 (#40): rota de situação do pedido (produção, pronto, entregue), com recusa sem sinal ou sem saldo dizendo o que falta, data de entrega gravada e avisos ao cliente com conta.
 - Documento 1.43: Sprint 5, P4.
+- S5 P5 (#41): lista paginada das cobranças com situação calculada (aberta, vencida, paga, cancelada), edição do texto dos termos pela papelaria (texto novo sobe a versão) e lembrete diário do sinal em aberto ao papeleiro.
+- Documento 1.44: Sprint 5, P5.
 
 ## marco-2026-12-25 · Sprint 4, Pedidos
 

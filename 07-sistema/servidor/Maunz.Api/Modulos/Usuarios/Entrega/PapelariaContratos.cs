@@ -4,22 +4,26 @@ using Maunz.Api.Modulos.Usuarios.Dominio;
 
 namespace Maunz.Api.Modulos.Usuarios.Entrega;
 
-/// <summary>Corpo do PATCH: os dados inteiros. Telefone e prazo das fotos podem ficar vazios; sem o fuso, fica o que havia.</summary>
+/// <summary>Corpo do PATCH: os dados inteiros. Telefone, prazo das fotos e texto dos termos podem ficar vazios; sem o fuso ou o texto dos termos, fica o que havia.</summary>
 public sealed record PapelariaEntrada(string? Nome, string? Telefone, decimal? PercentualSinal, int? DiasRetencaoFoto,
-    int? AnosRetencaoFinanceiro, int? DiasLembreteSinal, string? TextoConfirmacao, uint? Versao = null, string? Fuso = null)
+    int? AnosRetencaoFinanceiro, int? DiasLembreteSinal, string? TextoConfirmacao, uint? Versao = null, string? Fuso = null,
+    string? TextoTermos = null)
 {
     public PapelariaEntrada Normalizar() => this with
     {
         Nome = Normalizacao.TextoOuNulo(Nome), Telefone = Normalizacao.TextoOuNulo(Telefone), TextoConfirmacao = Normalizacao.TextoOuNulo(TextoConfirmacao),
         Fuso = Normalizacao.TextoOuNulo(Fuso),
+        // Vazio apaga o texto; só a quebra de linha diferente não é mudança.
+        TextoTermos = TextoTermos?.ReplaceLineEndings("\n").Trim(),
     };
 }
 
 public sealed record PapelariaResposta(string Nome, string? Telefone, decimal PercentualSinal, short? DiasRetencaoFoto,
-    short AnosRetencaoFinanceiro, short DiasLembreteSinal, short VersaoTermos, string TextoConfirmacao, string Fuso, uint Versao)
+    short AnosRetencaoFinanceiro, short DiasLembreteSinal, short VersaoTermos, string TextoConfirmacao, string Fuso, uint Versao,
+    string TextoTermos)
 {
     public static PapelariaResposta De(Papelaria p) => new(p.Nome, p.Telefone, p.PercentualSinal, p.DiasRetencaoFoto,
-        p.AnosRetencaoFinanceiro, p.DiasLembreteSinal, p.VersaoTermos, p.TextoConfirmacao, p.Fuso, p.Versao);
+        p.AnosRetencaoFinanceiro, p.DiasLembreteSinal, p.VersaoTermos, p.TextoConfirmacao, p.Fuso, p.Versao, p.TextoTermos);
 }
 
 public sealed class PapelariaValidador : AbstractValidator<PapelariaEntrada>
@@ -41,5 +45,6 @@ public sealed class PapelariaValidador : AbstractValidator<PapelariaEntrada>
             .When(x => x.Fuso is not null);
         RuleFor(x => x.TextoConfirmacao).NotEmpty().WithMessage("Informe o texto de confirmação.")
             .MaximumLength(1000).WithMessage("O texto passa de 1000 letras.");
+        RuleFor(x => x.TextoTermos).MaximumLength(10_000).WithMessage("As regras passam de 10.000 letras.");
     }
 }
