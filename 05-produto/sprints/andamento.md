@@ -28,7 +28,7 @@ Lacunas apontadas pelo QA que não bloquearam o pacote:
 | S5 | P3 · Estorno e devolução | #39 | Pronto (PR #44) | c87d38c |
 | S5 | P4 · Produção, pronto e entrega | #40 | Pronto (PR #45) | 160e3b5 |
 | S5 | P5 · Cobranças, termos e lembrete | #41 | Pronto (PR #51) | 3a0e855 |
-| S6 | P1 · Rotina de exclusão das fotos | #46 | Em revisão (PR) | |
+| S6 | P1 · Rotina de exclusão das fotos | #46 | Pronto (PR #52) | 725156c |
 | S6 | P2 · Cópia dos dados do titular | #47 | A fazer | |
 | S6 | P3 · Exclusão e anonimização | #48 | A fazer | |
 | S6 | P4 · Revisão de segurança e auditoria | #49 | A fazer | |
