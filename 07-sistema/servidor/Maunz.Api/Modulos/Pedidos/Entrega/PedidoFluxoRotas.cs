@@ -8,13 +8,14 @@ using Maunz.Api.Modulos.Pedidos.Aplicacao;
 using Maunz.Api.Modulos.Pedidos.Dominio;
 using Maunz.Api.Modulos.Usuarios.Dominio;
 using Maunz.Api.Modulos.Receber.Dominio;
+using Maunz.Api.Modulos.Receber.Entrega;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
 namespace Maunz.Api.Modulos.Pedidos.Entrega;
 
 /// <summary>
-/// Resumo, envio, devolução e aceite. As três mudanças de situação travam a linha do pedido até o fim da transação,
+/// Resumo, envio, devolução, aceite e, depois do sinal, produção, pronto e entrega. As mudanças de situação travam a linha do pedido até o fim da transação,
 /// e gravam histórico e avisos (outbox) junto com o dado.
 /// </summary>
 public sealed class PedidoFluxoRotas : IRotas
@@ -60,6 +61,15 @@ public sealed class PedidoFluxoRotas : IRotas
             .Produces<PedidoResposta>()
             .ProducesValidationProblem(StatusCodes.Status422UnprocessableEntity)
             .ProducesProblem(StatusCodes.Status409Conflict);
+
+        grupo.MapPost("/situacao", MudarSituacao)
+            .RequireAuthorization("papeleiro")
+            .WithName("MudarSituacaoDoPedido")
+            .WithSummary("Leva o pedido a em_producao, pronto ou entregue. Sem o pagamento, recusa dizendo o que falta. Repetir não duplica nada.")
+            .Produces<PedidoResposta>()
+            .ProducesValidationProblem(StatusCodes.Status422UnprocessableEntity)
+            .ProducesProblem(StatusCodes.Status409Conflict)
+            .ProducesProblem(StatusCodes.Status503ServiceUnavailable);
     }
 
     internal static IResult Recusado(string motivo) => Results.Problem(title: motivo, statusCode: StatusCodes.Status409Conflict);
@@ -218,6 +228,54 @@ public sealed class PedidoFluxoRotas : IRotas
         if (vigente.Total - sinal > 0) banco.Add(new ContaReceber(id, TipoCobranca.Saldo, vigente.Total - sinal, entrega, usuario.Id, agora));
         await AvisarClienteAsync(banco, pedido, "pedido_aceito", agora, ct);
         return await ConcluirAsync(banco, transacao, id, ct);
+    }
+
+    private static async Task<IResult> MudarSituacao(Guid id, SituacaoEntrada corpo, [FromHeader(Name = "If-Match")] string? seNaoMudou,
+        MaunzDbContext banco, UsuarioAtual usuario, TimeProvider relogio, CancellationToken ct)
+    {
+        var validacao = new ValidationResult();
+        var versao = CadastroComum.LerVersao(seNaoMudou) ?? corpo.Versao;
+        if (versao is null) validacao.Errors.Add(new("versao", "Informe a versão atual (If-Match ou campo versao)."));
+        // As outras situações têm rota própria (envio, aceite, pagamento, cancelamento).
+        StatusPedido[] destinos = [StatusPedido.EmProducao, StatusPedido.Pronto, StatusPedido.Entregue];
+        var para = destinos.Where(s => PedidoRotas.Texto(s) == corpo.Situacao).Cast<StatusPedido?>().FirstOrDefault();
+        if (para is null) validacao.Errors.Add(new("situacao", "A situação deve ser em_producao, pronto ou entregue."));
+        if (!validacao.IsValid) return Respostas.Invalido(validacao);
+
+        await using var transacao = await banco.Database.BeginTransactionAsync(ct);
+        if (await TravarAsync(banco, id, ct) is not { } pedido) return PedidoRotas.NaoEncontrado();
+        // Já está lá: o reenvio devolve o pedido como está, mesmo com a versão de antes.
+        if (pedido.Status == para) return Results.Ok(await PedidoRotas.CarregarAsync(banco, id, ct));
+        if (pedido.Versao != versao!.Value) return Respostas.VersaoAntiga();
+
+        var saldo = (await RecebimentoRotas.DinheiroAsync(banco, pedido, ct)).Saldo;
+        var condicoes = new CondicoesDaMudanca(SinalCoberto: saldo.SinalCoberto, SaldoPago: saldo.SaldoPago,
+            SolicitacaoAberta: await PedidoSolicitacaoRotas.TemAbertaAsync(banco, id, ct));
+        if (FaltaPagar(pedido.Status, para!.Value, saldo) is { } falta) return Campo("situacao", falta);
+        var agora = relogio.GetUtcNow();
+        var (historico, recusa) = pedido.MudarSituacao(para.Value, QuemMuda.Papeleiro, condicoes, usuario.Id, agora);
+        if (recusa is not null) return Campo("situacao", recusa);
+
+        banco.Add(historico!);
+        // S9 (produção): a baixa de estoque da entrada em produção entra aqui, na mesma transação.
+        await AvisarClienteAsync(banco, pedido, $"pedido_{PedidoRotas.Texto(para.Value)}", agora, ct);
+        return await ConcluirAsync(banco, transacao, id, ct);
+    }
+
+    /// <summary>
+    /// Produção só com o sinal coberto e entrega só com o saldo pago (RN41). Diz quanto falta, também antes de
+    /// "Sinal pago", quando a tabela 7.2 só diria que a mudança não existe.
+    /// </summary>
+    private static string? FaltaPagar(StatusPedido de, StatusPedido para, Saldo saldo)
+    {
+        var (motivo, falta) = (de, para) switch
+        {
+            (StatusPedido.AguardandoSinal or StatusPedido.SinalPago, StatusPedido.EmProducao) =>
+                ("O sinal ainda não foi pago por inteiro", saldo.Sinal - saldo.Liquido),
+            (StatusPedido.Pronto, StatusPedido.Entregue) => ("Há saldo em aberto", saldo.APagar),
+            _ => ("", 0m),
+        };
+        return falta > 0 ? $"{motivo}: faltam R$ {falta.ToString("N2", System.Globalization.CultureInfo.GetCultureInfo("pt-BR"))}." : null;
     }
 
     private static async Task GravarConsumoAsync(MaunzDbContext banco, PedidoVersao versao, CancellationToken ct)

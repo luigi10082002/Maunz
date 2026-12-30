@@ -79,6 +79,9 @@ public sealed record DevolucaoEntrada(string? Comentario, int? Versao = null, de
 /// <summary>Dias corridos de produção, contados do pagamento do sinal.</summary>
 public sealed record AceiteEntrada(int? PrazoProducaoDias, int? Versao = null);
 
+/// <summary><c>Situacao</c>: em_producao, pronto ou entregue.</summary>
+public sealed record SituacaoEntrada(string? Situacao, int? Versao = null);
+
 public sealed record ResumoResposta(Guid Id, int Numero, string Situacao, IReadOnlyList<ItemResposta> Itens, decimal Ajuste, decimal Total,
     decimal PercentualSinal, decimal Sinal, decimal Saldo, string TextoConfirmacao, int Versao);
 
