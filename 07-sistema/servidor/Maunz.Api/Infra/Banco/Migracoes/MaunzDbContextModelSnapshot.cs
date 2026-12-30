@@ -82,6 +82,10 @@ namespace Maunz.Api.Infra.Banco.Migracoes
                         .HasColumnName("criado_em")
                         .HasDefaultValueSql("now()");
 
+                    b.Property<string>("ErroExclusao")
+                        .HasColumnType("text")
+                        .HasColumnName("erro_exclusao");
+
                     b.Property<DateTimeOffset?>("ExcluidoEm")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("excluido_em");
@@ -100,6 +104,12 @@ namespace Maunz.Api.Infra.Banco.Migracoes
                         .HasColumnType("bigint")
                         .HasColumnName("tamanho_bytes");
 
+                    b.Property<short>("TentativasExclusao")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("smallint")
+                        .HasDefaultValue((short)0)
+                        .HasColumnName("tentativas_exclusao");
+
                     b.Property<TipoArquivo>("Tipo")
                         .HasColumnType("tipo_arquivo")
                         .HasColumnName("tipo");
@@ -113,12 +123,18 @@ namespace Maunz.Api.Infra.Banco.Migracoes
                     b.HasIndex("Chave")
                         .IsUnique();
 
+                    b.HasIndex("CriadoEm")
+                        .HasDatabaseName("arquivo_a_excluir")
+                        .HasFilter("excluido_em IS NULL");
+
                     b.HasIndex("UsuarioId")
                         .HasDatabaseName("arquivo_usuario");
 
                     b.ToTable("arquivo", null, t =>
                         {
                             t.HasCheckConstraint("ck_arquivo_tamanho_bytes", "tamanho_bytes > 0");
+
+                            t.HasCheckConstraint("ck_arquivo_tentativas_exclusao", "tentativas_exclusao >= 0");
                         });
                 });
 
@@ -1983,7 +1999,9 @@ namespace Maunz.Api.Infra.Banco.Migracoes
                         .HasColumnName("dias_lembrete_sinal");
 
                     b.Property<short?>("DiasRetencaoFoto")
+                        .ValueGeneratedOnAdd()
                         .HasColumnType("smallint")
+                        .HasDefaultValue((short)90)
                         .HasColumnName("dias_retencao_foto");
 
                     b.Property<string>("Fuso")

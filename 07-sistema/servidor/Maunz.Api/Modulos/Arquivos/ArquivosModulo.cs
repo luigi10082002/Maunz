@@ -9,6 +9,7 @@ public static class ArquivosModulo
     public static IServiceCollection AddArquivos(this IServiceCollection servicos, IConfiguration config)
     {
         servicos.Configure<OpcoesArmazenamento>(config.GetSection("Armazenamento"));
+        servicos.AddScoped<ExclusaoDeFotos>().AddHostedService<ExclusaoDiaria>();
         return servicos.AddSingleton<Armazenamento>().AddSingleton<IRotas, ArquivoRotas>();
     }
 }

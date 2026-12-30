@@ -10,9 +10,14 @@ Desde 30/12/2026 (ordem do usuário): as sprints seguem sem parar, com commit, p
 
 Lacunas apontadas pelo QA que não bloquearam o pacote:
 
+- S6 P1: a rotina apaga do armazenamento antes de gravar no banco; se o banco falhar logo depois, a foto fica como "viva" até a rodada seguinte (imagem quebrada nesse intervalo) e a falha só vai para o log, sem `erro_exclusao`. Sem teste do agendamento (`ExclusaoDiaria`) nem de a rotina pular a foto que está sendo anexada a uma solicitação.
 - S5 P5: pedido sem linha no histórico nunca recebe lembrete (sem teste; na prática o aceite sempre grava histórico).
 - S5 P4: concorrência na rota de situação (duas mudanças simultâneas) e teste de 503 nela.
 - S5 P3: duas devoluções com chaves diferentes que somam exatamente o líquido.
+
+## Defeitos achados de passagem
+
+- Dois logins diferentes (contas Keycloak distintas) com o mesmo e-mail dão erro 500 no vínculo da conta (visto pelo dev no S6 P1; não corrigido). Deve virar 409 ou um aviso claro.
 
 ## Pacotes
 
@@ -22,8 +27,8 @@ Lacunas apontadas pelo QA que não bloquearam o pacote:
 | S5 | P2 · Recebimento e "Sinal pago" | #38 | Pronto (PR #43) | f3176e3 |
 | S5 | P3 · Estorno e devolução | #39 | Pronto (PR #44) | c87d38c |
 | S5 | P4 · Produção, pronto e entrega | #40 | Pronto (PR #45) | 160e3b5 |
-| S5 | P5 · Cobranças, termos e lembrete | #41 | Em revisão (PR) | |
-| S6 | P1 · Rotina de exclusão das fotos | #46 | A fazer | |
+| S5 | P5 · Cobranças, termos e lembrete | #41 | Pronto (PR #51) | 3a0e855 |
+| S6 | P1 · Rotina de exclusão das fotos | #46 | Em revisão (PR) | |
 | S6 | P2 · Cópia dos dados do titular | #47 | A fazer | |
 | S6 | P3 · Exclusão e anonimização | #48 | A fazer | |
 | S6 | P4 · Revisão de segurança e auditoria | #49 | A fazer | |

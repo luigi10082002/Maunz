@@ -97,7 +97,7 @@ public sealed partial class MaunzDbContext(DbContextOptions<MaunzDbContext> opco
             e.Property(x => x.Nome).HasColumnName("nome").HasMaxLength(120);
             e.Property(x => x.Telefone).HasColumnName("telefone").HasMaxLength(20);
             e.Property(x => x.PercentualSinal).HasColumnName("percentual_sinal").HasColumnType("numeric(5,2)").HasDefaultValue(50m);
-            e.Property(x => x.DiasRetencaoFoto).HasColumnName("dias_retencao_foto");
+            e.Property(x => x.DiasRetencaoFoto).HasColumnName("dias_retencao_foto").HasDefaultValue((short)90);
             e.Property(x => x.AnosRetencaoFinanceiro).HasColumnName("anos_retencao_financeiro").HasDefaultValue((short)5);
             e.Property(x => x.DiasLembreteSinal).HasColumnName("dias_lembrete_sinal").HasDefaultValue((short)3);
             e.Property(x => x.VersaoTermos).HasColumnName("versao_termos").HasDefaultValue((short)1);

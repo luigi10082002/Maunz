@@ -111,13 +111,15 @@ public sealed class PedidoRotas : IRotas
         var versao = await banco.PedidoVersoes.AsNoTracking().Include(v => v.Itens).ThenInclude(i => i.Opcoes).SingleAsync(v => v.Id == pedido.VersaoVigenteId, ct);
         var catalogo = new CatalogoDosItens(banco);
         var rascunho = pedido.Status == StatusPedido.Rascunho;
+        var fotos = versao.Itens.SelectMany(i => PersonalizacaoGravada.Ler(i.Personalizacao).ArquivoIds()).Distinct().ToList();
+        var removidas = await banco.Arquivos.Where(a => fotos.Contains(a.Id) && a.ExcluidoEm != null).Select(a => a.Id).ToListAsync(ct);
         var itens = new List<ItemResposta>();
         var avaliados = new List<(AvaliacaoDoItem, int)>();
         foreach (var item in versao.Itens.OrderBy(i => i.Sequencia))
         {
             var agora = rascunho ? await catalogo.AvaliarAsync(item, ct) : null;
             if (agora is not null) avaliados.Add((agora, item.Quantidade));
-            itens.Add(ItemResposta.De(item, agora));
+            itens.Add(ItemResposta.De(item, agora, removidas));
         }
         var total = rascunho ? AvaliacaoDoItem.Total(avaliados, versao.Ajuste) : versao.Total;
         return new(pedido.Id, pedido.Numero, pedido.ClienteId, cliente, Texto(pedido.Status), Texto(pedido.Canal), total, pedido.CriadoEm, pedido.Versao, itens);
@@ -150,6 +152,7 @@ public sealed class PedidoRotas : IRotas
         var agora = relogio.GetUtcNow();
         var canal = corpo.Canal switch { "site" => CanalPedido.Site, "whatsapp" => CanalPedido.Whatsapp, _ => CanalPedido.Balcao };
         await using var transacao = await banco.Database.BeginTransactionAsync(ct);
+        if (!await fotos.SegurarAsync(ct)) return FotoApagada(validacao);
         var pedido = new Pedido(corpo.ClienteId!.Value, canal, usuario.Id, agora);
         banco.AddRange(pedido, pedido.HistoricoDaCriacao());
         await banco.SaveChangesAsync(ct);
@@ -184,7 +187,8 @@ public sealed class PedidoRotas : IRotas
             return Results.Problem(title: "Só rascunho pode ter os itens trocados.", statusCode: StatusCodes.Status409Conflict);
 
         var gravados = await banco.Itens.AsNoTracking().Include(i => i.Opcoes).Where(i => i.VersaoId == pedido.VersaoVigenteId).ToDictionaryAsync(i => i.Id, ct);
-        var itens = await MontarAsync(banco, new(banco, usuario, pedido.ClienteId, id), corpo.Itens!, gravados, validacao, ct);
+        var fotos = new FotosDoPedido(banco, usuario, pedido.ClienteId, id);
+        var itens = await MontarAsync(banco, fotos, corpo.Itens!, gravados, validacao, ct);
         if (!validacao.IsValid) return Respostas.Invalido(validacao);
 
         await using var transacao = await banco.Database.BeginTransactionAsync(ct);
@@ -198,6 +202,7 @@ public sealed class PedidoRotas : IRotas
         {
             return Respostas.VersaoAntiga();
         }
+        if (!await fotos.SegurarAsync(ct)) return FotoApagada(validacao);
         var vigente = await banco.PedidoVersoes.Include(v => v.Itens).ThenInclude(i => i.Opcoes).SingleAsync(v => v.Id == pedido.VersaoVigenteId, ct);
         banco.Itens.RemoveRange(vigente.Itens);
         banco.Itens.AddRange(itens); // o id já vem preenchido: sem o Add, o EF tomaria o item como já gravado
@@ -210,6 +215,12 @@ public sealed class PedidoRotas : IRotas
         await transacao.CommitAsync(ct);
 
         return Results.Ok(await CarregarAsync(banco, id, ct));
+    }
+
+    private static IResult FotoApagada(ValidationResult validacao)
+    {
+        validacao.Errors.Add(new("itens", "Uma das fotos não está mais disponível. Envie de novo."));
+        return Respostas.Invalido(validacao);
     }
 
     /// <summary>Monta cada peça com o catálogo de agora; o que não der vira erro em <c>itens[n]</c>.</summary>

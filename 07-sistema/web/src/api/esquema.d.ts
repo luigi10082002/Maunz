@@ -968,6 +968,7 @@ export interface components {
             personalizacao: components["schemas"]["PersonalizacaoEntrada"];
             motivo: null | string;
             modeloDisponivel: boolean;
+            fotosRemovidas: string[];
         };
         ItensEntrada: {
             itens: null | components["schemas"]["ItemEntrada"][];

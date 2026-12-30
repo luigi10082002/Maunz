@@ -17,6 +17,21 @@ public sealed class Arquivo(Guid usuarioId, TipoArquivo tipo, string chave, stri
     /// <summary>Quando o conteúdo foi apagado.</summary>
     public DateTimeOffset? ExcluidoEm { get; private set; }
     public DateTimeOffset CriadoEm { get; private set; } = criadoEm;
+    /// <summary>Quantas vezes o armazenamento falhou ao apagar, e o motivo da última.</summary>
+    public short TentativasExclusao { get; private set; }
+    public string? ErroExclusao { get; private set; }
+
+    public void MarcarExcluido(DateTimeOffset agora)
+    {
+        ExcluidoEm = agora;
+        ErroExclusao = null;
+    }
+
+    public void FalharExclusao(string erro)
+    {
+        if (TentativasExclusao < short.MaxValue) TentativasExclusao++;
+        ErroExclusao = erro.Length > 500 ? erro[..500] : erro;
+    }
 
     /// <summary><see cref="Chave"/> é a versão de tela; a de impressão fica ao lado. Apagar a foto apaga as duas.</summary>
     public static string ChaveDeImpressao(string chave) => "impressao/" + chave;

@@ -160,6 +160,11 @@ public sealed class PedidoSolicitacaoRotas : IRotas
         if (await TemAbertaAsync(banco, id, ct)) return Recusado("Já há uma solicitação aberta neste pedido.");
         if (pedido.Versao != versao!.Value) return Respostas.VersaoAntiga();
         if (!Fechado(pedido)) return Recusado("Só pedido fechado e fora da produção aceita solicitação.");
+        if (!await FotosDoPedido.SegurarAsync(banco, anexos, ct))
+        {
+            validacao.Errors.Add(new("arquivos", "Imagem não encontrada."));
+            return Respostas.Invalido(validacao);
+        }
 
         var solicitacao = await AbrirAsync(banco, pedido, TipoSolicitacao.Alteracao, descricao!, usuario.Id, relogio.GetUtcNow(), ct);
         banco.AddRange(anexos.Select(a => new SolicitacaoArquivo(solicitacao.Id, a)));

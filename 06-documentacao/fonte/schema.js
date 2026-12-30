@@ -171,7 +171,9 @@ const grupos = [
       ['tamanho_bytes', 'bigint', 'NOT NULL CHECK (tamanho_bytes > 0)', 'Tamanho do arquivo.'],
       ['largura_px', 'integer', '', 'Largura original, para medir a qualidade.'],
       ['altura_px', 'integer', '', 'Altura original.'],
-      ['excluido_em', 'timestamptz', '', 'Quando o conteúdo foi apagado.'], criado], idx: ['CREATE INDEX arquivo_usuario ON arquivo (usuario_id);'] },
+      ['excluido_em', 'timestamptz', '', 'Quando o conteúdo foi apagado.'],
+      ['tentativas_exclusao', 'smallint', 'NOT NULL DEFAULT 0 CHECK (tentativas_exclusao >= 0)', 'Falhas do armazenamento ao apagar.'],
+      ['erro_exclusao', 'text', '', 'Motivo da última falha ao apagar.'], criado], idx: ['CREATE INDEX arquivo_usuario ON arquivo (usuario_id);', 'CREATE INDEX arquivo_a_excluir ON arquivo (criado_em) WHERE excluido_em IS NULL;'] },
   ] },
   { titulo: 'Pedidos', tabelas: [
     { nome: 'pedido', desc: 'Pedido do cliente. O conteúdo fica nas versões. Quem lançou fica em criado_por.', cols: [id,
