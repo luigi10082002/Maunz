@@ -92,7 +92,7 @@ public sealed class PedidoSolicitacaoRotas : IRotas
 
     private static bool Fechado(Pedido p) => p.Status is StatusPedido.AguardandoSinal or StatusPedido.SinalPago;
 
-    private static Task<bool> TemAbertaAsync(MaunzDbContext banco, Guid pedidoId, CancellationToken ct) =>
+    internal static Task<bool> TemAbertaAsync(MaunzDbContext banco, Guid pedidoId, CancellationToken ct) =>
         banco.Solicitacoes.AnyAsync(s => s.PedidoId == pedidoId && (s.Status == StatusSolicitacao.Pendente || s.Status == StatusSolicitacao.AguardandoCliente), ct);
 
     private static void ValidarVersao(ValidationResult validacao, int? versao)

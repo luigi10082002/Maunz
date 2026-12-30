@@ -102,7 +102,11 @@ Estorno, devolução, sugestão de valor no cancelamento e revisão de `AplicarP
 - CA108: Dado um saldo já pago e uma alteração aceita que muda o total, então o saldo a pagar e o excedente saem certos. Testes: `alteracao_aumenta_apos_quitado`, `alteracao_reduz_gera_excedente`, `cancelado_mantem_recebimentos`.
 
 ### P4 · Produção, pronto e entrega
-Etiquetas: `modulo:receber`, `tipo:historia`. Rota de situação sobre `Situacoes`; avisos `pedido_em_producao`, `pedido_pronto`, `pedido_entregue`. S9 acrescenta a baixa depois.
+Etiquetas: `modulo:receber`, `tipo:historia`. **Feito em 30/12/2026** (documento 1.43). Decisões, Propostas (RN101, RN102, CA149, CA150):
+- Só `em_producao`, `pronto` e `entregue`; recusa 422 em `situacao` com o que falta; repetir responde 200.
+- Solicitação aberta: pendente ou aguardando cliente. Estorno em produção não impede "pronto"; a entrega exige o saldo pago.
+
+Rota de situação sobre `Situacoes`; avisos `pedido_em_producao`, `pedido_pronto`, `pedido_entregue`. S9 acrescenta a baixa depois.
 
 - CA09 e CA34: Testes: `producao_sem_sinal_422`, `producao_sinal_parcial_422`, `producao_com_sinal_200`, `producao_com_solicitacao_aberta_422`.
 - CA35: Testes: `entrega_com_saldo_422_mostra_falta`, `entrega_paga_grava_entregue_em`, `salto_de_situacao_422` (CA83), `versao_antiga_409`, `repetir_situacao_nao_duplica_historico`.

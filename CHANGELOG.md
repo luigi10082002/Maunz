@@ -13,6 +13,8 @@ Cada pacote de alterações entra aqui, do mais novo para o mais antigo, com a s
 - Documento 1.41: Sprint 5, P2.
 - S5 P3 (#39): estorno de recebimento (com volta a "Aguardando sinal" quando o sinal fica descoberto), devolução idempotente com custo retido e sugestão de valor no cancelamento.
 - Documento 1.42: Sprint 5, P3.
+- S5 P4 (#40): rota de situação do pedido (produção, pronto, entregue), com recusa sem sinal ou sem saldo dizendo o que falta, data de entrega gravada e avisos ao cliente com conta.
+- Documento 1.43: Sprint 5, P4.
 
 ## marco-2026-12-25 · Sprint 4, Pedidos
 

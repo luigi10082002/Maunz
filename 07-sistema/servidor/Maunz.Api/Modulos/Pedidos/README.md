@@ -9,6 +9,7 @@ Mesma divisão de `Usuarios`. O P1 (#17) traz as tabelas e o domínio (`Dominio/
 - **Envio:** exige a conferência e o total visto no resumo (se o preço mudou, 409); remonta os itens pelo catálogo de agora e congela (RN57).
 - **Devolução:** a versão enviada fica como registro; o rascunho segue numa versão nova.
 - **Aceite:** trava a linha do pedido; grava consumo, cobranças e a data de entrega; repetido devolve o pedido sem gravar. Daí em diante o banco recusa mudar a versão (RN07).
+- **Produção e entrega (S5 P4):** `POST /{id}/situacao` (papeleiro) leva a `em_producao`, `pronto` ou `entregue`; a cobertura vem do líquido (RN69) e a recusa é 422 em `situacao`, com o que falta. Repetir a situação atual devolve o pedido sem gravar. Avisa o cliente com conta.
 - **Avisos:** só a linha em `notificacao` (o envio do e-mail é o P6). Cliente sem conta não recebe.
 - **Sinal (Proposto):** o % é copiado na versão no envio (`pedido_versao.percentual_sinal`); o aceite cobra por ele, e mudar a configuração depois não afeta o pedido enviado.
 - **Prazo e saldo (Proposto):** o aceite recebe `prazoProducaoDias` (dias corridos), guardado em `pedido_versao.prazo_producao_dias`. O saldo nasce sem vencimento. **Módulo 4:** ao quitar o sinal, usar `Pedido.EntregaAPartirDe(dataDoPagamento, versao.PrazoProducaoDias)` e gravar o resultado em `pedido.entrega_prevista` (`PreverEntrega`) e no vencimento do saldo. Sem sinal (0%), isso já acontece no aceite, a partir dele. Por isso o banco não exige mais vencimento no saldo.

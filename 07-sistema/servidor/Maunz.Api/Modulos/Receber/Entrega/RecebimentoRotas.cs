@@ -107,7 +107,7 @@ public sealed class RecebimentoRotas : IRotas
         // Cobrança já coberta por outra (tudo pago de uma vez): qualquer valor pede confirmação.
         var esperado = Math.Max(0m, Math.Min(faltaNaCobranca, dinheiro.Saldo.APagar));
         if (valor != esperado && !corpo.ConfirmarDiferenca)
-            return Campo("confirmarDiferenca", $"O valor é diferente do que falta nesta cobrança ({esperado.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture)}). Confirme para registrar.");
+            return Campo("confirmarDiferenca", $"O valor é diferente do que falta nesta cobrança (R$ {esperado.ToString("N2", System.Globalization.CultureInfo.GetCultureInfo("pt-BR"))}). Confirme para registrar.");
 
         var recebimento = new Recebimento(id, valor, forma, parcelas, recebidoEm, chave!, usuario.Id, agora);
         banco.AddRange(recebimento, new Auditoria(usuario.Id, "recebimento", recebimento.Id, AcaoAuditoria.Criou, null, agora));
