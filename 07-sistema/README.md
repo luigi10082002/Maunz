@@ -76,6 +76,8 @@ As fotos ficam num armazenamento compatível com S3, fora do banco. Em desenvolv
 
 Configuração (seção `Armazenamento`): `Armazenamento__Endereco` (o mesmo que o navegador usa para baixar), `Armazenamento__Bucket`, `Armazenamento__Usuario`, `Armazenamento__Senha`, `Armazenamento__Regiao` e `Armazenamento__ValidadeDoLinkSegundos`. O bucket precisa existir e ser privado.
 
+Exclusão no prazo (RN64, RN73): uma rotina diária apaga as duas versões quando todos os pedidos que usam a foto venceram. Ela **começa em simulação** (só registra no log): confira o registro e ligue a exclusão com `Fotos__SimularExclusao=false`. O prazo é o da configuração da papelaria (vazio não apaga). O bucket deve ficar sem versionamento, ou a exclusão só marca o objeto.
+
 ## Testes
 
 ```bash

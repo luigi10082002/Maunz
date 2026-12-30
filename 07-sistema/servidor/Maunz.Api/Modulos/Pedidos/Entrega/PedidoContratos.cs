@@ -55,17 +55,21 @@ public sealed record PedidoResumo(Guid Id, int Numero, Guid ClienteId, string Cl
 
 public sealed record EscolhaResposta(string ParteCodigo, Guid OpcaoId, string Nome, decimal Acrescimo, bool Fixa);
 
-/// <summary><c>Motivo</c> preenchido: o item não vale mais no catálogo de agora e fica fora do total.</summary>
+/// <summary>
+/// <c>Motivo</c> preenchido: o item não vale mais no catálogo de agora e fica fora do total.
+/// <c>FotosRemovidas</c>: fotos da personalização já apagadas no prazo (RN64); o pedido segue legível sem a imagem.
+/// </summary>
 public sealed record ItemResposta(Guid Id, Guid ModeloId, string Modelo, int Quantidade, decimal PrecoUnitario, IReadOnlyList<EscolhaResposta> Opcoes, PersonalizacaoEntrada Personalizacao,
-    string? Motivo, bool ModeloDisponivel)
+    string? Motivo, bool ModeloDisponivel, IReadOnlyList<Guid> FotosRemovidas)
 {
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
 
     /// <summary>Sem avaliação (pedido já enviado), vale a cópia gravada.</summary>
-    public static ItemResposta De(ItemVersao i, AvaliacaoDoItem? agora) => new(i.Id, i.ModeloId, JsonSerializer.Deserialize<CopiaModelo>(i.ModeloCopia, Json)!.Nome, i.Quantidade,
+    public static ItemResposta De(ItemVersao i, AvaliacaoDoItem? agora, IReadOnlyCollection<Guid> removidas) => new(i.Id, i.ModeloId, JsonSerializer.Deserialize<CopiaModelo>(i.ModeloCopia, Json)!.Nome, i.Quantidade,
         agora?.PrecoUnitario ?? i.PrecoUnitario,
         i.Opcoes.OrderBy(o => o.ParteCodigo, StringComparer.Ordinal).Select(o => new EscolhaResposta(o.ParteCodigo, o.OpcaoId, o.NomeOpcao, o.Acrescimo, agora?.Fixas.Contains(o.OpcaoId) ?? false)).ToList(),
-        PersonalizacaoDaApi.Ler(i.Personalizacao), agora?.Motivo, agora?.ModeloDisponivel ?? true);
+        PersonalizacaoDaApi.Ler(i.Personalizacao), agora?.Motivo, agora?.ModeloDisponivel ?? true,
+        PersonalizacaoGravada.Ler(i.Personalizacao).ArquivoIds().Where(removidas.Contains).ToList());
 }
 
 public sealed record PedidoResposta(Guid Id, int Numero, Guid ClienteId, string Cliente, string Situacao, string Canal, decimal Total, DateTimeOffset CriadoEm, int Versao, IReadOnlyList<ItemResposta> Itens);

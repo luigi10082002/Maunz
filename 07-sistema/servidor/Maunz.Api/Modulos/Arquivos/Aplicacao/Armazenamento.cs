@@ -44,5 +44,8 @@ public sealed class Armazenamento(Microsoft.Extensions.Options.IOptions<OpcoesAr
         return new(url, DateTimeOffset.UtcNow + validade);
     }
 
+    /// <summary>Apagar o que já não existe não é erro: a repetição é segura.</summary>
+    public Task ApagarAsync(string chave, CancellationToken ct) => _cliente.DeleteObjectAsync(_o.Bucket, chave, ct);
+
     public void Dispose() => _cliente.Dispose();
 }

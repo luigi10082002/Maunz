@@ -280,9 +280,12 @@ CREATE TABLE arquivo (
   largura_px integer,
   altura_px integer,
   excluido_em timestamptz,
+  tentativas_exclusao smallint NOT NULL DEFAULT 0 CHECK (tentativas_exclusao >= 0),
+  erro_exclusao text,
   criado_em timestamptz NOT NULL DEFAULT now()
 );
 CREATE INDEX arquivo_usuario ON arquivo (usuario_id);
+CREATE INDEX arquivo_a_excluir ON arquivo (criado_em) WHERE excluido_em IS NULL;
 
 -- Pedidos
 

@@ -47,6 +47,8 @@ Definido (RN65): a exclusão pedida pelo cliente fica pendente até o papeleiro 
 ## 5. Pacotes
 
 ### P1 · Rotina de exclusão das fotos
+**Feito no servidor (documento 1.45), em simulação por padrão.** Propostos: RN106 a RN109 e CA154 a CA158; questão 42.
+
 `modulo:privacidade`, `tipo:historia`. `BackgroundService` diário (mesma proposta do envio de avisos), apaga `chave` e `impressao/chave`, marca `excluido_em`, em lotes e com `FOR UPDATE SKIP LOCKED`. Relógio por `TimeProvider`.
 
 - CA12: Dado o prazo vencido após a entrega, quando a rotina roda, então as duas versões somem e os links falham. Testes (MinIO real): `apaga_duas_versoes`, `link_404_depois`, `dentro_do_prazo_fica`, `prazo_nulo_nao_apaga`.

@@ -12,6 +12,8 @@ namespace Maunz.Api.Modulos.Pedidos.Entrega;
 /// <summary>As fotos que um pedido pode usar e a conferência delas no envio. <paramref name="pedidoId"/> nulo é pedido novo.</summary>
 public sealed class FotosDoPedido(MaunzDbContext banco, UsuarioAtual usuario, Guid clienteId, Guid? pedidoId)
 {
+    private readonly HashSet<Guid> _conferidas = [];
+
     /// <summary>
     /// Valem a foto de quem está gravando, a que já está no pedido e, para o papeleiro, a enviada pela conta do cliente.
     /// </summary>
@@ -25,9 +27,26 @@ public sealed class FotosDoPedido(MaunzDbContext banco, UsuarioAtual usuario, Gu
                     || (usuario.Papeleiro && banco.Clientes.IgnoreQueryFilters().Any(c => c.Id == clienteId && c.UsuarioId == a.UsuarioId))
                     || banco.ItemArquivos.Any(x => x.ArquivoId == a.Id && banco.Itens.Any(i => i.Id == x.ItemId
                         && banco.PedidoVersoes.Any(v => v.Id == i.VersaoId && v.PedidoId == pedidoId)))), ct);
-            if (!vale) erros.Add(new($"personalizacao.fundos.{PedidoRotas.Texto(face)}.arquivoId", "Foto não encontrada."));
+            if (vale) _conferidas.Add(fundo.ArquivoId);
+            else erros.Add(new($"personalizacao.fundos.{PedidoRotas.Texto(face)}.arquivoId", "Foto não encontrada."));
         }
         return erros;
+    }
+
+    /// <summary>Dentro da transação que grava os itens: segura as fotos conferidas. Falso se a rotina apagou alguma nesse meio-tempo.</summary>
+    public Task<bool> SegurarAsync(CancellationToken ct) => SegurarAsync(banco, _conferidas, ct);
+
+    /// <summary>
+    /// A trava compartilhada faz a exclusão no prazo pular o arquivo (<c>SKIP LOCKED</c>) até o fim da transação; se ela chegou
+    /// antes, a consulta espera e já não encontra o que foi apagado.
+    /// </summary>
+    public static async Task<bool> SegurarAsync(MaunzDbContext banco, IReadOnlyCollection<Guid> arquivos, CancellationToken ct)
+    {
+        var ids = arquivos.ToArray();
+        var vivos = await banco.Database
+            .SqlQuery<Guid>($"SELECT id AS \"Value\" FROM arquivo WHERE id = ANY ({ids}) AND excluido_em IS NULL FOR SHARE")
+            .ToListAsync(ct);
+        return vivos.Count == ids.Length;
     }
 
     /// <summary>CA100: nenhuma foto abaixo de 200 dpi no tamanho da área de imagem copiada no item.</summary>

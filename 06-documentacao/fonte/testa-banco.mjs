@@ -166,5 +166,8 @@ await falha('foto que não existe', `insert into item_arquivo select item_id,gen
 await ok('referência na solicitação', `insert into solicitacao_arquivo select id,${arqId('r1')} from solicitacao limit 1`);
 await falha('referência repetida', `insert into solicitacao_arquivo select * from solicitacao_arquivo`);
 await falha('apagar arquivo em uso', `delete from arquivo where chave='f1'`);
+// Exclusão das fotos (S6 P1)
+await ok('falha de exclusão registrada', `update arquivo set tentativas_exclusao=1, erro_exclusao='fora do ar' where chave='f1'`);
+await falha('tentativas de exclusão negativas', `update arquivo set tentativas_exclusao=-1 where chave='f1'`);
 console.log('aceitos:', n);
 if (process.exitCode) console.log('Há falhas.');
