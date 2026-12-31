@@ -123,6 +123,39 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/teste/papeleiro": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/usuarios": {
         parameters: {
             query?: never;
@@ -771,6 +804,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/compras/necessidades": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** O que comprar para os pedidos com sinal pago e em produção, por fornecedor preferido (incluirMinimo soma o estoque mínimo). */
+        get: operations["ListarNecessidadesDeCompra"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/arquivos": {
         parameters: {
             query?: never;
@@ -1273,6 +1323,15 @@ export interface components {
             /** Format: int32 */
             versao?: null | number | string;
         };
+        FornecedorNecessidadeResposta: {
+            /** Format: uuid */
+            fornecedorId: string;
+            nome: string;
+            /** Format: int32 */
+            prazoEntregaDias: null | number | string;
+            condicaoPagamento: null | string;
+            insumos: components["schemas"]["NecessidadeResposta"][];
+        };
         FornecedorResposta: {
             /** Format: uuid */
             id: string;
@@ -1411,6 +1470,14 @@ export interface components {
             motivo: null | string;
             modeloDisponivel: boolean;
             fotosRemovidas: string[];
+        };
+        ItemSemConsumoResposta: {
+            /** Format: uuid */
+            pedidoId: string;
+            /** Format: int32 */
+            numero: number | string;
+            /** Format: int16 */
+            sequencia: number | string;
         };
         ItensEntrada: {
             itens: null | components["schemas"]["ItemEntrada"][];
@@ -1634,6 +1701,35 @@ export interface components {
             /** Format: int32 */
             versao: number | string;
         };
+        NecessidadeResposta: {
+            /** Format: uuid */
+            insumoId: string;
+            nome: string;
+            unidade: string;
+            /** Format: double */
+            consumo: number | string;
+            /** Format: double */
+            saldo: number | string;
+            /** Format: double */
+            aReceber: number | string;
+            /** Format: double */
+            estoqueMinimo: number | string;
+            /** Format: double */
+            necessidade: number | string;
+            /** Format: double */
+            quantidadePorEmbalagem: null | number | string;
+            /** Format: double */
+            embalagens: null | number | string;
+            /** Format: double */
+            quantidadeComprar: number | string;
+            pedidos: components["schemas"]["PedidoAtendidoResposta"][];
+        };
+        NecessidadesResposta: {
+            fornecedores: components["schemas"]["FornecedorNecessidadeResposta"][];
+            semFornecedor: components["schemas"]["NecessidadeResposta"][];
+            previsao: components["schemas"]["PrevisaoResposta"][];
+            itensSemConsumo: components["schemas"]["ItemSemConsumoResposta"][];
+        };
         OpcaoEntrada: {
             /** Format: uuid */
             id: null | string;
@@ -1735,6 +1831,14 @@ export interface components {
             /** Format: int32 */
             versao?: null | number | string;
         };
+        PedidoAtendidoResposta: {
+            /** Format: uuid */
+            pedidoId: string;
+            /** Format: int32 */
+            numero: number | string;
+            /** Format: double */
+            quantidade: number | string;
+        };
         PedidoDeDadosEntrada: {
             tipo: null | string;
         };
@@ -1806,6 +1910,14 @@ export interface components {
         PersonalizacaoEntrada: {
             queroAlgoDiferente: null | string;
             fundos?: null | components["schemas"]["FundosEntrada"];
+        };
+        PrevisaoResposta: {
+            /** Format: uuid */
+            insumoId: string;
+            nome: string;
+            unidade: string;
+            /** Format: double */
+            quantidade: number | string;
         };
         ProblemDetails: {
             type?: null | string;
@@ -5602,6 +5714,46 @@ export interface operations {
             };
             /** @description Service Unavailable */
             503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    ListarNecessidadesDeCompra: {
+        parameters: {
+            query?: {
+                incluirMinimo?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NecessidadesResposta"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };

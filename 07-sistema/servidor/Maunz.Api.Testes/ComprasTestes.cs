@@ -15,7 +15,7 @@ namespace Maunz.Api.Testes;
 
 /// <summary>Banco e embalagem de Compras (CA119).</summary>
 [Collection(BancoColecao.Nome)]
-public sealed class ComprasTestes(BancoFixture banco) : IAsyncLifetime
+public sealed partial class ComprasTestes(BancoFixture banco) : IAsyncLifetime
 {
     private ApiFactory _api = null!;
     private HttpClient _estoque = null!;

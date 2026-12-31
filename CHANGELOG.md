@@ -72,3 +72,5 @@ Cada pacote de alterações entra aqui, do mais novo para o mais antigo, com a s
 
 ## 2026-12-18 · S1 · Protótipo e validação
 - Protótipo do caderno wire-o em 3D aprovado pela papelaria. Marco `marco-2026-12-18`.
+- S7 P2 (#58): lista de compras no servidor (`GET /api/v1/compras/necessidades`): consumo dos pedidos com sinal pago e em produção menos saldo e compras enviadas, arredondado em embalagens, por fornecedor preferido, com previsão dos que aguardam sinal e itens sem consumo à parte.
+- Documento 1.51: Sprint 7, P2.

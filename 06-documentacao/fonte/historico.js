@@ -51,4 +51,5 @@ module.exports = [
   ['1.48', '31/12/2026', 'Sprint 6, P4: segurança e auditoria no servidor, com limites de uso, log sem dado pessoal e consultas do admin (RN116 a RN120 e CA171 a CA174, propostos; questão 43).'],
   ['1.49', '31/12/2026', 'Sprint 6, P5: cópia de segurança cifrada, com o banco do Keycloak, e restauração testada; Sprint 6 concluída no servidor (RN121, RN122 e CA175 a CA177, propostos; questão 44).'],
   ['1.50', '31/12/2026', 'Sprint 7, P1: banco, domínio e embalagem de compra no servidor, iniciando a etapa 6 (RN123, RN124, CA178 e CA179, propostos).'],
+  ['1.51', '31/12/2026', 'Sprint 7, P2: lista de compras no servidor (RN125, RN126, CA180 e CA181, propostos).'],
 ];
