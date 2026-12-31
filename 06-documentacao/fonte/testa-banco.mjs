@@ -179,5 +179,22 @@ await falha('tipo de pedido que não existe', pt('portabilidade', 'pendente'));
 await falha('situação que não existe', pt('copia', 'enviado'));
 await falha('pedido de titular sem cliente', `insert into pedido_titular(tipo) values('copia')`);
 await falha('apagar cliente com pedido de dados', `delete from cliente where id in (select cliente_id from pedido_titular)`);
+// Anonimização (S6 P3)
+await falha('tirar o contato sem anonimizar', `update cliente set email=null,telefone=null where nome='Balcão'`);
+await ok('cliente anonimizado sem contato', `update cliente set nome='Cliente anonimizado',email=null,telefone=null,anonimizado_em=now(),excluido_em=now() where nome='Balcão'`);
+await db.exec(`insert into historico_status(pedido_id,para,observacao) select id,'enviado','recado da Ana' from pedido where numero=1`);
+const limpezas = [
+  ['texto do item aceito', `update item_versao set personalizacao='{}'`],
+  ['observação do histórico', `update historico_status set observacao=null where observacao is not null`],
+  ['motivo do estorno', `update recebimento set motivo_estorno='Removido.' where motivo_estorno is not null`],
+  ['motivo da devolução', `update devolucao set motivo='Removido.'`],
+];
+for (const [nome, sql] of limpezas) await falha(nome + ' fora da anonimização', sql);
+const anon = (sql) => `set maunz.anonimizacao='on'; ${sql}; set maunz.anonimizacao='off'`;
+for (const [nome, sql] of limpezas) await ok(nome + ' na anonimização', anon(sql));
+await falha('quantidade do item, mesmo anonimizando', anon(`update item_versao set quantidade=9`));
+await falha('valor recebido, mesmo anonimizando', anon(`update recebimento set valor=1 where motivo_estorno is not null`));
+await falha('valor devolvido, mesmo anonimizando', anon(`update devolucao set valor=1`));
+await falha('apagar histórico, mesmo anonimizando', anon(`delete from historico_status`));
 console.log('aceitos:', n);
 if (process.exitCode) console.log('Há falhas.');

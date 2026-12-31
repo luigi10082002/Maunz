@@ -797,7 +797,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Pede a cópia dos próprios dados (tipo "copia"); já nasce atendida. */
+        /** Pede a cópia (tipo "copia", já atendida) ou a exclusão ("exclusao", pendente) dos próprios dados. */
         post: operations["PedirMeusDados"];
         delete?: never;
         options?: never;
@@ -839,6 +839,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/pedidos-de-dados": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Pedidos dos titulares, o mais antigo primeiro (status opcional; tamanho até 100). */
+        get: operations["ListarPedidosDeDados"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/pedidos-de-dados/{id}/recusa": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Recusa uma exclusão pendente, com motivo; repetir não muda nada. */
+        post: operations["RecusarPedidoDeDados"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/clientes/{id}/anonimizacao": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Confirma a exclusão dos dados (RN65, RN74). Sem volta; repetir só insiste na conta do Keycloak. */
+        post: operations["AnonimizarCliente"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -852,6 +903,18 @@ export interface components {
             prazoProducaoDias: null | number | string;
             /** Format: int32 */
             versao?: null | number | string;
+        };
+        AnonimizacaoEntrada: {
+            /** Format: int32 */
+            versao: null | number | string;
+            confirmacao: null | boolean;
+        };
+        AnonimizacaoResposta: {
+            /** Format: uuid */
+            clienteId: string;
+            /** Format: date-time */
+            anonimizadoEm: string;
+            conta: string;
         };
         AreaEntrada: {
             face: null | string;
@@ -1372,6 +1435,15 @@ export interface components {
             /** Format: int32 */
             tamanho: number | string;
         };
+        ListaPaginadaOfPedidoDeDadosNaFilaResposta: {
+            itens: components["schemas"]["PedidoDeDadosNaFilaResposta"][];
+            /** Format: int32 */
+            total: number | string;
+            /** Format: int32 */
+            pagina: number | string;
+            /** Format: int32 */
+            tamanho: number | string;
+        };
         ListaPaginadaOfPedidoResumo: {
             itens: components["schemas"]["PedidoResumo"][];
             /** Format: int32 */
@@ -1597,6 +1669,22 @@ export interface components {
         PedidoDeDadosEntrada: {
             tipo: null | string;
         };
+        PedidoDeDadosNaFilaResposta: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            clienteId: string;
+            cliente: string;
+            /** Format: int32 */
+            clienteVersao: number | string;
+            tipo: string;
+            status: string;
+            motivo: null | string;
+            /** Format: date-time */
+            pedidoEm: string;
+            /** Format: date-time */
+            atendidoEm: null | string;
+        };
         PedidoDeDadosResposta: {
             /** Format: uuid */
             id: string;
@@ -1606,6 +1694,7 @@ export interface components {
             pedidoEm: string;
             /** Format: date-time */
             atendidoEm: null | string;
+            motivo: null | string;
         };
         PedidoEntrada: {
             /** Format: uuid */
@@ -1684,6 +1773,9 @@ export interface components {
             recebidoEm: string;
             /** Format: date-time */
             estornadoEm: null | string;
+        };
+        RecusaEntrada: {
+            motivo: null | string;
         };
         RespostaEntrada: {
             decisao: null | string;
@@ -5519,6 +5611,15 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
             /** @description Unprocessable Entity */
             422: {
                 headers: {
@@ -5619,6 +5720,199 @@ export interface operations {
             };
             /** @description Not Found */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    ListarPedidosDeDados: {
+        parameters: {
+            query?: {
+                status?: string;
+                pagina?: number | string;
+                tamanho?: number | string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ListaPaginadaOfPedidoDeDadosNaFilaResposta"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    RecusarPedidoDeDados: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RecusaEntrada"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PedidoDeDadosResposta"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
+                };
+            };
+        };
+    };
+    AnonimizarCliente: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AnonimizacaoEntrada"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AnonimizacaoResposta"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };

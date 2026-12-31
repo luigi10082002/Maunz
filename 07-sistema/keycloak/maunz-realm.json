@@ -59,6 +59,12 @@
   },
   "users": [
     {
+      "username": "service-account-maunz-api",
+      "enabled": true,
+      "serviceAccountClientId": "maunz-api",
+      "clientRoles": { "realm-management": ["manage-users"] }
+    },
+    {
       "username": "cliente.dev",
       "enabled": true,
       "emailVerified": true,
@@ -132,6 +138,19 @@
     }
   ],
   "clients": [
+    {
+      "clientId": "maunz-api",
+      "name": "Maunz (servidor: remove contas excluídas)",
+      "enabled": true,
+      "publicClient": false,
+      "protocol": "openid-connect",
+      "standardFlowEnabled": false,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": true,
+      "defaultClientScopes": ["web-origins", "acr", "profile", "roles", "basic", "email", "kc-admin-api"],
+      "secret": "maunz_api_dev"
+    },
     {
       "clientId": "maunz-web",
       "name": "Maunz (site)",

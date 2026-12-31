@@ -250,6 +250,10 @@ namespace Maunz.Api.Infra.Banco.Migracoes
                         .HasColumnName("id")
                         .HasDefaultValueSql("gen_random_uuid()");
 
+                    b.Property<DateTimeOffset?>("AnonimizadoEm")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("anonimizado_em");
+
                     b.Property<DateTimeOffset>("AtualizadoEm")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("timestamp with time zone")
@@ -321,7 +325,7 @@ namespace Maunz.Api.Infra.Banco.Migracoes
 
                     b.ToTable("cliente", null, t =>
                         {
-                            t.HasCheckConstraint("ck_cliente_contato", "email IS NOT NULL OR telefone IS NOT NULL");
+                            t.HasCheckConstraint("ck_cliente_contato", "anonimizado_em IS NOT NULL OR email IS NOT NULL OR telefone IS NOT NULL");
 
                             t.HasCheckConstraint("ck_cliente_versao", "versao > 0");
                         });

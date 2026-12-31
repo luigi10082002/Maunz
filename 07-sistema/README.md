@@ -59,6 +59,12 @@ O cliente vê e mexe só nos próprios pedidos (o resto é 404). Devolução, ac
 
 Quem já tem o Keycloak rodando (o realm não é reimportado): em `http://localhost:8080`, realm maunz, ligue "User registration" e "Verify email" (Realm settings, Login), configure o SMTP `mailpit`, porta 1025 (Email), ligue o idioma pt-BR como padrão (Realm settings, Localization), copie para lá os textos de `localizationTexts` do arquivo do realm e crie o grupo `clientes` com o papel `cliente`, marcado como grupo padrão.
 
+## Exclusão dos dados (conta de serviço do Keycloak)
+
+A anonimização (`POST /api/v1/clientes/{id}/anonimizacao`) remove a conta do cliente pela Admin API, com o client `maunz-api` (client credentials, papel `manage-users` de `realm-management`). Em desenvolvimento, o realm e o segredo (`maunz_api_dev`) já vêm prontos. Quem já tem o Keycloak rodando precisa recriar o contêiner para reimportar o realm: `docker compose up -d --force-recreate keycloak` (usuários cadastrados à mão no Keycloak se perdem).
+
+Em produção, crie o client no realm, com o escopo de cliente `kc-admin-api` e o papel `manage-users`, e configure `Keycloak__Administracao__ClientId` e `Keycloak__Administracao__ClientSecret` (segredo próprio, nunca o de desenvolvimento). Sem isso, a anonimização funciona, mas a conta volta como `pendente`.
+
 ## E-mails
 
 Cada mudança de pedido grava o aviso em `notificacao`, na mesma transação. Um serviço em segundo plano da própria API (`EnvioDeAvisos`, a cada 20 s, `Avisos__IntervaloSegundos`) envia os pendentes por SMTP; uma rodada que falhe é registrada no log, e a seguinte tenta de novo. Se falhar, tenta de novo com espera crescente (1, 2, 4... minutos, até 6 horas); `tentativas` e `ultimo_erro` ficam na linha. Cliente sem conta não recebe.

@@ -301,7 +301,8 @@ public sealed class PedidoFluxoRotas : IRotas
     /// <summary>Cliente sem conta (balcão e WhatsApp) não tem para quem avisar.</summary>
     internal static async Task AvisarClienteAsync(MaunzDbContext banco, Pedido pedido, string tipo, DateTimeOffset agora, CancellationToken ct)
     {
-        var usuario = await banco.Clientes.IgnoreQueryFilters().Where(c => c.Id == pedido.ClienteId).Select(c => c.UsuarioId).SingleAsync(ct);
+        var usuario = await banco.Clientes.IgnoreQueryFilters().Where(c => c.Id == pedido.ClienteId)
+            .Select(c => c.AnonimizadoEm == null ? c.UsuarioId : null).SingleAsync(ct);
         if (usuario is { } id) banco.Add(new Notificacao(id, pedido.Id, tipo, agora));
     }
 

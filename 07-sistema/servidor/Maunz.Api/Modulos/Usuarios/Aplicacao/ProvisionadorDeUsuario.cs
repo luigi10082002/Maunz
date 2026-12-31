@@ -7,6 +7,8 @@ namespace Maunz.Api.Modulos.Usuarios.Aplicacao;
 
 public sealed class TokenInvalidoException(string mensagem) : Exception(mensagem);
 
+public sealed class ContaExcluidaException() : Exception("Os dados desta conta foram excluídos.");
+
 /// <summary>Cria o usuário no primeiro acesso (pelo <c>sub</c> do Keycloak) e mantém nome, e-mail e papéis iguais ao token.</summary>
 public sealed class ProvisionadorDeUsuario(MaunzDbContext banco, TimeProvider relogio)
 {
@@ -46,6 +48,7 @@ public sealed class ProvisionadorDeUsuario(MaunzDbContext banco, TimeProvider re
         }
         else
         {
+            if (usuario.Anonimizado) throw new ContaExcluidaException(); // o token antigo não devolve o nome e o e-mail
             var mudouDados = usuario.AtualizarDados(nome, email, agora);
             var mudouPapeis = usuario.SincronizarPapeis(papeis, agora);
             if (mudouDados || mudouPapeis)
