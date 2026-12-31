@@ -47,6 +47,8 @@ Papéis: financeiro ou papeleiro (`papeleiro_ou_financeiro`, da S5).
 ## 5. Pacotes
 
 ### P1 · Contas a pagar e despesas
+**Feito em 31/12/2026** (documento 1.61; RN146 a RN150 e CA204 a CA207, propostos).
+
 `modulo:financeiro`, `tipo:historia`.
 
 - CA136: Testes: `despesa_201`, `parcelas_somam_o_total` (centavos na última), `vencimento_obrigatorio_422`, `cancelar_paga_409`, `estoque_403`.
@@ -63,6 +65,8 @@ Papéis: financeiro ou papeleiro (`papeleiro_ou_financeiro`, da S5).
 - CA139: Dado saldo inicial e movimentos no mês, quando se consulta, então o saldo final confere (pronto da etapa 9). Testes: `caixa_do_mes`, `estornado_fora`, `devolucao_sai`, `limites_de_data`, `fluxo_previsto_com_abertas`.
 
 ### P4 · Taxa do cartão (só se a questão 1 for "sim")
+**No Backlog** até a questão 1 ser respondida.
+
 `modulo:financeiro`, `tipo:historia`.
 
 - CA sem código (só se a taxa for aceita): Testes: `taxa_copiada_no_recebimento`, `mudar_taxa_nao_altera_antigos`, `caixa_liquido`, `saldo_do_pedido_nao_muda`.

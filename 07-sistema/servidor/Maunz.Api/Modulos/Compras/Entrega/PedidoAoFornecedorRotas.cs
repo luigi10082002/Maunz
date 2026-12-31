@@ -6,6 +6,7 @@ using Maunz.Api.Infra.Entrega;
 using Maunz.Api.Infra.Rastro;
 using Maunz.Api.Modulos.Cadastros.Entrega;
 using Maunz.Api.Modulos.Compras.Dominio;
+using Maunz.Api.Modulos.Pagar.Aplicacao;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
@@ -186,8 +187,12 @@ public sealed class PedidoAoFornecedorRotas : IRotas
         if (compra.Versao != versao) return Respostas.VersaoAntiga();
         if (compra.Status == StatusCompra.Recebida) return Recusada("A compra já foi recebida por inteiro.");
 
-        compra.Cancelar(motivo!, relogio.GetUtcNow());
+        await using var transacao = await banco.Database.BeginTransactionAsync(ct);
+        var agora = relogio.GetUtcNow();
+        compra.Cancelar(motivo!, agora);
+        await ContasDeCompra.CancelarAbertasAsync(banco, id, agora, ct);
         if (!await SalvarAsync(banco, ct)) return Respostas.VersaoAntiga();
+        await transacao.CommitAsync(ct);
         return Results.Ok(await CarregarAsync(banco, id, ct));
     }
 

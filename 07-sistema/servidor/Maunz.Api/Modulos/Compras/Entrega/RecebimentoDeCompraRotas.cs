@@ -4,6 +4,7 @@ using Maunz.Api.Infra.Banco;
 using Maunz.Api.Infra.Entrega;
 using Maunz.Api.Infra.Rastro;
 using Maunz.Api.Modulos.Compras.Dominio;
+using Maunz.Api.Modulos.Pagar.Aplicacao;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using static Maunz.Api.Modulos.Compras.Entrega.PedidoAoFornecedorRotas;
@@ -11,8 +12,8 @@ using static Maunz.Api.Modulos.Compras.Entrega.PedidoAoFornecedorRotas;
 namespace Maunz.Api.Modulos.Compras.Entrega;
 
 /// <summary>
-/// Chegada do material: trava a compra e grava o recebimento, a entrada no estoque, o último custo (RN80) e a situação na
-/// mesma transação.
+/// Chegada do material: trava a compra e grava o recebimento, a entrada no estoque, o último custo (RN80), a conta a pagar
+/// (RN90) e a situação na mesma transação.
 /// </summary>
 public sealed class RecebimentoDeCompraRotas : IRotas
 {
@@ -98,6 +99,7 @@ public sealed class RecebimentoDeCompraRotas : IRotas
         banco.AddRange(entradasNovas.Select(e => new MovimentoEstoque(e.Item.InsumoId, TipoMovimento.EntradaCompra, e.Quantidade,
             e.Item.CustoUnitario, recebimento.Id, e.Item.Id, null, usuario.Id, agora)));
         compra.Receber(itens.Values.All(i => recebido.GetValueOrDefault(i.Id) >= i.QuantidadeTotal), agora);
+        await ContasDeCompra.GerarAsync(banco, compra, itens.Values.Sum(i => i.PrecoTotal), recebidoEm, agora, ct);
         await AtualizarCustosAsync(banco, compra.FornecedorId, entradasNovas.Select(e => e.Item).ToList(), agora, ct);
 
         try

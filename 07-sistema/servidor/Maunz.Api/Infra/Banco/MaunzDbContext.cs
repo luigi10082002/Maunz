@@ -129,6 +129,7 @@ public sealed partial class MaunzDbContext(DbContextOptions<MaunzDbContext> opco
         MapearPedidos(m);
         MapearReceber(m);
         MapearCompras(m);
+        MapearPagar(m);
         MapearEstoque(m);
         MapearArquivos(m);
         MapearPrivacidade(m);

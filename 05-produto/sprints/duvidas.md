@@ -14,3 +14,4 @@ Dúvidas que surgiram durante as sprints e que o arquiteto não tinha recomenda�
 | 31/12/2026 | S6 | Questão 5 do plano da S6: onde ficam as cópias de segurança e quem as confere? | Em aberto; não bloqueia o P2 a P4. Rever no P5 (revisão de segurança). |
 | 31/12/2026 | S6 | Questão 6 do plano da S6: base legal para fotos de crianças e autorização do responsável (13.3). | Em aberto; depende de orientação jurídica. Fotos reais seguem só de teste. |
 | 31/12/2026 | S9 P3 | Cliente que desiste com o pedido já em produção não tem caminho no sistema (o fluxo não volta nem cancela depois de "Em produção"; os insumos já foram baixados). Liga-se à questão 40. | Mantido; a papelaria decide junto com a questão 40. |
+| 31/12/2026 | S10 | Questão 1 do plano da S10 (questão 29 do documento): descontar a taxa do cartão no caixa? O P4 (#82) só existe se a resposta for "sim". | P4 fica no Backlog, fora da sprint, até a papelaria responder. A S10 fecha com P1 a P3. |
