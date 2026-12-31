@@ -24,4 +24,30 @@ public sealed class Compra : RegistroComRastro
     public DateOnly? Previsao { get; private set; }
     public string? Observacao { get; private set; }
     public DateTimeOffset? EnviadaEm { get; private set; }
+
+    /// <summary>Só o rascunho muda (quem chama confere). Os itens são trocados junto, e a auditoria os cita.</summary>
+    public void Atualizar(Guid fornecedorId, DateOnly? previsao, string? observacao, DateTimeOffset agora)
+    {
+        FornecedorId = fornecedorId;
+        Previsao = previsao;
+        Observacao = observacao;
+        MarcarRelacao("itens");
+        Alterar(null, agora);
+    }
+
+    public void Enviar(DateTimeOffset agora)
+    {
+        Status = StatusCompra.Enviada;
+        EnviadaEm = agora;
+        Alterar(null, agora);
+    }
+
+    /// <summary>Deixa de esperar o que falta (RN79); o que já chegou continua no estoque. O motivo fica na observação.</summary>
+    public void Cancelar(string motivo, DateTimeOffset agora)
+    {
+        Status = StatusCompra.Cancelada;
+        var linha = $"Cancelada: {motivo}";
+        Observacao = Observacao is null ? linha : $"{Observacao}\n{linha}";
+        Alterar(null, agora);
+    }
 }

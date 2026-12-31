@@ -10,6 +10,7 @@ Desde 31/12/2026 a etiqueta e o fechamento do milestone saem junto com o último
 
 ## Para a sprint de front
 
+- S7 P3: sem teste da corrida entre montar a compra e cancelar o pedido (o código trava o pedido com `FOR SHARE`); cancelamento parcial e "recebida = 409" dependem do P4.
 - S7 P2: sem teste de compra "enviada" descontando (só a parcial), de `itensSemConsumo` preenchido e de insumo/fornecedor excluído; a resposta mostra o estoque mínimo mesmo sem `incluirMinimo`.
 - S7 P1: sem teste dos CHECKs de `compra_item`, `movimento_estoque` e do único de `compra_recebimento.chave_idempotencia`; `migracao_aplica_reverte` confere só a existência das tabelas.
 - S6 P5: reaplicar exclusão e anonimização após restaurar é passo manual; falha no meio da restauração exige limpar o banco à mão; o rclone copia o bucket inteiro para o /tmp do contêiner (espaço em disco). Risco: cópias na mesma máquina até decidir a questão 44.
@@ -46,6 +47,6 @@ Lacunas apontadas pelo QA que não bloquearam o pacote:
 | S6 | P4 · Revisão de segurança e auditoria | #49 | Pronto (PR #55) | b976039 |
 | S6 | P5 · Cópia de segurança e restauração | #50 | Pronto (PR #56) | 588a575 |
 | S7 | P1 · Banco, domínio e embalagem | #57 | Pronto (PR #61) | e8d3f6a |
-| S7 | P2 · Lista de compras | #58 | Em revisão (PR) | |
-| S7 | P3 · Pedido ao fornecedor | #59 | A fazer | |
+| S7 | P2 · Lista de compras | #58 | Pronto (PR #62) | db3f997 |
+| S7 | P3 · Pedido ao fornecedor | #59 | Em revisão (PR) | |
 | S7 | P4 · Recebimento e entrada no estoque | #60 | A fazer | |

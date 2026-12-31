@@ -11,9 +11,13 @@ public sealed class CompraItem
         InsumoId = insumoId;
         Embalagens = embalagens;
         QuantidadePorEmbalagem = quantidadePorEmbalagem;
-        QuantidadeTotal = embalagens * quantidadePorEmbalagem;
+        QuantidadeTotal = Total(embalagens, quantidadePorEmbalagem);
         PrecoTotal = precoTotal;
     }
+
+    /// <summary>Com as 3 casas do banco.</summary>
+    public static decimal Total(decimal embalagens, decimal quantidadePorEmbalagem) =>
+        Math.Round(embalagens * quantidadePorEmbalagem, 3, MidpointRounding.AwayFromZero);
 
     public Guid Id { get; private set; } = Guid.CreateVersion7();
     public Guid CompraId { get; private set; }
