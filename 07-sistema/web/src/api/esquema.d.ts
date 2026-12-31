@@ -961,6 +961,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/estoque/inventarios": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Grava a contagem e ajusta só as diferenças. Exige Idempotency-Key. 409 se o saldo mudou desde a leitura (lista em itens). */
+        post: operations["RegistrarInventario"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/estoque/inventarios/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A contagem, com o saldo que o sistema tinha em cada insumo. */
+        get: operations["ObterInventario"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/arquivos": {
         parameters: {
             query?: never;
@@ -1697,6 +1731,41 @@ export interface components {
             criadoEm: string;
             /** Format: date-time */
             atualizadoEm: string;
+        };
+        InventarioEntrada: {
+            /** Format: date-time */
+            contadoEm: null | string;
+            itens: null | components["schemas"]["InventarioItemEntrada"][];
+            observacao?: null | string;
+        };
+        InventarioItemEntrada: {
+            /** Format: uuid */
+            insumoId: null | string;
+            /** Format: double */
+            contado: null | number | string;
+            /** Format: double */
+            saldoVisto: null | number | string;
+        };
+        InventarioItemResposta: {
+            /** Format: uuid */
+            insumoId: string;
+            nome: string;
+            unidade: string;
+            /** Format: double */
+            saldoSistema: number | string;
+            /** Format: double */
+            contado: number | string;
+            /** Format: double */
+            diferenca: number | string;
+        };
+        InventarioResposta: {
+            /** Format: uuid */
+            id: string;
+            /** Format: date-time */
+            contadoEm: string;
+            observacao: null | string;
+            criadoPor: null | string;
+            itens: components["schemas"]["InventarioItemResposta"][];
         };
         ItemEntrada: {
             /** Format: uuid */
@@ -6852,6 +6921,126 @@ export interface operations {
             };
             /** @description Service Unavailable */
             503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    RegistrarInventario: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InventarioEntrada"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InventarioResposta"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    ObterInventario: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InventarioResposta"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

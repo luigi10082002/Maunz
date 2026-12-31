@@ -47,6 +47,9 @@ public sealed class RecebimentoDeCompraRotas : IRotas
 
         await using var transacao = await banco.Database.BeginTransactionAsync(ct);
         await banco.Database.ExecuteSqlAsync($"SELECT 1 FROM compra WHERE id = {id} FOR UPDATE", ct);
+        // A mesma trava dos lançamentos e do inventário, em ordem de id: a entrada não se cruza com uma contagem (CA129).
+        await banco.Database.ExecuteSqlAsync(
+            $"SELECT 1 FROM insumo WHERE id IN (SELECT insumo_id FROM compra_item WHERE compra_id = {id}) ORDER BY id FOR UPDATE", ct);
         var compra = await banco.Compras.SingleOrDefaultAsync(c => c.Id == id, ct);
         if (compra is null) return NaoEncontrada();
 
@@ -116,8 +119,6 @@ public sealed class RecebimentoDeCompraRotas : IRotas
     {
         var custos = itens.Where(i => i.PrecoTotal > 0).ToDictionary(i => i.InsumoId, i => i.CustoUnitario);
         var ids = custos.Keys.ToArray();
-        // Travados em ordem: dois recebimentos com os mesmos insumos não se cruzam, e a edição do cadastro espera.
-        await banco.Database.ExecuteSqlAsync($"SELECT 1 FROM insumo WHERE id = ANY ({ids}) ORDER BY id FOR NO KEY UPDATE", ct);
         var insumos = await banco.Insumos.IgnoreQueryFilters().Where(i => ids.Contains(i.Id)).ToListAsync(ct);
         var vinculos = await banco.InsumoFornecedores.Where(v => v.FornecedorId == fornecedorId && ids.Contains(v.InsumoId)).ToListAsync(ct);
         foreach (var insumo in insumos)

@@ -27,6 +27,11 @@ public sealed class MovimentoEstoque
         string chave, Guid? usuarioId, DateTimeOffset agora) =>
         new(insumoId, tipo, ComSinal(tipo, quantidade), custoUnitario, null, null, observacao, usuarioId, agora) { ChaveIdempotencia = chave };
 
+    /// <summary>A diferença de uma contagem: o contado menos o saldo do sistema, com sinal.</summary>
+    public static MovimentoEstoque Ajuste(Guid insumoId, decimal diferenca, decimal custoUnitario, Guid inventarioId, string motivo,
+        Guid? usuarioId, DateTimeOffset agora) =>
+        new(insumoId, TipoMovimento.Ajuste, diferenca, custoUnitario, null, null, motivo, usuarioId, agora) { InventarioId = inventarioId };
+
     public static decimal ComSinal(TipoMovimento tipo, decimal quantidade) =>
         tipo is TipoMovimento.SaidaManual or TipoMovimento.Perda ? -quantidade : quantidade;
 

@@ -56,4 +56,5 @@ module.exports = [
   ['1.53', '31/12/2026', 'Sprint 7, P4: recebimento com entrada no estoque, alerta de compra e devolução sugerida; Sprint 7 concluída no servidor (RN129 a RN131 e CA185 a CA189, propostos).'],
   ['1.54', '31/12/2026', 'Sprint 8, P1: saldo, extrato e estoque baixo no servidor, iniciando a etapa 7 (RN132 e CA190, propostos).'],
   ['1.55', '31/12/2026', 'Sprint 8, P2: saída, perda, sobra e estorno no servidor (RN133, RN134, CA191 e CA192, propostos).'],
+  ['1.56', '31/12/2026', 'Sprint 8, P3: inventário no servidor; Sprint 8 concluída no servidor (RN135, RN136 e CA193 a CA195, propostos).'],
 ];

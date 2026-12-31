@@ -68,6 +68,8 @@ Papéis: papeleiro ou estoque.
 
 - CA129: Dada a contagem física, quando é enviada, então o saldo passa a ser igual a ela (pronto da etapa 7). Testes: `ajusta_diferencas`, `sem_diferenca_sem_movimento`, `saldo_mudou_409`, `contado_negativo_422`, `reflete_na_lista_de_compras`.
 
+**P3 feito (31/12/2026, documento 1.56), Proposto:** RN135, RN136 e CA193 a CA195. `contadoEm` obrigatório (até 5 min no futuro), `observacao` opcional (ajuste sem ela grava "Inventário"), 1 a 1000 itens, insumo excluído pode ser contado, ajuste pelo custo atual na data do lançamento. A lista de compras só muda para insumo consumido por pedido ou com `incluirMinimo=true`. Sem migração. **Sprint 8 concluída no servidor**; telas no marco Front.
+
 ## 6. Integrações
 
 S7 (entradas, lista de compras), S9 (`saida_producao`), Cadastros (mínimo, unidade; bloquear troca de unidade com movimento), S11 (estoque baixo).

@@ -11,5 +11,7 @@ public static class EstoqueModulo
             .AddSingleton<IRotas, EstoqueRotas>()
             .AddSingleton<IValidator<MovimentoEntrada>, MovimentoValidador>()
             .AddSingleton<IValidator<EstornoDeMovimentoEntrada>, EstornoDeMovimentoValidador>()
-            .AddSingleton<IRotas, MovimentoRotas>();
+            .AddSingleton<IRotas, MovimentoRotas>()
+            .AddSingleton<IValidator<InventarioEntrada>, InventarioValidador>()
+            .AddSingleton<IRotas, InventarioRotas>();
 }
