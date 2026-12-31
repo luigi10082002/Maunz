@@ -5,6 +5,7 @@ Desde 30/12/2026 (ordem do usuário): as sprints seguem sem parar, com commit, p
 ## Revisões de sprint pendentes
 Desde 31/12/2026 a etiqueta e o fechamento do milestone saem junto com o último pacote (CI verde e QA de acordo); a revisão com o usuário fica anotada aqui e vem depois.
 
+- **S11 · Painel e relatórios:** servidor pronto em 31/12/2026 (P1 a P3, documento 1.64 a 1.66); etiqueta `marco-2026-12-31-s11` e milestone fechado. Falta a revisão com o usuário. Próximo: marco Front (milestone 10), começando pela data prometida original.
 - **S10 · Contas a pagar e caixa:** servidor pronto em 31/12/2026 (P1 a P3, documento 1.61 a 1.63); etiqueta `marco-2026-12-31-s10` e milestone fechado; P4 (taxa do cartão) no Backlog até a questão 29. Falta a revisão com o usuário.
 - **S9 · Produção:** servidor pronto em 31/12/2026 (P1 a P4, documento 1.57 a 1.60); etiqueta `marco-2026-12-31-s9` e milestone fechado. Falta a revisão com o usuário.
 - **S8 · Estoque:** servidor pronto em 31/12/2026 (P1 a P3, documento 1.54 a 1.56); etiqueta `marco-2026-12-31-s8` e milestone fechado. Falta a revisão com o usuário.
@@ -87,4 +88,4 @@ Lacunas apontadas pelo QA que não bloquearam o pacote:
 | S10 | P4 · Taxa do cartão (só se a questão 1 for "sim") | #82 | Backlog (fora do milestone, aguarda a questão 29) | |
 | S11 | P1 · Painel | #86 | Pronto (PR #89) | 412d2fa |
 | S11 | P2 · Vendas, custo e margem | #87 | Pronto (PR #90) | 42d1f7e |
-| S11 | P3 · Relatórios de pedidos e consumo, CSV e indicadores | #88 | Em revisão (PR) | |
+| S11 | P3 · Relatórios de pedidos e consumo, CSV e indicadores | #88 | Pronto (PR #91) | d2d5c37 |
