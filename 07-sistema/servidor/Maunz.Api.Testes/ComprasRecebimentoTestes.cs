@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Http.Json;
+using Maunz.Api.Modulos.Estoque.Entrega;
 using Maunz.Api.Modulos.Cadastros.Entrega;
 using Maunz.Api.Modulos.Compras.Entrega;
 using Maunz.Api.Modulos.Pedidos.Entrega;
@@ -93,6 +94,32 @@ public sealed partial class ComprasTestes
         await RecusaAsync(await ReceberCompraAsync(new CompraResposta(Guid.NewGuid(), 0, loja.Fornecedor, "", "enviada", null, null, null, 0, 1,
             default, default, outra.Itens), Chegou(outra, 1m)), HttpStatusCode.NotFound);
         Assert.Equal(20m, await SaldoAsync(loja.Wireo));
+    }
+
+    [Fact]
+    public async Task inventario_e_recebimento_simultaneos()
+    {
+        var loja = await LojaAsync();
+        for (var vez = 0; vez < 5; vez++)
+        {
+            var compra = await EnviarAsync(await CompraAsync(Entrada(loja)));
+            var antes = await SaldoAsync(loja.Wireo);
+            var contagem = new HttpRequestMessage(HttpMethod.Post, "/api/v1/estoque/inventarios")
+            {
+                Content = JsonContent.Create(new InventarioEntrada(DateTimeOffset.UtcNow, [new(loja.Wireo, 3m, antes)])),
+            };
+            contagem.Headers.Add("Idempotency-Key", Guid.NewGuid().ToString());
+
+            var inventario = _estoque.SendAsync(contagem);
+            var recebimento = ReceberCompraAsync(compra, Chegou(compra, 20m));
+            await Task.WhenAll(inventario, recebimento);
+
+            Assert.Equal(HttpStatusCode.Created, (await recebimento).StatusCode);
+            // Ou a contagem entrou antes (3 + 20), ou a entrada antes e a contagem é recusada.
+            var status = (await inventario).StatusCode;
+            Assert.Contains(status, new[] { HttpStatusCode.Created, HttpStatusCode.Conflict });
+            Assert.Equal(status == HttpStatusCode.Created ? 23m : antes + 20m, await SaldoAsync(loja.Wireo));
+        }
     }
 
     [Fact]

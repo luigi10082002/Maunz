@@ -17,6 +17,50 @@ public sealed record MovimentoEntrada(string? Tipo, decimal? Quantidade, string?
 
 public sealed record EstornoDeMovimentoEntrada(string? Motivo);
 
+/// <summary>A contagem física. <c>SaldoVisto</c> é o saldo que a pessoa via ao contar.</summary>
+public sealed record InventarioEntrada(DateTimeOffset? ContadoEm, IReadOnlyList<InventarioItemEntrada>? Itens, string? Observacao = null);
+
+public sealed record InventarioItemEntrada(Guid? InsumoId, decimal? Contado, decimal? SaldoVisto);
+
+public sealed record InventarioResposta(Guid Id, DateTimeOffset ContadoEm, string? Observacao, string? CriadoPor,
+    IReadOnlyList<InventarioItemResposta> Itens);
+
+/// <summary><c>Diferenca</c> é o contado menos o saldo do sistema; só a diferente de zero virou ajuste.</summary>
+public sealed record InventarioItemResposta(Guid InsumoId, string Nome, string Unidade, decimal SaldoSistema, decimal Contado, decimal Diferenca);
+
+/// <summary>Item do 409: o saldo mudou desde a leitura.</summary>
+public sealed record SaldoMudadoResposta(Guid InsumoId, string Nome, decimal SaldoVisto, decimal SaldoAtual);
+
+public sealed class InventarioValidador : AbstractValidator<InventarioEntrada>
+{
+    public const int MaximoDeItens = 1000;
+    private const decimal Limite = 1_000_000_000m;
+
+    public InventarioValidador(TimeProvider relogio)
+    {
+        RuleFor(x => x.ContadoEm).Cascade(CascadeMode.Stop)
+            .NotNull().WithMessage("Informe quando foi contado.")
+            // Folga para o relógio do aparelho.
+            .Must(c => c <= relogio.GetUtcNow().AddMinutes(5)).WithMessage("A contagem não pode ser no futuro.");
+        RuleFor(x => x.Observacao).MaximumLength(PedidoSolicitacaoRotas.MaximoDoTexto)
+            .WithMessage($"O texto passa de {PedidoSolicitacaoRotas.MaximoDoTexto} letras.");
+        RuleFor(x => x.Itens).Cascade(CascadeMode.Stop)
+            .NotEmpty().WithMessage("Informe ao menos um item.")
+            .Must(i => i!.Count <= MaximoDeItens).WithMessage($"A contagem vai até {MaximoDeItens} itens.");
+        RuleForEach(x => x.Itens).Cascade(CascadeMode.Stop).NotNull().WithMessage("Item vazio.").ChildRules(i =>
+        {
+            i.RuleFor(x => x.InsumoId).NotEmpty().WithMessage("Informe o insumo.");
+            i.RuleFor(x => x.Contado).Cascade(CascadeMode.Stop)
+                .NotNull().WithMessage("Informe o contado.")
+                .GreaterThanOrEqualTo(0m).WithMessage("O contado não pode ser negativo.")
+                .LessThan(Limite).WithMessage("O contado ficou fora do limite.")
+                .Must(q => decimal.Round(q!.Value, 3) == q).WithMessage("O contado vai até 3 casas.");
+            // Pode ser negativo: a baixa de produção deixa (RN83).
+            i.RuleFor(x => x.SaldoVisto).NotNull().WithMessage("Informe o saldo visto.");
+        });
+    }
+}
+
 public sealed class MovimentoValidador : AbstractValidator<MovimentoEntrada>
 {
     private const decimal Limite = 1_000_000_000m;
