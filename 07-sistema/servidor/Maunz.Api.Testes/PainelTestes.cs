@@ -5,6 +5,7 @@ using System.Net.Http.Json;
 using Maunz.Api.Infra.Entrega;
 using Maunz.Api.Modulos.Cadastros.Dominio;
 using Maunz.Api.Modulos.Cadastros.Entrega;
+using Maunz.Api.Modulos.Estoque.Entrega;
 using Maunz.Api.Modulos.Pagar.Dominio;
 using Maunz.Api.Modulos.Pagar.Entrega;
 using Maunz.Api.Modulos.Pedidos.Entrega;
@@ -17,13 +18,16 @@ using Xunit.Abstractions;
 
 namespace Maunz.Api.Testes;
 
-/// <summary>Painel (CA140 e CA141) e relatório de vendas (CA142).</summary>
+/// <summary>Painel (CA140 e CA141), relatório de vendas (CA142), pedidos, consumo e CSV (CA143).</summary>
 [Collection(BancoColecao.Nome)]
 public sealed class PainelTestes(BancoFixture banco, ITestOutputHelper saida) : IAsyncLifetime
 {
     private const string Pedidos = "/api/v1/pedidos";
     private const string Painel = "/api/v1/painel";
     private const string Vendas = "/api/v1/relatorios/vendas";
+    private const string DoPeriodo = "/api/v1/relatorios/pedidos";
+    private const string Consumo = "/api/v1/relatorios/consumo";
+    private const string Janeiro = "de=2027-01-01&ate=2027-01-31";
     private static readonly DateOnly Vinte = new(2027, 1, 20);
 
     private ApiFactory _api = null!;
@@ -385,14 +389,160 @@ public sealed class PainelTestes(BancoFixture banco, ITestOutputHelper saida) : 
     [InlineData("de=01/01/2027&ate=2027-01-31", "de")]
     [InlineData("de=2027-01-31&ate=2027-01-01", "ate")]
     [InlineData("de=2027-01-01&ate=2028-01-02", "ate")]
-    [InlineData("de=2027-01-01&ate=2027-01-31&agrupar=ano", "agrupar")]
-    public async Task periodo_invalido_422(string consulta, string campo)
+    [InlineData("de=2027-01-01&ate=2027-01-31&formato=pdf", "formato")]
+    [InlineData("de=2027-01-01&ate=2027-01-31&agrupar=ano", "agrupar", Vendas)]
+    [InlineData("de=2027-01-01&ate=2027-01-31&situacao=perdido", "situacao", DoPeriodo)]
+    public async Task periodo_invalido_422(string consulta, string campo, string? soEm = null)
     {
-        var resposta = await _papeleiro.GetAsync($"{Vendas}?{consulta}");
-        Assert.Equal(HttpStatusCode.UnprocessableEntity, resposta.StatusCode);
-        Assert.Contains($"\"{campo}\"", await resposta.Content.ReadAsStringAsync());
-        // 366 dias cabem.
-        Assert.Empty((await VendasAsync("de=2027-01-01&ate=2028-01-01")).Linhas);
+        foreach (var rota in soEm is null ? [Vendas, DoPeriodo, Consumo] : new[] { soEm })
+        {
+            var resposta = await _papeleiro.GetAsync($"{rota}?{consulta}");
+            Assert.Equal(HttpStatusCode.UnprocessableEntity, resposta.StatusCode);
+            Assert.Contains($"\"{campo}\"", await resposta.Content.ReadAsStringAsync());
+            // 366 dias cabem.
+            Assert.Equal(HttpStatusCode.OK, (await _papeleiro.GetAsync($"{rota}?de=2027-01-01&ate=2028-01-01")).StatusCode);
+        }
+    }
+
+    private Task CriarEmAsync(Guid pedido, string instante) =>
+        SqlAsync($"UPDATE pedido SET criado_em = {DateTimeOffset.Parse(instante, CultureInfo.InvariantCulture)} WHERE id = {pedido}");
+
+    /// <summary>Entregue por SQL: a data da entrega e a prometida as rotas não deixam escolher.</summary>
+    private Task EntregarAsync(Guid pedido, string instante, DateOnly prometida) => SqlAsync(
+        $"UPDATE pedido SET status = 'entregue', entregue_em = {DateTimeOffset.Parse(instante, CultureInfo.InvariantCulture)}, entrega_prevista = {prometida} WHERE id = {pedido}");
+
+    [Fact]
+    public async Task relatorio_pedidos_alteracoes_e_prazo()
+    {
+        var (cenario, _) = await ComFichaAsync();
+        var cliente = await ClienteAsync();
+        var noDia = await AceitoAsync(cenario, cliente);
+        var depois = await AceitoAsync(cenario, cliente, 2);
+        var alterado = await AceitoAsync(cenario, cliente);
+        var rascunho = await LerAsync<PedidoResposta>(await _papeleiro.PostAsJsonAsync(Pedidos, new PedidoEntrada(cliente)), HttpStatusCode.Created);
+        var antigo = await AceitoAsync(cenario, cliente);
+        foreach (var id in new[] { noDia, depois, alterado, rascunho.Id }) await CriarEmAsync(id, "2027-01-05T12:00:00Z");
+        await CriarEmAsync(antigo, "2027-01-01T02:00:00Z"); // ainda dezembro na papelaria
+        await SqlAsync($"""
+            INSERT INTO solicitacao (id, pedido_id, versao_base_id, tipo, status, descricao, resposta, criado_em)
+            SELECT gen_random_uuid(), id, versao_vigente_id, 'alteracao', 'negada', 'Outra cor', 'Sem estoque', now() FROM pedido, generate_series(1, 2)
+            WHERE id = {alterado}
+            """);
+        // 02:00 UTC do dia 11 ainda é dia 10 na papelaria.
+        await EntregarAsync(noDia, "2027-01-11T02:00:00Z", new(2027, 1, 10));
+        await EntregarAsync(depois, "2027-01-11T12:00:00Z", new(2027, 1, 10));
+
+        var relatorio = (await _papeleiro.GetFromJsonAsync<PedidosDoPeriodoResposta>($"{DoPeriodo}?{Janeiro}"))!;
+        Assert.Equal((4, 0.67m, 50m), (relatorio.Quantidade, relatorio.MediaDeAlteracoes, relatorio.PercentualNoPrazo));
+        Assert.Equal(
+        [
+            ("entregue", 80m, 0, (bool?)true),
+            ("entregue", 160m, 0, false),
+            ("aguardando_sinal", 80m, 2, null),
+            ("rascunho", 0m, 0, null),
+        ], relatorio.Linhas.Select(l => (l.Situacao, l.Total ?? 0, l.Alteracoes, l.NoPrazo)));
+        Assert.Equal(new DateOnly(2027, 1, 10), relatorio.Linhas[0].EntregueEm);
+
+        var entregues = (await _papeleiro.GetFromJsonAsync<PedidosDoPeriodoResposta>($"{DoPeriodo}?{Janeiro}&situacao=entregue"))!;
+        Assert.Equal((2, 0m, 50m), (entregues.Quantidade, entregues.MediaDeAlteracoes, entregues.PercentualNoPrazo));
+    }
+
+    [Fact]
+    public async Task consumo_do_periodo()
+    {
+        var (cenario, insumo) = await ComFichaAsync();
+        var producao = await AceitoAsync(cenario, await ClienteAsync(), 3);
+        await PagarSinalAsync(producao);
+        var versao = (await _papeleiro.GetFromJsonAsync<PedidoResposta>($"{Pedidos}/{producao}"))!.Versao;
+        // Entrada direta no livro: saldo não importa ao relatório.
+        await LerAsync<PedidoResposta>(await _papeleiro.PostAsJsonAsync($"{Pedidos}/{producao}/situacao", new SituacaoEntrada("em_producao", versao)));
+        await SqlAsync($"""
+            INSERT INTO movimento_estoque (id, insumo_id, tipo, quantidade, custo_unitario, observacao, criado_em) VALUES
+            (gen_random_uuid(), {insumo}, 'sobra', 100, 4, 'Teste', '2027-01-02T12:00:00Z'),
+            (gen_random_uuid(), {insumo}, 'perda', -1.5, 4, 'Teste', '2027-01-20T12:00:00Z'),
+            (gen_random_uuid(), {insumo}, 'saida_manual', -9, 4, 'Teste', '2027-01-20T12:00:00Z'),
+            (gen_random_uuid(), {insumo}, 'perda', -7, 4, 'Teste', '2026-12-20T12:00:00Z')
+            """);
+        var estornada = await LerAsync<MovimentoResposta>(await ComChaveAsync($"/api/v1/estoque/{insumo}/movimentos",
+            new MovimentoEntrada("perda", 5m, "Molhou")), HttpStatusCode.Created);
+        await LerAsync<MovimentoResposta>(await ComChaveAsync($"/api/v1/estoque/movimentos/{estornada.Id}/estorno",
+            new EstornoDeMovimentoEntrada("Lançado errado")), HttpStatusCode.Created);
+
+        var consumo = (await Com("estoque").GetFromJsonAsync<ConsumoResposta>($"{Consumo}?{Janeiro}"))!;
+        Assert.Equal(new LinhaDeConsumoResposta(insumo, "Arame", "un", 6m, 1.5m, 21m, 6m, 27m), Assert.Single(consumo.Linhas));
+        Assert.Equal((21m, 6m, 27m), (consumo.CustoProducao, consumo.CustoPerda, consumo.Custo));
+    }
+
+    private async Task<string> CsvAsync(string rota)
+    {
+        var resposta = await _papeleiro.GetAsync($"{rota}&formato=csv");
+        Assert.Equal(HttpStatusCode.OK, resposta.StatusCode);
+        Assert.Equal("text/csv", resposta.Content.Headers.ContentType!.MediaType);
+        Assert.EndsWith("_2027-01-01_2027-01-31.csv", resposta.Content.Headers.ContentDisposition!.FileName);
+        var bytes = await resposta.Content.ReadAsByteArrayAsync();
+        Assert.Equal(new byte[] { 0xEF, 0xBB, 0xBF }, bytes[..3]);
+        return System.Text.Encoding.UTF8.GetString(bytes[3..]);
+    }
+
+    [Fact]
+    public async Task csv_utf8_com_separador_ptbr()
+    {
+        var (cenario, _) = await ComFichaAsync();
+        await AceitoAsync(cenario, await ClienteAsync());
+
+        Assert.Equal("Período;Pedidos;Peças;Total;Custo;Margem\r\n20/01/2027;1;1;80,00;7,00;73,00\r\n", await CsvAsync($"{Vendas}?{Janeiro}"));
+        Assert.StartsWith("Pedido;Criado em;Situação;Total;", await CsvAsync($"{DoPeriodo}?{Janeiro}"));
+        Assert.StartsWith("Insumo;Unidade;Produção;Perda;", await CsvAsync($"{Consumo}?{Janeiro}"));
+    }
+
+    [Fact]
+    public async Task csv_situacao_em_portugues()
+    {
+        var (cenario, _) = await ComFichaAsync();
+        var pedido = await AceitoAsync(cenario, await ClienteAsync());
+        await CriarEmAsync(pedido, "2027-01-05T12:00:00Z");
+
+        var csv = await CsvAsync($"{DoPeriodo}?{Janeiro}&situacao=aguardando_sinal");
+        Assert.Contains(";05/01/2027;Aguardando sinal;80,00;", csv);
+    }
+
+    [Theory]
+    [InlineData("=1+1", "'=1+1")]
+    [InlineData("+55", "'+55")]
+    [InlineData("-2", "'-2")]
+    [InlineData("@SOMA(A1)", "'@SOMA(A1)")]
+    [InlineData("=HYPERLINK(\"x\";\"y\")", "\"'=HYPERLINK(\"\"x\"\";\"\"y\"\")\"")]
+    public async Task csv_neutraliza_formula(string nome, string celula)
+    {
+        var (_, insumo) = await ComFichaAsync();
+        await SqlAsync($"UPDATE insumo SET nome = {nome} WHERE id = {insumo}");
+        await SqlAsync($"INSERT INTO movimento_estoque (id, insumo_id, tipo, quantidade, custo_unitario, observacao, criado_em) VALUES (gen_random_uuid(), {insumo}, 'perda', -1, 2, 'Teste', '2027-01-20T12:00:00Z')");
+
+        Assert.Contains($"\r\n{celula};un;0,00;1,00;0,00;2,00;2,00\r\n", await CsvAsync($"{Consumo}?{Janeiro}"));
+    }
+
+    [Fact]
+    public async Task csv_sem_dado_pessoal()
+    {
+        var (cenario, _) = await ComFichaAsync();
+        await PagarSinalAsync(await AceitoAsync(cenario, await ClienteAsync()));
+
+        foreach (var rota in new[] { Vendas, DoPeriodo, Consumo })
+        {
+            var csv = await CsvAsync($"{rota}?{Janeiro}");
+            Assert.DoesNotContain("Ana", csv);
+            Assert.DoesNotContain("11999990000", csv);
+            Assert.DoesNotContain("@", csv);
+        }
+    }
+
+    [Fact]
+    public async Task cliente_403_nos_relatorios()
+    {
+        foreach (var rota in new[] { Vendas, DoPeriodo, Consumo })
+            Assert.Equal(HttpStatusCode.Forbidden, (await Com("cliente").GetAsync($"{rota}?{Janeiro}")).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await Com("estoque").GetAsync($"{DoPeriodo}?{Janeiro}")).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await Com("financeiro").GetAsync($"{Consumo}?{Janeiro}")).StatusCode);
     }
 
     [Fact]

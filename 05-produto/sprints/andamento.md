@@ -14,6 +14,8 @@ Desde 31/12/2026 a etiqueta e o fechamento do milestone saem junto com o último
 
 ## Para a sprint de front
 
+- S11 P3: CSV sem teste do prefixo de tab e CR nem de margem negativa; `csv_sem_dado_pessoal` só procura nome e telefone. No consumo, o estorno de uma perda a tira do período original. `painel_volume` falhou na máquina local (mediana 644 a 1007 ms, também no código já em `main`): lentidão do WSL, o CI decide. A suíte completa leva cerca de 55 min aqui.
+- S11 P3: o % no prazo ignora o atrasado ainda não entregue (tende a otimista); estornar uma perda muda um período já visto.
 - S11 P2: o custo de cada item é arredondado em centavos antes de somar (decisão do dev ratificada pelo arquiteto, para as linhas fecharem com o total); o QA apontou perda de sub-centavos frente ao `custo_unitario` numeric(12,4). Mantido; rever se a papelaria comparar com o consumo. Faltam testes de custo fracionário, de `agrupar=semana` começando no domingo, de `de`=`ate` e de `agrupar=modelo` com cancelado.
 - S11 P1: migração `Painel` sem teste de reversão; `painel_volume` não imprime a mediana medida; p95 do RNF05 não medido (só a mediana de 5). O `esquema.d.ts` gerado pelos testes traz a rota de teste `/teste/papeleiro`: tirar antes de commitar.
 - S10 P3: falta teste do fluxo com cobrança vencida contando hoje e do período de 366 dias aceito.
@@ -27,6 +29,7 @@ Desde 31/12/2026 a etiqueta e o fechamento do milestone saem junto com o último
 - S8 P3: sem teste de chave ausente (422) e de insumo excluído contado. A trava de insumos no recebimento de compra ficou explícita (`ORDER BY id FOR UPDATE`); a corrida apontada pelo QA não foi reproduzida.
 - S8 P2: 503 só declarado na rota de movimento, sem caminho nem teste; Up da migração sem teste com `saida_manual` antiga sem observação (nenhuma rota a criava). Repetir a mesma Idempotency-Key devolve 201 de novo.
 - S8 P1: sem teste dos únicos de `estorna_id`, `chave_idempotencia` e `inventario.chave`, do `contado >= 0` e do Down com movimento de tipo novo (cobrir no P2/P3). Extrato sem papelaria cadastrada dá 500.
+- S11 P3 (arquiteto, Proposto): guardar a data prometida original antes do uso real, no 1º pacote da Front: coluna `pedido.entrega_prometida`; `PreverEntrega` faz `??= data` e `LimparEntrega` zera as duas; o relatório de pedidos ganha o percentual no prazo sobre a original. Sem isso, o "prazo cumprido" do 15.2 mede contra a data já remarcada.
 - S9 P4: a tela deve enviar x/y resolvidos para os textos em posição automática (a ficha só mostra o centro).
 - S7 P4: o atalho "compra já recebida" (RN81) não tem rota própria; a tela encadeia criar, enviar e receber.
 - S6 P4: definir a CSP do site; o site precisa ler `Retry-After` (429) e mostrar a espera.
@@ -83,5 +86,5 @@ Lacunas apontadas pelo QA que não bloquearam o pacote:
 | S10 | P3 · Caixa e fluxo | #81 | Pronto (PR #85) | 1db1f73 |
 | S10 | P4 · Taxa do cartão (só se a questão 1 for "sim") | #82 | Backlog (fora do milestone, aguarda a questão 29) | |
 | S11 | P1 · Painel | #86 | Pronto (PR #89) | 412d2fa |
-| S11 | P2 · Vendas, custo e margem | #87 | Em revisão (PR) | |
-| S11 | P3 · Relatórios de pedidos e consumo, CSV e indicadores | #88 | A fazer | |
+| S11 | P2 · Vendas, custo e margem | #87 | Pronto (PR #90) | 42d1f7e |
+| S11 | P3 · Relatórios de pedidos e consumo, CSV e indicadores | #88 | Em revisão (PR) | |
