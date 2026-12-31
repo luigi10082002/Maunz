@@ -2,6 +2,7 @@ using Maunz.Api.Infra;
 using Maunz.Api.Infra.Autenticacao;
 using Maunz.Api.Infra.Banco;
 using Maunz.Api.Infra.Rastro;
+using Maunz.Api.Infra.Seguranca;
 using Maunz.Api.Modulos.Arquivos;
 using Maunz.Api.Modulos.Avisos;
 using Maunz.Api.Modulos.Cadastros;
@@ -33,11 +34,15 @@ builder.Services.AddReceber();
 builder.Services.AddArquivos(config);
 builder.Services.AddPrivacidade(config);
 builder.Services.AddAvisos(config);
+builder.Services.AddLimitesDeTaxa(config);
+builder.Services.AddLogSemDadoPessoal();
 builder.Services.AddCors(o => o.AddDefaultPolicy(p =>
     p.WithOrigins(config.GetSection("Cors:Origens").Get<string[]>() ?? [])
-        .AllowAnyHeader().AllowAnyMethod()));
+        .AllowAnyHeader().AllowAnyMethod()
+        .WithExposedHeaders("Retry-After"))); // o site lê a espera do 429
 
 var app = builder.Build();
+app.ExigirConfiguracaoSegura();
 
 if (config.GetValue<bool>("Banco:MigrarAoIniciar"))
 {
@@ -45,6 +50,7 @@ if (config.GetValue<bool>("Banco:MigrarAoIniciar"))
     await escopo.ServiceProvider.GetRequiredService<MaunzDbContext>().MigrarAsync();
 }
 
+app.UseCabecalhosDeSeguranca();
 app.UseExceptionHandler(erro => erro.Run(async http =>
 {
     var excecao = http.Features.Get<IExceptionHandlerFeature>()?.Error;
@@ -69,6 +75,7 @@ app.UseStatusCodePages();
 app.UseCors();
 app.UseAuthentication();
 app.UseAuthorization();
+app.UseRateLimiter(); // depois da autorização: conta por pessoa conectada
 
 app.MapHealthChecks("/saude").AllowAnonymous();
 app.MapOpenApi().AllowAnonymous();

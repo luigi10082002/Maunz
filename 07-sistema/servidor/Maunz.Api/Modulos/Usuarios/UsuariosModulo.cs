@@ -11,6 +11,7 @@ public static class UsuariosModulo
         servicos
             .AddScoped<ProvisionadorDeUsuario>()
             .AddSingleton<IRotas, EuRotas>()
+            .AddSingleton<IRotas, AdminRotas>()
             .AddSingleton<IValidator<PapelariaEntrada>, PapelariaValidador>()
             .AddSingleton<IRotas, PapelariaRotas>();
 }

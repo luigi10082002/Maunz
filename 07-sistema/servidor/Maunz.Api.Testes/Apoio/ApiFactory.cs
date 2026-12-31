@@ -20,6 +20,11 @@ public sealed class ApiFactory(string conexao, TimeProvider? relogio = null, Dic
             ["Autenticacao:Authority"] = "",
             ["Banco:MigrarAoIniciar"] = "true",
             ["Avisos:Agendar"] = "false", // sem envio automático, salvo no teste que pedir em "extra"
+            // Folga no limite de taxa: só o teste dele o aperta, em "extra".
+            ["Limites:Arquivos:Permitidos"] = "100000",
+            ["Limites:Pedidos:Permitidos"] = "100000",
+            ["Limites:Dados:Permitidos"] = "100000",
+            ["Limites:Copias:Permitidos"] = "100000",
         }).AddInMemoryCollection(extra ?? []));
 
         builder.ConfigureServices(servicos =>

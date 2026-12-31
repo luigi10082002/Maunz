@@ -1,3 +1,4 @@
+using Maunz.Api.Infra.Seguranca;
 using Maunz.Api.Infra;
 using Maunz.Api.Infra.Banco;
 using Maunz.Api.Infra.Rastro;
@@ -32,6 +33,8 @@ public sealed class ArquivoRotas : IRotas
             .ProducesProblem(StatusCodes.Status403Forbidden);
 
         grupo.MapPost("/", Enviar)
+            .RequireRateLimiting(LimitesDeTaxa.Arquivos)
+            .ProducesProblem(StatusCodes.Status429TooManyRequests)
             .WithName("EnviarArquivo")
             .WithSummary("Envia uma foto JPEG ou PNG de até 20 MB (multipart: arquivo e, opcional, tipo \"foto\" ou \"referencia\").")
             .DisableAntiforgery() // a autenticação é por token, sem cookie

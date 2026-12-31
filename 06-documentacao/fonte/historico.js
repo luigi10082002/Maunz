@@ -48,4 +48,5 @@ module.exports = [
   ['1.45', '30/12/2026', 'Sprint 6, P1: rotina diária que apaga as fotos vencidas no servidor, em simulação até ser ligada (RN106 a RN109 e CA154 a CA158, propostos; questão 42).'],
   ['1.46', '31/12/2026', 'Sprint 6, P2: cópia dos dados do titular no servidor, pelo cliente ou pela papelaria (RN110 a RN112 e CA159 a CA163, propostos).'],
   ['1.47', '31/12/2026', 'Sprint 6, P3: exclusão e anonimização dos dados no servidor (RN113 a RN115 e CA164 a CA170, propostos).'],
+  ['1.48', '31/12/2026', 'Sprint 6, P4: segurança e auditoria no servidor, com limites de uso, log sem dado pessoal e consultas do admin (RN116 a RN120 e CA171 a CA174, propostos; questão 43).'],
 ];

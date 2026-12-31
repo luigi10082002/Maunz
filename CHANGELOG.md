@@ -23,6 +23,8 @@ Cada pacote de alterações entra aqui, do mais novo para o mais antigo, com a s
 - Documento 1.46: Sprint 6, P2.
 - S6 P3 (#48): exclusão e anonimização no servidor: pedido de exclusão pendente pelo cliente, fila e recusa, anonimização pela papelaria (cadastro, textos e fotos; pedidos e valores ficam) e remoção da conta no Keycloak por conta de serviço. Recriar o contêiner do Keycloak em desenvolvimento.
 - Documento 1.47: Sprint 6, P3.
+- S6 P4 (#49): segurança e auditoria no servidor: rotas do admin (`/api/v1/usuarios` e `/api/v1/auditoria`), limites por pessoa com 429 e `Retry-After` (seção `Limites`), auditoria de cada download da cópia, cabeçalhos de segurança, log sem e-mail, CPF e telefone, e matriz de acesso testada. Fora de desenvolvimento, a API não sobe sem `Autenticacao:ExigirHttps` e `Autenticacao:Audiencia`.
+- Documento 1.48: Sprint 6, P4.
 
 ## marco-2026-12-25 · Sprint 4, Pedidos
 

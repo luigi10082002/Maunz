@@ -1,6 +1,7 @@
 using System.Text.Json;
 using FluentValidation;
 using FluentValidation.Results;
+using Maunz.Api.Infra.Seguranca;
 using Maunz.Api.Infra;
 using Maunz.Api.Infra.Banco;
 using Maunz.Api.Infra.Entrega;
@@ -36,6 +37,8 @@ public sealed class PedidoRotas : IRotas
             .Produces<ListaPaginada<PedidoResumo>>();
 
         grupo.MapPost("/", Criar)
+            .RequireRateLimiting(LimitesDeTaxa.Pedidos)
+            .ProducesProblem(StatusCodes.Status429TooManyRequests)
             .WithName("CriarPedido")
             .WithSummary("Cria o rascunho, com ou sem itens. O cliente cria sempre para si (clienteId e canal são ignorados).")
             .Produces<PedidoResposta>(StatusCodes.Status201Created)

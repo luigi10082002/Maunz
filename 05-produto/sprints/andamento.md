@@ -7,10 +7,15 @@ Desde 31/12/2026 a etiqueta e o fechamento do milestone saem junto com o último
 
 - **S5 · Contas a receber:** revisada e aprovada pelo usuário em 30/12/2026; etiqueta `marco-2026-12-30` e milestone fechado.
 
+## Para a sprint de front
+
+- S6 P4: definir a CSP do site; o site precisa ler `Retry-After` (429) e mostrar a espera.
+
 ## Dívidas de teste
 
 Lacunas apontadas pelo QA que não bloquearam o pacote:
 
+- S6 P4: paginação de `/usuarios` sem teste (valores fora da faixa são ajustados em silêncio, sem 422); `no-store` e cabeçalhos em respostas 429 não testados; `BeginScope` do log não redige escopos. Login real com o mapeador de audiência no realm de dev não conferido (recriar o contêiner do Keycloak).
 - S6 P3: sem teste do Down da migração com cliente anonimizado (CHECK recriado como NOT VALID; um UPDATE futuro nessa linha voltaria a ser checado), dos bytes no MinIO e de FotosNaoApagadas. `keycloak_sub` fica após anonimizar (pseudônimo). `maunz.anonimizacao` pode ser ligado por qualquer código na transação.
 - S6 P2: foto enviada por conta da equipe e ainda não ligada a pedido entra na cópia dessa conta (não há como saber de quem é). Download repetido não auditado e POST sem limite: tratar no P4.
 - S6 P1: a rotina apaga do armazenamento antes de gravar no banco; se o banco falhar logo depois, a foto fica como "viva" até a rodada seguinte (imagem quebrada nesse intervalo) e a falha só vai para o log, sem `erro_exclusao`. Sem teste do agendamento (`ExclusaoDiaria`) nem de a rotina pular a foto que está sendo anexada a uma solicitação.
@@ -33,6 +38,6 @@ Lacunas apontadas pelo QA que não bloquearam o pacote:
 | S5 | P5 · Cobranças, termos e lembrete | #41 | Pronto (PR #51) | 3a0e855 |
 | S6 | P1 · Rotina de exclusão das fotos | #46 | Pronto (PR #52) | 725156c |
 | S6 | P2 · Cópia dos dados do titular | #47 | Pronto (PR #53) | ccc0dfd |
-| S6 | P3 · Exclusão e anonimização | #48 | Em revisão (PR) | |
-| S6 | P4 · Revisão de segurança e auditoria | #49 | A fazer | |
+| S6 | P3 · Exclusão e anonimização | #48 | Pronto (PR #54) | 74ca037 |
+| S6 | P4 · Revisão de segurança e auditoria | #49 | Em revisão (PR) | |
 | S6 | P5 · Cópia de segurança e restauração | #50 | A fazer | |
