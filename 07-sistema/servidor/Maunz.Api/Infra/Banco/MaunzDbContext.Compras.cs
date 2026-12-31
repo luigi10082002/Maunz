@@ -1,5 +1,6 @@
 using Maunz.Api.Modulos.Cadastros.Dominio;
 using Maunz.Api.Modulos.Compras.Dominio;
+using Maunz.Api.Modulos.Estoque.Dominio;
 using Maunz.Api.Modulos.Pedidos.Dominio;
 using Maunz.Api.Modulos.Usuarios.Dominio;
 using Microsoft.EntityFrameworkCore;
@@ -92,6 +93,12 @@ public sealed partial class MaunzDbContext
             e.ToTable("movimento_estoque", t =>
             {
                 t.HasCheckConstraint("ck_movimento_estoque_quantidade", "quantidade <> 0");
+                // Pelo texto: um valor novo do enum não pode ser usado na mesma transação da migração que o cria.
+                t.HasCheckConstraint("ck_movimento_estoque_sinal",
+                    "CASE WHEN tipo::text IN ('entrada_compra', 'sobra') THEN quantidade > 0 " +
+                    "WHEN tipo::text IN ('saida_manual', 'perda', 'saida_producao') THEN quantidade < 0 ELSE true END");
+                t.HasCheckConstraint("ck_movimento_estoque_motivo",
+                    "tipo::text NOT IN ('perda', 'ajuste', 'estorno') OR btrim(coalesce(observacao, '')) <> ''");
                 t.HasCheckConstraint("ck_movimento_estoque_custo_unitario", "custo_unitario >= 0");
             });
             Id(e);
@@ -110,6 +117,15 @@ public sealed partial class MaunzDbContext
             e.HasOne<Usuario>().WithMany().HasForeignKey(x => x.CriadoPor);
             e.HasIndex(x => new { x.InsumoId, x.CriadoEm }).HasDatabaseName("movimento_estoque_insumo");
             e.HasIndex(x => new { x.CompraRecebimentoId, x.CompraItemId }).IsUnique().HasDatabaseName("movimento_estoque_recebimento_item");
+            e.Property(x => x.EstornaId).HasColumnName("estorna_id");
+            e.HasOne<MovimentoEstoque>().WithMany().HasForeignKey(x => x.EstornaId).OnDelete(DeleteBehavior.NoAction);
+            e.HasIndex(x => x.EstornaId).IsUnique().HasFilter("estorna_id IS NOT NULL").HasDatabaseName("movimento_estoque_estorno_unico");
+            e.Property(x => x.InventarioId).HasColumnName("inventario_id");
+            e.HasOne<Inventario>().WithMany().HasForeignKey(x => x.InventarioId).OnDelete(DeleteBehavior.NoAction);
+            e.Property(x => x.ChaveIdempotencia).HasColumnName("chave_idempotencia").HasMaxLength(64);
+            e.HasIndex(x => x.ChaveIdempotencia).IsUnique().HasDatabaseName("movimento_estoque_chave_unica");
+            // Para somar o saldo só pelo índice (não há tabela de saldo, RN82).
+            e.HasIndex(x => x.InsumoId, "movimento_estoque_saldo").IncludeProperties(x => x.Quantidade);
             // O gatilho de somente inclusão é criado na migração.
         });
     }

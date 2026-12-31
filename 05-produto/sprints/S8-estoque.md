@@ -51,6 +51,9 @@ Papéis: papeleiro ou estoque.
 
 - CA125: Dadas entradas e saídas, quando se consulta, então o saldo é a soma com 3 casas. Testes: `saldo_soma`, `sem_movimento_zero`, `extrato_paginado`, `filtro_baixo`, `cliente_403`.
 - CA126: insumo excluído com saldo continua legível. Teste: `excluido_no_extrato`.
+- CA190 e RN132 (Proposto): excluído aparece na lista só com saldo diferente de zero e nunca é baixo.
+
+**P1 feito (31/12/2026, documento 1.54), Proposto:** módulo `Estoque` (a entidade `MovimentoEstoque` fica em Compras); migração `Estoque` com todo o modelo da seção 3; CHECKs comparam `tipo::text`; o `Down` recria o tipo e falha, sem perder dados, se houver movimento de tipo novo; a chave do inventário é a coluna `chave`.
 
 ### P2 · Saídas, perdas, sobras e estorno
 `modulo:estoque`, `tipo:historia`. Trava a linha do insumo (`FOR UPDATE`) para conferir o saldo.

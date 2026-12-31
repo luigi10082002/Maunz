@@ -17,7 +17,7 @@ CREATE TYPE causa_devolucao AS ENUM ('desistencia_antes_compra', 'desistencia_de
 CREATE TYPE forma_recebimento AS ENUM ('pix', 'dinheiro', 'cartao_debito', 'cartao_credito', 'transferencia', 'outra');
 CREATE TYPE acao_auditoria AS ENUM ('criou', 'alterou', 'excluiu');
 CREATE TYPE status_compra AS ENUM ('rascunho', 'enviada', 'recebida_parcial', 'recebida', 'cancelada');
-CREATE TYPE tipo_movimento AS ENUM ('entrada_compra');
+CREATE TYPE tipo_movimento AS ENUM ('entrada_compra', 'saida_manual', 'perda', 'sobra', 'ajuste', 'estorno', 'saida_producao');
 
 -- Contas e configuração
 
@@ -584,6 +584,24 @@ CREATE TABLE compra_recebimento (
 CREATE UNIQUE INDEX compra_recebimento_chave_unica ON compra_recebimento (chave_idempotencia);
 CREATE INDEX compra_recebimento_compra ON compra_recebimento (compra_id);
 
+CREATE TABLE inventario (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  contado_em timestamptz NOT NULL DEFAULT now(),
+  observacao text,
+  criado_por uuid REFERENCES usuario(id),
+  chave varchar(64) NOT NULL
+);
+CREATE UNIQUE INDEX inventario_chave_unica ON inventario (chave);
+
+CREATE TABLE inventario_item (
+  inventario_id uuid NOT NULL REFERENCES inventario(id) ON DELETE CASCADE,
+  insumo_id uuid NOT NULL REFERENCES insumo(id),
+  saldo_sistema numeric(12,3) NOT NULL,
+  contado numeric(12,3) NOT NULL CHECK (contado >= 0),
+  PRIMARY KEY (inventario_id, insumo_id)
+);
+CREATE INDEX inventario_item_insumo ON inventario_item (insumo_id);
+
 CREATE TABLE movimento_estoque (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   insumo_id uuid NOT NULL REFERENCES insumo(id),
@@ -592,10 +610,17 @@ CREATE TABLE movimento_estoque (
   custo_unitario numeric(12,4) NOT NULL CHECK (custo_unitario >= 0),
   compra_recebimento_id uuid REFERENCES compra_recebimento(id),
   compra_item_id uuid REFERENCES compra_item(id),
+  estorna_id uuid REFERENCES movimento_estoque(id),
+  inventario_id uuid REFERENCES inventario(id),
+  chave_idempotencia varchar(64) UNIQUE,
   observacao text,
   criado_por uuid REFERENCES usuario(id),
-  criado_em timestamptz NOT NULL DEFAULT now()
+  criado_em timestamptz NOT NULL DEFAULT now(),
+  CHECK (CASE WHEN tipo::text IN ('entrada_compra', 'sobra') THEN quantidade > 0 WHEN tipo::text IN ('saida_manual', 'perda', 'saida_producao') THEN quantidade < 0 ELSE true END),
+  CHECK (tipo::text NOT IN ('perda', 'ajuste', 'estorno') OR btrim(coalesce(observacao, '')) <> '')
 );
+CREATE UNIQUE INDEX movimento_estoque_estorno_unico ON movimento_estoque (estorna_id) WHERE estorna_id IS NOT NULL;
+CREATE INDEX movimento_estoque_saldo ON movimento_estoque (insumo_id) INCLUDE (quantidade);
 CREATE INDEX movimento_estoque_insumo ON movimento_estoque (insumo_id, criado_em);
 CREATE UNIQUE INDEX movimento_estoque_recebimento_item ON movimento_estoque (compra_recebimento_id, compra_item_id);
 CREATE TRIGGER movimento_estoque_imutavel BEFORE UPDATE OR DELETE ON movimento_estoque FOR EACH ROW EXECUTE FUNCTION somente_insercao();

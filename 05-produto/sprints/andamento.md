@@ -5,11 +5,13 @@ Desde 30/12/2026 (ordem do usuário): as sprints seguem sem parar, com commit, p
 ## Revisões de sprint pendentes
 Desde 31/12/2026 a etiqueta e o fechamento do milestone saem junto com o último pacote (CI verde e QA de acordo); a revisão com o usuário fica anotada aqui e vem depois.
 
+- **S7 · Compras:** servidor pronto em 31/12/2026 (P1 a P4, documento 1.50 a 1.53); etiqueta `marco-2026-12-31-s7` (sufixo porque a S6 fechou no mesmo dia) e milestone fechado. Falta a revisão com o usuário.
 - **S6 · Privacidade:** servidor pronto em 31/12/2026 (P1 a P5, documento 1.45 a 1.49); etiqueta `marco-2026-12-31` e milestone fechado. Falta a revisão com o usuário.
 - **S5 · Contas a receber:** revisada e aprovada pelo usuário em 30/12/2026; etiqueta `marco-2026-12-30` e milestone fechado.
 
 ## Para a sprint de front
 
+- S8 P1: sem teste dos únicos de `estorna_id`, `chave_idempotencia` e `inventario.chave`, do `contado >= 0` e do Down com movimento de tipo novo (cobrir no P2/P3). Extrato sem papelaria cadastrada dá 500.
 - S7 P4: o atalho "compra já recebida" (RN81) não tem rota própria; a tela encadeia criar, enviar e receber.
 - S6 P4: definir a CSP do site; o site precisa ler `Retry-After` (429) e mostrar a espera.
 
@@ -52,4 +54,7 @@ Lacunas apontadas pelo QA que não bloquearam o pacote:
 | S7 | P1 · Banco, domínio e embalagem | #57 | Pronto (PR #61) | e8d3f6a |
 | S7 | P2 · Lista de compras | #58 | Pronto (PR #62) | db3f997 |
 | S7 | P3 · Pedido ao fornecedor | #59 | Pronto (PR #63) | 2b3433a |
-| S7 | P4 · Recebimento e entrada no estoque | #60 | Em revisão (PR) | |
+| S7 | P4 · Recebimento e entrada no estoque | #60 | Pronto (PR #64) | f498c43 |
+| S8 | P1 · Saldo, extrato e estoque baixo | #65 | Em revisão (PR) | |
+| S8 | P2 · Saídas, perdas, sobras e estorno | #66 | A fazer | |
+| S8 | P3 · Inventário | #67 | A fazer | |

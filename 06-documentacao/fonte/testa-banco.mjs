@@ -223,5 +223,29 @@ await falha('mesmo recebimento e item duas vezes', mv(20, 0.25));
 await falha('alterar movimento', `update movimento_estoque set quantidade=1`);
 await falha('apagar movimento', `delete from movimento_estoque`);
 await falha('esvaziar o livro de estoque', `truncate movimento_estoque`);
+// Estoque: sinal por tipo, motivo, estorno único e contagem
+const me = (tipo, q, obs = 'null', extra = '', val = '') => `insert into movimento_estoque(insumo_id,tipo,quantidade,custo_unitario,observacao${extra}) select id,'${tipo}',${q},0,${obs}${val} from insumo where nome='Elástico 7 mm'`;
+for (const [tipo, certo] of [['saida_manual', -1], ['perda', -1], ['sobra', 1], ['saida_producao', -1]]) {
+  await ok(`movimento ${tipo}`, me(tipo, certo, "'motivo'"));
+  await falha(`${tipo} com o sinal trocado`, me(tipo, -certo, "'motivo'"));
+}
+await falha('entrada de compra negativa', me('entrada_compra', -1));
+await ok('ajuste para mais', me('ajuste', 1, "'contagem'"));
+await ok('ajuste para menos', me('ajuste', -1, "'contagem'"));
+for (const tipo of ['perda', 'ajuste', 'estorno']) await falha(`${tipo} sem motivo`, me(tipo, -1, "'  '"));
+const est = me('estorno', 1, "'lançado errado'", ',estorna_id', ",(select id from movimento_estoque where tipo='perda')");
+await ok('estorno de um movimento', est);
+await falha('mesmo movimento estornado duas vezes', est);
+await falha('estorno de movimento inexistente', me('estorno', 1, "'x'", ',estorna_id', ',gen_random_uuid()'));
+const comChave = me('sobra', 1, 'null', ',chave_idempotencia', ",'m1'");
+await ok('movimento com chave', comChave);
+await falha('movimento com a mesma chave', comChave);
+await ok('inventário', `insert into inventario(chave) values ('i1')`);
+await falha('inventário com a mesma chave', `insert into inventario(chave) values ('i1')`);
+const ii = (c) => `insert into inventario_item(inventario_id,insumo_id,saldo_sistema,contado) select v.id,i.id,5,${c} from inventario v,insumo i where i.nome='Elástico 7 mm'`;
+await falha('contado negativo', ii(-1));
+await ok('item contado', ii(0));
+await falha('insumo contado duas vezes', ii(1));
+await ok('ajuste do inventário', me('ajuste', -1, "'contagem'", ',inventario_id', ',(select id from inventario)'));
 console.log('aceitos:', n);
 if (process.exitCode) console.log('Há falhas.');
