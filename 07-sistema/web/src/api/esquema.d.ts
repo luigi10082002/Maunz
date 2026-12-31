@@ -123,6 +123,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/producao": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Pedidos em sinal_pago, em_producao e pronto, por prioridade e entrega prevista (status filtra um deles; tamanho até 100). */
+        get: operations["FilaDeProducao"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/pedidos/{id}/prioridade": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Muda a prioridade (0 a 9) de um pedido da fila. Exige a versão atual (If-Match ou campo versao). */
+        patch: operations["PriorizarPedido"];
+        trace?: never;
+    };
     "/api/v1/clientes/{id}/copia": {
         parameters: {
             query?: never;
@@ -134,39 +168,6 @@ export interface paths {
         put?: never;
         /** A papelaria gera o ZIP com os dados de um cliente (RN75). */
         post: operations["GerarCopiaDoCliente"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/teste/papeleiro": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description OK */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-            };
-        };
-        put?: never;
-        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -1937,6 +1938,15 @@ export interface components {
             /** Format: int32 */
             tamanho: number | string;
         };
+        ListaPaginadaOfPedidoNaFilaResposta: {
+            itens: components["schemas"]["PedidoNaFilaResposta"][];
+            /** Format: int32 */
+            total: number | string;
+            /** Format: int32 */
+            pagina: number | string;
+            /** Format: int32 */
+            tamanho: number | string;
+        };
         ListaPaginadaOfPedidoResumo: {
             itens: components["schemas"]["PedidoResumo"][];
             /** Format: int32 */
@@ -2277,6 +2287,23 @@ export interface components {
             canal?: null | string;
             itens?: null | components["schemas"]["ItemEntrada"][];
         };
+        PedidoNaFilaResposta: {
+            /** Format: uuid */
+            id: string;
+            /** Format: int32 */
+            numero: number | string;
+            /** Format: uuid */
+            clienteId: string;
+            cliente: string;
+            situacao: string;
+            /** Format: int32 */
+            prioridade: number | string;
+            /** Format: date */
+            entregaPrevista: null | string;
+            atrasado: boolean;
+            /** Format: int32 */
+            versao: number | string;
+        };
         PedidoResposta: {
             /** Format: uuid */
             id: string;
@@ -2332,6 +2359,12 @@ export interface components {
             unidade: string;
             /** Format: double */
             quantidade: number | string;
+        };
+        PrioridadeEntrada: {
+            /** Format: int32 */
+            prioridade: null | number | string;
+            /** Format: int32 */
+            versao?: null | number | string;
         };
         ProblemDetails: {
             type?: null | string;
@@ -2974,6 +3007,130 @@ export interface operations {
                 };
                 content: {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    FilaDeProducao: {
+        parameters: {
+            query?: {
+                status?: string;
+                pagina?: number | string;
+                tamanho?: number | string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ListaPaginadaOfPedidoNaFilaResposta"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
+                };
+            };
+        };
+    };
+    PriorizarPedido: {
+        parameters: {
+            query?: never;
+            header?: {
+                "If-Match"?: string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PrioridadeEntrada"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PedidoNaFilaResposta"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
                 };
             };
         };

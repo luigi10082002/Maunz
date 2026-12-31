@@ -100,6 +100,7 @@ public sealed partial class MaunzDbContext
                 t.HasCheckConstraint("ck_movimento_estoque_motivo",
                     "tipo::text NOT IN ('saida_manual', 'perda', 'ajuste', 'estorno') OR btrim(coalesce(observacao, '')) <> ''");
                 t.HasCheckConstraint("ck_movimento_estoque_estorno", "(tipo::text = 'estorno') = (estorna_id IS NOT NULL)");
+                t.HasCheckConstraint("ck_movimento_estoque_item", "(tipo::text = 'saida_producao') = (item_id IS NOT NULL)");
                 t.HasCheckConstraint("ck_movimento_estoque_custo_unitario", "custo_unitario >= 0");
             });
             Id(e);
@@ -125,6 +126,11 @@ public sealed partial class MaunzDbContext
             e.HasOne<Inventario>().WithMany().HasForeignKey(x => x.InventarioId).OnDelete(DeleteBehavior.NoAction);
             e.Property(x => x.ChaveIdempotencia).HasColumnName("chave_idempotencia").HasMaxLength(64);
             e.HasIndex(x => x.ChaveIdempotencia).IsUnique().HasDatabaseName("movimento_estoque_chave_unica");
+            e.Property(x => x.ItemId).HasColumnName("item_id");
+            e.HasOne<ItemVersao>().WithMany().HasForeignKey(x => x.ItemId).OnDelete(DeleteBehavior.NoAction);
+            // Uma baixa por item e insumo (RN86). O filtro não cita o tipo: valor novo de enum não entra em índice na migração.
+            e.HasIndex(x => new { x.ItemId, x.InsumoId }).IsUnique().HasFilter("item_id IS NOT NULL AND estorna_id IS NULL")
+                .HasDatabaseName("movimento_estoque_baixa_unica");
             // Para somar o saldo só pelo índice (não há tabela de saldo, RN82).
             e.HasIndex(x => x.InsumoId, "movimento_estoque_saldo").IncludeProperties(x => x.Quantidade);
             // O gatilho de somente inclusão é criado na migração.

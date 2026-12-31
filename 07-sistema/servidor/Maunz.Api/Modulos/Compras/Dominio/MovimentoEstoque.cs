@@ -51,6 +51,8 @@ public sealed class MovimentoEstoque
     public Guid? CompraItemId { get; private set; }
     public Guid? EstornaId { get; private set; }
     public Guid? InventarioId { get; private set; }
+    /// <summary>O item produzido; só a baixa de produção tem.</summary>
+    public Guid? ItemId { get; private set; }
     public string? ChaveIdempotencia { get; private set; }
     public string? Observacao { get; private set; }
     public Guid? CriadoPor { get; private set; }

@@ -167,7 +167,6 @@ public sealed partial class EstoqueTestes(BancoFixture banco) : IAsyncLifetime
         await IncluirAsync("saida_manual", -1m, "Uso");
         await IncluirAsync("perda", -1m, "Molhou");
         await IncluirAsync("ajuste", 1m, "Contagem");
-        await IncluirAsync("saida_producao", -1m);
 
         // Estorno só com origem, uma vez por movimento; a chave não se repete.
         var entrada = await contexto.Database.SqlQuery<Guid>($"SELECT id AS \"Value\" FROM movimento_estoque WHERE tipo::text = 'entrada_compra'").SingleAsync();

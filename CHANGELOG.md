@@ -86,3 +86,5 @@ Cada pacote de alterações entra aqui, do mais novo para o mais antigo, com a s
 - Documento 1.56: Sprint 8, P3.
 - S9 P1 (#71): textos da capa guardados e conferidos no servidor (`PUT /api/v1/pedidos/{id}/itens`): área segura, limites, fontes e cores; sem a lista os textos ficam, e lista vazia apaga. Sem mudança de tabela.
 - Documento 1.57: Sprint 9, P1.
+- S9 P2 (#72): fila de produção (`GET /api/v1/producao`) e prioridade manual (`PATCH /api/v1/pedidos/{id}/prioridade`), só para o papeleiro. A migração `Producao` já traz o modelo da sprint (prioridade, índice da fila e `item_id` da baixa).
+- Documento 1.58: Sprint 9, P2.

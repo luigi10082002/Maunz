@@ -11,6 +11,11 @@ public enum CanalPedido { Site, Balcao, Whatsapp }
 /// </summary>
 public sealed class Pedido : RegistroComRastro
 {
+    public const short PrioridadeMaxima = 9;
+
+    /// <summary>As situações que aparecem na fila de produção; sem o sinal o pedido não entra.</summary>
+    public static readonly StatusPedido[] NaFila = [StatusPedido.SinalPago, StatusPedido.EmProducao, StatusPedido.Pronto];
+
     private Pedido() { }
 
     public Pedido(Guid clienteId, CanalPedido canal, Guid? usuarioId, DateTimeOffset agora)
@@ -30,6 +35,14 @@ public sealed class Pedido : RegistroComRastro
     public DateTimeOffset? EntregueEm { get; private set; }
     public DateTimeOffset? TermosAceitosEm { get; private set; }
     public short? TermosVersao { get; private set; }
+    /// <summary>Prioridade manual na fila de produção (RN88): 0 é a normal, quanto maior, antes.</summary>
+    public short Prioridade { get; private set; }
+
+    public void Priorizar(short prioridade, Guid? usuarioId, DateTimeOffset agora)
+    {
+        Prioridade = prioridade;
+        Alterar(usuarioId, agora);
+    }
 
     public void ApontarVersao(Guid versaoId, DateTimeOffset agora)
     {

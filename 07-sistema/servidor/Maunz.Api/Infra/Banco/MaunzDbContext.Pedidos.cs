@@ -48,7 +48,11 @@ public sealed partial class MaunzDbContext
 
         m.Entity<Pedido>(e =>
         {
-            e.ToTable("pedido", t => t.HasCheckConstraint("ck_pedido_versao", "versao > 0"));
+            e.ToTable("pedido", t =>
+            {
+                t.HasCheckConstraint("ck_pedido_versao", "versao > 0");
+                t.HasCheckConstraint("ck_pedido_prioridade", $"prioridade BETWEEN 0 AND {Pedido.PrioridadeMaxima}");
+            });
             MapearRastroSemExclusao(e);
             e.Property(x => x.Numero).HasColumnName("numero").UseIdentityAlwaysColumn();
             e.HasIndex(x => x.Numero).IsUnique();
@@ -65,6 +69,9 @@ public sealed partial class MaunzDbContext
             e.Property(x => x.TermosVersao).HasColumnName("termos_versao");
             e.HasIndex(x => new { x.ClienteId, x.CriadoEm }).IsDescending(false, true).HasDatabaseName("pedido_cliente");
             e.HasIndex(x => new { x.Status, x.AtualizadoEm }).HasDatabaseName("pedido_status");
+            e.Property(x => x.Prioridade).HasColumnName("prioridade").HasDefaultValue((short)0);
+            e.HasIndex(x => new { x.Status, x.Prioridade, x.EntregaPrevista }).IsDescending(false, true, false)
+                .HasFilter("status IN ('sinal_pago', 'em_producao', 'pronto')").HasDatabaseName("pedido_fila");
         });
 
         m.Entity<PedidoVersao>(e =>
