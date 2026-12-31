@@ -642,7 +642,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Leva o pedido a em_producao, pronto ou entregue. Sem o pagamento, recusa dizendo o que falta. Repetir não duplica nada. */
+        /** Leva o pedido a em_producao, pronto ou entregue. Sem o pagamento, recusa dizendo o que falta. Entrar em produção baixa os insumos e devolve os alertas. Repetir não duplica nada. */
         post: operations["MudarSituacaoDoPedido"];
         delete?: never;
         options?: never;
@@ -2321,6 +2321,7 @@ export interface components {
             /** Format: int32 */
             versao: number | string;
             itens: components["schemas"]["ItemResposta"][];
+            alertas?: null | string[];
         };
         PedidoResumo: {
             /** Format: uuid */

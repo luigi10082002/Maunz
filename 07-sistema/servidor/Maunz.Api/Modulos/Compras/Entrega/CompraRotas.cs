@@ -31,11 +31,16 @@ public sealed class CompraRotas : IRotas
         // Um retrato só: um recebimento no meio das leituras contaria no saldo e no que falta receber.
         await using var transacao = await banco.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, ct);
 
+        // O pedido já baixado saiu do saldo: contar o consumo de novo compraria a mais (CA133). Vale para qualquer versão dele.
+        var baixados = from m in banco.MovimentosEstoque
+                       join i in banco.Itens on m.ItemId equals (Guid?)i.Id
+                       join v in banco.PedidoVersoes on i.VersaoId equals v.Id
+                       select v.PedidoId;
         var itens = from p in banco.Pedidos
-                    where p.Status == StatusPedido.AguardandoSinal || p.Status == StatusPedido.SinalPago || p.Status == StatusPedido.EmProducao
+                    where (p.Status == StatusPedido.AguardandoSinal || p.Status == StatusPedido.SinalPago || p.Status == StatusPedido.EmProducao)
+                        && !baixados.Contains(p.Id)
                     join i in banco.Itens on p.VersaoVigenteId equals (Guid?)i.VersaoId
                     select new { p.Id, p.Numero, p.Status, ItemId = i.Id, i.Sequencia };
-        // Sem baixa de estoque por pedido até a S8/S9: todo pedido nessas situações ainda vai consumir.
         var consumos = await (from i in itens
                               join c in banco.ItemConsumos on i.ItemId equals c.ItemId
                               group c.Quantidade by new { i.Id, i.Numero, Previsao = i.Status == StatusPedido.AguardandoSinal, c.InsumoId } into g

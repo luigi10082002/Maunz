@@ -32,10 +32,15 @@ public sealed class MovimentoEstoque
         Guid? usuarioId, DateTimeOffset agora) =>
         new(insumoId, TipoMovimento.Ajuste, diferenca, custoUnitario, null, null, motivo, usuarioId, agora) { InventarioId = inventarioId };
 
+    /// <summary>O que um item gastou ao entrar em produção; a quantidade vem sem sinal.</summary>
+    public static MovimentoEstoque BaixaDeProducao(Guid itemId, Guid insumoId, decimal quantidade, decimal custoUnitario,
+        Guid? usuarioId, DateTimeOffset agora) =>
+        new(insumoId, TipoMovimento.SaidaProducao, -quantidade, custoUnitario, null, null, null, usuarioId, agora) { ItemId = itemId };
+
     public static decimal ComSinal(TipoMovimento tipo, decimal quantidade) =>
         tipo is TipoMovimento.SaidaManual or TipoMovimento.Perda ? -quantidade : quantidade;
 
-    /// <summary>A entrada de compra se corrige na compra, a baixa na produção, e um estorno com outro lançamento.</summary>
+    /// <summary>A entrada de compra se corrige na compra, a baixa com perda ou sobra (RN87), e um estorno com outro lançamento.</summary>
     public bool Estornavel => Tipo is TipoMovimento.SaidaManual or TipoMovimento.Perda or TipoMovimento.Sobra or TipoMovimento.Ajuste;
 
     /// <summary>O movimento de sinal oposto que desfaz este, pelo mesmo custo.</summary>

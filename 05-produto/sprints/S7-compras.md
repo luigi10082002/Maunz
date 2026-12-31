@@ -59,7 +59,7 @@ Papéis: papeleiro ou estoque (`papeleiro_ou_estoque` já existe).
 ### P2 · Lista de compras
 **Feito em 31/12/2026** (documento 1.51; RN125, RN126, CA180, CA181, propostos): `GET /api/v1/compras/necessidades`, consulta EF em RepeatableRead, sem mudança de dados. A ratificar: rascunho não conta como a receber; excedente não gera pendência negativa; preferido excluído cai em `semFornecedor`; insumo excluído consumido aparece sem mínimo.
 
-**Para a S8 e a S9:** "sem baixa" hoje é todo pedido em Sinal pago ou Em produção. A S9 (baixa ao iniciar, RN86) precisa tirar da lista o pedido já baixado, no mesmo cálculo (CA133). Até lá, pedido pronto ou entregue sai da lista e o consumo dele continua no saldo: a lista compra a menos. Lançar a saída manual (S8) antes do uso real; na implantação da S9, acertar por inventário os pedidos já em produção ou prontos.
+**Para a S8 e a S9:** feito na S9 P3 (31/12/2026): há baixa ao iniciar a produção (RN86), e o pedido baixado sai da lista (CA133). Pedidos já em produção ou prontos na implantação não têm baixa e se acertam por inventário.
 
 `modulo:compras`, `tipo:historia`. Cálculo puro no domínio, consulta com Dapper se pesar.
 

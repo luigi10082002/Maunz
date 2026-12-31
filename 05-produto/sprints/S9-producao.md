@@ -63,6 +63,8 @@ Papel: papeleiro.
 - CA131: Dados pedidos com sinal pago, quando se abre a fila, então vêm por prioridade e entrega, com atraso marcado. Testes: `ordem`, `sem_aguardando_sinal`, `atrasado_no_fuso`, `prioridade_409`, `estoque_403`.
 
 ### P3 · Baixa dos insumos
+**Feito em 31/12/2026** (#73, documento 1.59; só servidor, sem migração). RN142, RN143, CA200 e CA201, propostos. A ratificar: estorno da baixa segue recusado (409); o pedido em produção não volta nem é cancelado; o pedido com baixa em qualquer versão sai da lista de compras; alertas só na resposta que inicia a produção.
+
 `modulo:producao`, `tipo:historia`. Na mesma transação da mudança para "Em produção"; o perfil estoque pode registrar perda e sobra pela S8.
 
 - CA132: Testes: `baixa_igual_ao_consumo`, `repetir_nao_duplica`, `saldo_negativo_avisa_e_segue`, `versao_alterada_usa_a_vigente`, `pedido_sem_ficha_avisa`.
