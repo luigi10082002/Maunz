@@ -92,3 +92,5 @@ Cada pacote de alterações entra aqui, do mais novo para o mais antigo, com a s
 - Documento 1.59: Sprint 9, P3.
 - S9 P4 (#74): ficha de produção em PDF (`POST /api/v1/pedidos/{id}/ficha`, só papeleiro), com QuestPDF 2026.9.2 (licença Community); gerada na hora e não guardada. Sprint 9 concluída no servidor.
 - Documento 1.60: Sprint 9, P4.
+- S10 P1 (#79): contas a pagar e despesas no servidor: categorias, despesas parceladas, edição e cancelamento, conta gerada pela compra recebida; compra cancelada deixa a conta sem pagamento com o valor recebido (nada recebido, cancela). A migração já cria pagamento e lançamento de caixa. Etapa 9 iniciada.
+- Documento 1.61: Sprint 10, P1.

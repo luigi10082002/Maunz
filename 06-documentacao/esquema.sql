@@ -631,3 +631,71 @@ CREATE INDEX movimento_estoque_insumo ON movimento_estoque (insumo_id, criado_em
 CREATE UNIQUE INDEX movimento_estoque_recebimento_item ON movimento_estoque (compra_recebimento_id, compra_item_id);
 CREATE TRIGGER movimento_estoque_imutavel BEFORE UPDATE OR DELETE ON movimento_estoque FOR EACH ROW EXECUTE FUNCTION somente_insercao();
 CREATE TRIGGER movimento_estoque_sem_truncate BEFORE TRUNCATE ON movimento_estoque FOR EACH STATEMENT EXECUTE FUNCTION somente_insercao();
+
+-- Contas a pagar e caixa
+
+CREATE TABLE categoria_despesa (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  nome varchar(60) NOT NULL,
+  ativo boolean NOT NULL DEFAULT true
+);
+CREATE UNIQUE INDEX categoria_despesa_nome_unico ON categoria_despesa (lower(nome)) WHERE ativo;
+INSERT INTO categoria_despesa (id, nome) VALUES ('0192a000-0000-7000-8000-000000000001', 'Compras');
+
+CREATE TABLE conta_pagar (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  fornecedor_id uuid REFERENCES fornecedor(id),
+  compra_id uuid REFERENCES compra(id),
+  categoria_id uuid NOT NULL REFERENCES categoria_despesa(id),
+  descricao varchar(200) NOT NULL,
+  parcela smallint NOT NULL,
+  total_parcelas smallint NOT NULL,
+  valor numeric(12,2) NOT NULL CHECK (valor > 0),
+  vencimento date NOT NULL,
+  cancelada_em timestamptz,
+  criado_em timestamptz NOT NULL DEFAULT now(),
+  criado_por uuid REFERENCES usuario(id),
+  atualizado_em timestamptz NOT NULL DEFAULT now(),
+  atualizado_por uuid REFERENCES usuario(id),
+  versao integer NOT NULL DEFAULT 1 CHECK (versao > 0),
+  CHECK (parcela BETWEEN 1 AND total_parcelas)
+);
+CREATE UNIQUE INDEX conta_pagar_compra_parcela ON conta_pagar (compra_id, parcela) WHERE cancelada_em IS NULL;
+CREATE INDEX conta_pagar_vencimento ON conta_pagar (vencimento) WHERE cancelada_em IS NULL;
+
+CREATE TABLE pagamento (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  conta_id uuid NOT NULL REFERENCES conta_pagar(id),
+  valor numeric(12,2) NOT NULL CHECK (valor > 0),
+  forma forma_recebimento NOT NULL REFERENCES forma_pagamento(forma),
+  pago_em date NOT NULL,
+  chave_idempotencia varchar(64) NOT NULL UNIQUE,
+  estornado_por uuid REFERENCES usuario(id),
+  estornado_em timestamptz,
+  motivo_estorno text,
+  criado_em timestamptz NOT NULL DEFAULT now(),
+  criado_por uuid REFERENCES usuario(id),
+  CHECK ((estornado_em IS NULL) = (estornado_por IS NULL)),
+  CHECK (estornado_em IS NULL OR coalesce(trim(motivo_estorno), '') <> '')
+);
+CREATE INDEX pagamento_conta ON pagamento (conta_id);
+CREATE INDEX pagamento_data ON pagamento (pago_em);
+CREATE FUNCTION pagamento_so_estorno() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN IF TG_OP = 'UPDATE' THEN IF OLD.estornado_em IS NULL AND NEW.estornado_em IS NOT NULL AND to_jsonb(NEW) - '{estornado_em,estornado_por,motivo_estorno}'::text[] = to_jsonb(OLD) - '{estornado_em,estornado_por,motivo_estorno}'::text[] THEN RETURN NEW; END IF; END IF; RAISE EXCEPTION 'O pagamento não muda nem se apaga: só se estorna, uma vez.'; END $$;
+CREATE TRIGGER pagamento_imutavel BEFORE UPDATE OR DELETE ON pagamento FOR EACH ROW EXECUTE FUNCTION pagamento_so_estorno();
+CREATE TRIGGER pagamento_sem_truncate BEFORE TRUNCATE ON pagamento FOR EACH STATEMENT EXECUTE FUNCTION somente_insercao();
+
+CREATE TABLE lancamento_caixa (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  data date NOT NULL,
+  valor numeric(12,2) NOT NULL CHECK (valor <> 0),
+  descricao varchar(200) NOT NULL CHECK (btrim(descricao) <> ''),
+  categoria_id uuid REFERENCES categoria_despesa(id),
+  chave_idempotencia varchar(64) NOT NULL UNIQUE,
+  estorna_id uuid REFERENCES lancamento_caixa(id),
+  criado_em timestamptz NOT NULL DEFAULT now(),
+  criado_por uuid REFERENCES usuario(id)
+);
+CREATE UNIQUE INDEX lancamento_caixa_estorno_unico ON lancamento_caixa (estorna_id) WHERE estorna_id IS NOT NULL;
+CREATE INDEX lancamento_caixa_data ON lancamento_caixa (data);
+CREATE TRIGGER lancamento_caixa_imutavel BEFORE UPDATE OR DELETE ON lancamento_caixa FOR EACH ROW EXECUTE FUNCTION somente_insercao();
+CREATE TRIGGER lancamento_caixa_sem_truncate BEFORE TRUNCATE ON lancamento_caixa FOR EACH STATEMENT EXECUTE FUNCTION somente_insercao();
