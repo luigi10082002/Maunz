@@ -11,8 +11,8 @@ export function politicaDeSeguranca({ api, keycloak, arquivos }: Destinos): stri
     'script-src': ["'self'"],
     // O AG Grid cria elementos <style> na hora. O nonce pediria um HTML diferente a cada resposta, que o servidor de arquivos não faz.
     'style-src': ["'self'", "'unsafe-inline'"],
-    // data: são os ícones do AG Grid; blob:, a foto ainda não enviada; arquivos, o link assinado do armazenamento.
-    'img-src': ["'self'", 'data:', 'blob:', origem(arquivos)],
+    // data: são os ícones do AG Grid; blob:, a imagem ainda não enviada; api, o logotipo; arquivos, o link assinado do armazenamento.
+    'img-src': ["'self'", 'data:', 'blob:', origem(api), origem(arquivos)],
     'font-src': ["'self'"],
     'connect-src': ["'self'", origem(api), origem(keycloak), origem(arquivos)],
     'object-src': ["'none'"],

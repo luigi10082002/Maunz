@@ -1,4 +1,5 @@
 import { Link, NavLink } from 'react-router'
+import { Logotipo } from '../tema/marca'
 import { Botao } from './Botao'
 
 type Props = { itens: readonly { para: string; texto: string }[]; aoSair: () => void }
@@ -7,7 +8,9 @@ type Props = { itens: readonly { para: string; texto: string }[]; aoSair: () => 
 export function BarraNavegacao({ itens, aoSair }: Props) {
   return (
     <header className="topo">
-      <Link to="/" className="marca">Maunz</Link>
+      <Link to="/" className="marca">
+        <Logotipo />
+      </Link>
       {itens.length > 0 && (
         <nav aria-label="Principal">
           <ul>

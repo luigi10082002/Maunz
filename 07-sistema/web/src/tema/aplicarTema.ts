@@ -15,7 +15,7 @@ const reservas = { Fraunces: 'Georgia, serif', Nunito: 'system-ui, sans-serif' }
 const medidas = { raio_campo: ['--raio-campo', 0, 32], raio_botao: ['--raio-botao', 0, 32], raio_cartao: ['--raio-cartao', 0, 48], raio_selo: ['--raio-selo', 0, 999], alvo_toque_min: ['--alvo-toque', 44, 64], espaco_base: ['--espaco', 4, 16] } as const
 
 /** Variáveis CSS que o tema define; o que faltar ou for inválido fica com o neutro. */
-function variaveis(tema: Tema): [string, string | undefined][] {
+export function variaveis(tema: Tema): [string, string | undefined][] {
   const cor = (valor?: string) => (valor && /^#[0-9a-f]{6}$/i.test(valor) ? valor : undefined)
   const medida = (valor: string | undefined, minimo: number, maximo: number) => {
     const px = /^(\d+)px$/.exec(valor ?? '')
@@ -41,6 +41,9 @@ export function aplicarTema(tema: Tema | null) {
     if (valor) estilo.setProperty(nome, valor)
     else estilo.removeProperty(nome)
   }
+  // Cor da barra do navegador e do app instalado. O manifesto é um arquivo fixo; esta marca vale por cima dele.
+  const barra = variaveis(tema ?? {}).find(([nome]) => nome === '--cor-marca-forte')?.[1]
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', barra ?? '#2b4c7e')
   try {
     if (tema) localStorage.setItem(CHAVE, JSON.stringify(tema))
     else localStorage.removeItem(CHAVE)

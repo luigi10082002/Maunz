@@ -6,6 +6,7 @@ import { concluirLoginSeHouver, entrar, gerenteDeLogin, tokenValido } from './au
 import { Botao } from './componentes/Botao'
 import { rotas } from './rotas'
 import { SessaoContexto, type Sessao } from './sessao'
+import { Logotipo } from './tema/marca'
 
 type Estado =
   | { tipo: 'carregando' }
@@ -45,7 +46,9 @@ export default function App() {
 
   return (
     <main>
-      <Marca className="marca-inicial">Maunz</Marca>
+      <Marca className="marca-inicial">
+        <Logotipo />
+      </Marca>
       {estado.tipo === 'carregando' && <p role="status">Carregando...</p>}
       {estado.tipo === 'anonimo' && (
         <>

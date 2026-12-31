@@ -15,6 +15,7 @@ Desde 31/12/2026 a etiqueta e o fechamento do milestone saem junto com o último
 
 ## Para a sprint de front
 
+- S12 P3: `aparencia.spec.ts` cobre só o caminho feliz (422, contraste e estoque ficaram no roteiro manual do QA); o teste do logotipo confere EXIF, não blocos de texto/XMP do PNG; `TemaRotas.cs` grava o logotipo no armazenamento antes do commit (falha do banco deixa arquivo órfão); não dá para tirar só o logotipo, só restaurar tudo.
 - S12 P2: o job de e2e do CI depende do Chrome já instalado no `ubuntu-latest`; 429 testado só no celular e 503 só no Vitest; aviso de bloco JS acima de 500 kB no build; RNF03 não medido; `theme_color` do manifesto fixo (rever no P3); CSP com fotos no P7.
 - S12 P1: `e2e/tema.spec.ts` (CA225 no navegador) foi criado depois da rodada do QA e ainda não rodou verde; roda no job de Playwright do CI (P2). 3D e diálogo de excluir não testados no navegador nesta rodada. A conferir: Tab em /modelos e /papeis a 360 px cai num elemento que engloba o menu. O BUG01 apareceu no ambiente de dev (Keycloak reimportado) e foi contornado no banco de dev; a correção fica no P11.
 - S11 P3: CSV sem teste do prefixo de tab e CR nem de margem negativa; `csv_sem_dado_pessoal` só procura nome e telefone. No consumo, o estorno de uma perda a tira do período original. `painel_volume` falhou na máquina local (mediana 644 a 1007 ms, também no código já em `main`): lentidão do WSL, o CI decide. A suíte completa leva cerca de 55 min aqui.
@@ -93,8 +94,8 @@ A lista completa e detalhada dos defeitos, com códigos BUG01 em diante, fica em
 | S11 | P2 · Vendas, custo e margem | #87 | Pronto (PR #90) | 42d1f7e |
 | S11 | P3 · Relatórios de pedidos e consumo, CSV e indicadores | #88 | Pronto (PR #91) | d2d5c37 |
 | S12 | P1 | #93 | Pronto (PR #115) | ce5c03e |
-| S12 | P2 | #94 | Em revisão (PR) | |
-| S12 | P3 | #95 | A fazer | |
+| S12 | P2 | #94 | Pronto (PR #116) | 7d6c4db |
+| S12 | P3 | #95 | Em revisão (PR) | |
 | S12 | P4 | #96 | A fazer | |
 | S12 | P5 | #97 | A fazer | |
 | S12 | P6 | #98 | A fazer | |

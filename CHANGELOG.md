@@ -45,6 +45,8 @@ Cada pacote de alterações entra aqui, do mais novo para o mais antigo, com a s
 - Documento 1.69: Sprint 12, P1.
 - S12 P2 (#94): CSP do site, aviso de espera no 429 e no 503, manifesto do site, BUG24 corrigido e testes de fluxo no GitHub Actions.
 - Documento 1.70: Sprint 12, P2.
+- S12 P3 (#95): tema configurável da papelaria: colunas `papelaria.tema` e `logo_chave` (migração `TemaDaPapelaria`), rotas `/api/v1/tema` e `/api/v1/tema/logo`, tela Aparência com importação, prévia, avisos de contraste e restaurar; CSP com a API em `img-src`.
+- Documento 1.71: Sprint 12, P3.
 
 ## marco-2026-12-25 · Sprint 4, Pedidos
 

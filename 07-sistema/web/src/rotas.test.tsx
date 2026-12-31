@@ -7,12 +7,12 @@ import { SessaoContexto, type Sessao } from './sessao'
 const papeis = ['cliente', 'papeleiro', 'estoque', 'financeiro', 'admin']
 const menus: Record<string, string[]> = {
   cliente: [],
-  papeleiro: ['Pedidos', 'Clientes', 'Fornecedores', 'Insumos', 'Papéis', 'Modelos'],
+  papeleiro: ['Pedidos', 'Clientes', 'Fornecedores', 'Insumos', 'Papéis', 'Modelos', 'Aparência'],
   estoque: ['Fornecedores', 'Insumos'],
   financeiro: [],
   admin: [],
 }
-const enderecos: Record<string, string> = { Pedidos: '/pedidos', Clientes: '/clientes', Fornecedores: '/fornecedores', Insumos: '/insumos', 'Papéis': '/papeis', Modelos: '/modelos' }
+const enderecos: Record<string, string> = { Pedidos: '/pedidos', Clientes: '/clientes', Fornecedores: '/fornecedores', Insumos: '/insumos', 'Papéis': '/papeis', Modelos: '/modelos', 'Aparência': '/aparencia' }
 
 const buscar = vi.fn(async () => new Response(JSON.stringify({ itens: [], total: 0, pagina: 1, tamanho: 20 })))
 
@@ -45,7 +45,8 @@ describe('CA224', () => {
   const recusadas = papeis.flatMap((papel) =>
     Object.entries(enderecos)
       .filter(([tela]) => !menus[papel].includes(tela))
-      .flatMap(([, base]) => [base, `${base}/novo`, `${base}/1`].map((caminho) => [papel, caminho])),
+      // A aparência é uma tela só, sem cadastro por item.
+      .flatMap(([, base]) => (base === '/aparencia' ? [base] : [base, `${base}/novo`, `${base}/1`]).map((caminho) => [papel, caminho])),
   )
 
   it.each(recusadas)('rota_protegida_sem_chamada: %s em %s', async (papel, caminho) => {

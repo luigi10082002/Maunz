@@ -2,7 +2,8 @@
 @font-face { font-family: 'Fraunces'; src: url('/fontes/fraunces-latin-full-normal.woff2') format('woff2'); font-weight: 100 900; font-display: swap; }
 @font-face { font-family: 'Nunito'; src: url('/fontes/nunito-latin-wght-normal.woff2') format('woff2'); font-weight: 200 1000; font-display: swap; }
 
-:root {
+:root,
+.tema-neutro {
   --cor-marca: #4a6fa5;
   --cor-marca-forte: #2b4c7e;
   --cor-marca-escura: #1f3a63;

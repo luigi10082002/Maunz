@@ -21,6 +21,8 @@ const NovoPedido = lazy(() => import('./paginas/Pedidos').then((m) => ({ default
 const TelaPedido = lazy(() => import('./paginas/Pedidos').then((m) => ({ default: m.TelaPedido })))
 const Personalizador = lazy(() => import('./paginas/Personalizador').then((m) => ({ default: m.Personalizador })))
 
+const Aparencia = lazy(() => import('./paginas/Aparencia').then((m) => ({ default: m.Aparencia })))
+
 const protegida = (area: Area, path: string, tela: ReactNode): RouteObject => ({ path, element: <Protegida area={area}>{tela}</Protegida> })
 
 export const rotas: RouteObject[] = [
@@ -48,6 +50,7 @@ export const rotas: RouteObject[] = [
       protegida('pedidos', 'pedidos/:id', <TelaPedido />),
       protegida('pedidos', 'pedidos/:id/itens/novo', <Personalizador />),
       protegida('pedidos', 'pedidos/:id/itens/:itemId', <Personalizador />),
+      protegida('aparencia', 'aparencia', <Aparencia />),
       { path: '*', element: <p>Esta página não existe. <Link to="/">Ir para o início</Link></p> },
     ],
   },
