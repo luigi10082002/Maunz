@@ -100,3 +100,5 @@ Cada pacote de alterações entra aqui, do mais novo para o mais antigo, com a s
 - Documento 1.63: Sprint 10, P3.
 - S11 P1 (#86): painel no servidor (`GET /api/v1/painel`, blocos por papel), reaproveitando os cálculos dos módulos; índice `conta_receber(pedido_id)` (migração `Painel`). Etapa 10 iniciada.
 - Documento 1.64: Sprint 11, P1.
+- S11 P2 (#87): relatório de vendas, custo e margem no servidor (`GET /api/v1/relatorios/vendas`, por dia, semana, mês ou modelo), com a mesma conta de vendas do painel.
+- Documento 1.65: Sprint 11, P2.

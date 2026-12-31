@@ -1,4 +1,5 @@
 using System.Data;
+using System.Linq.Expressions;
 using System.Security.Claims;
 using Maunz.Api.Infra;
 using Maunz.Api.Infra.Banco;
@@ -10,7 +11,6 @@ using Maunz.Api.Modulos.Pedidos.Entrega;
 using Maunz.Api.Modulos.Producao.Entrega;
 using Maunz.Api.Modulos.Receber.Entrega;
 using Maunz.Api.Modulos.Usuarios.Dominio;
-using Maunz.Api.Modulos.Usuarios.Entrega;
 using Microsoft.EntityFrameworkCore;
 
 namespace Maunz.Api.Modulos.Relatorios.Entrega;
@@ -114,22 +114,19 @@ public sealed class PainelRotas : IRotas
     private static async Task<VendasDoPainelResposta> VendasAsync(MaunzDbContext banco, Papelaria papelaria, DateOnly hoje, CancellationToken ct)
     {
         var mes = new DateOnly(hoje.Year, hoje.Month, 1);
-        var zona = TimeZoneInfo.FindSystemTimeZoneById(papelaria.Fuso);
-        AdminRotas.LerData($"{mes:yyyy-MM-dd}", zona, fimDoDia: false, out var inicio);
-        AdminRotas.LerData($"{mes.AddMonths(1):yyyy-MM-dd}", zona, fimDoDia: false, out var fim);
-        var validos = banco.Pedidos.Where(p => p.Status != StatusPedido.Cancelado);
+        var (inicio, fim) = VendasRotas.Intervalo(mes, mes.AddMonths(1).AddDays(-1), papelaria.Fuso);
 
-        async Task<(int, decimal)> TotaisAsync(IQueryable<Pedido> pedidos)
+        async Task<(int, decimal)> TotaisAsync(Expression<Func<Pedido, bool>> quando)
         {
-            var totais = await (from p in pedidos
-                                join v in banco.PedidoVersoes on p.VersaoVigenteId equals (Guid?)v.Id
-                                group v by 1 into g
-                                select new { Quantidade = g.Count(), Total = g.Sum(v => v.Total) }).SingleOrDefaultAsync(ct);
+            var totais = await VendasRotas.Vigentes(banco, quando)
+                .GroupBy(v => 1)
+                .Select(g => new { Quantidade = g.Count(), Total = g.Sum(v => v.Total) })
+                .SingleOrDefaultAsync(ct);
             return (totais?.Quantidade ?? 0, totais?.Total ?? 0m);
         }
 
-        var (quantidade, total) = await TotaisAsync(validos.Where(p => p.FechadoEm >= inicio && p.FechadoEm < fim));
-        var (entregues, totalEntregue) = await TotaisAsync(validos.Where(p => p.EntregueEm >= inicio && p.EntregueEm < fim));
+        var (quantidade, total) = await TotaisAsync(p => p.FechadoEm >= inicio && p.FechadoEm < fim);
+        var (entregues, totalEntregue) = await TotaisAsync(p => p.EntregueEm >= inicio && p.EntregueEm < fim);
         return new(mes, quantidade, total, entregues, totalEntregue);
     }
 }

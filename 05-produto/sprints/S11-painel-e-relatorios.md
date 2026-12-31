@@ -33,7 +33,7 @@ Sem tabela nova. Possíveis índices, criados só com `EXPLAIN`: `pedido(fechado
 | GET `/api/v1/relatorios/pedidos?de=&ate=&situacao=` | papeleiro | 422 |
 | GET `/api/v1/relatorios/consumo?de=&ate=` | papeleiro, estoque | 422 |
 
-`formato=csv` em cada relatório. Período máximo de 366 dias. Só leitura, com Dapper.
+`formato=csv` em cada relatório. Período máximo de 366 dias. Só leitura, pelo EF Core em vez do Dapper previsto (**Proposto**, a confirmar).
 
 ## 5. Pacotes
 
@@ -46,6 +46,8 @@ Sem tabela nova. Possíveis índices, criados só com `EXPLAIN`: `pedido(fechado
 - CA141: com 5 mil pedidos, responde em até 500 ms. Teste: `painel_volume`.
 
 ### P2 · Vendas, custo e margem
+**Feito no servidor em 31/12/2026** (documento 1.65; RN161 a RN163 e CA218 a CA220 propostos; consultas pelo EF Core; CSV fica para o P3; sem índice novo).
+
 `modulo:relatorios`, `tipo:historia`.
 
 - CA142: Testes: `vendas_do_mes_no_fuso`, `cancelado_fora`, `custo_do_aceite` (não muda com custo novo), `estorno_nao_altera_venda`.
