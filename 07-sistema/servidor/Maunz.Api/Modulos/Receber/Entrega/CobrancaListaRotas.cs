@@ -31,7 +31,7 @@ public sealed class CobrancaListaRotas : IRotas
             .ProducesProblem(StatusCodes.Status403Forbidden)
             .ProducesValidationProblem(StatusCodes.Status422UnprocessableEntity);
 
-    private sealed class Linha
+    internal sealed class Linha
     {
         public required ContaReceber Conta { get; init; }
         public int Numero { get; init; }
@@ -66,23 +66,7 @@ public sealed class CobrancaListaRotas : IRotas
         var (numero, itensPorPagina) = Respostas.Limites(pagina, tamanho);
         var hoje = (await banco.Papelarias.AsNoTracking().SingleAsync(ct)).Hoje(relogio.GetUtcNow());
 
-        // Cliente excluído do cadastro continua devendo: a lista o mostra.
-        var consulta = from conta in banco.ContasReceber.AsNoTracking()
-                       join pedido in banco.Pedidos on conta.PedidoId equals pedido.Id
-                       join versao in banco.PedidoVersoes on pedido.VersaoVigenteId equals (Guid?)versao.Id
-                       join dono in banco.Clientes.IgnoreQueryFilters() on pedido.ClienteId equals dono.Id
-                       select new Linha
-                       {
-                           Conta = conta,
-                           Numero = pedido.Numero,
-                           ClienteId = dono.Id,
-                           Cliente = dono.Nome,
-                           Alvo = conta.Tipo == TipoCobranca.Sinal && conta.Valor < versao.Total ? conta.Valor : versao.Total,
-                           Liquido = banco.Recebimentos
-                                   .Where(r => r.EstornadoEm == null && banco.ContasReceber.Any(c => c.Id == r.ContaId && c.PedidoId == pedido.Id))
-                                   .Sum(r => r.Valor)
-                               - banco.Devolucoes.Where(d => d.PedidoId == pedido.Id).Sum(d => d.Valor),
-                       };
+        var consulta = Consulta(banco);
         if (cliente is not null) consulta = consulta.Where(l => l.ClienteId == cliente);
         if (ate is not null) consulta = consulta.Where(l => l.Conta.Vencimento <= ate);
         consulta = situacao switch
@@ -100,13 +84,37 @@ public sealed class CobrancaListaRotas : IRotas
         return Results.Ok(new ListaPaginada<CobrancaNaListaResposta>([.. linhas.Select(l => Resposta(l, hoje))], total, numero, itensPorPagina));
     }
 
+    /// <summary>Todas as cobranças, com o que é preciso para saber se estão pagas (também usada no fluxo de caixa).</summary>
+    internal static IQueryable<Linha> Consulta(MaunzDbContext banco)
+    {
+        // Cliente excluído do cadastro continua devendo: a lista o mostra.
+        return from conta in banco.ContasReceber.AsNoTracking()
+                       join pedido in banco.Pedidos on conta.PedidoId equals pedido.Id
+                       join versao in banco.PedidoVersoes on pedido.VersaoVigenteId equals (Guid?)versao.Id
+                       join dono in banco.Clientes.IgnoreQueryFilters() on pedido.ClienteId equals dono.Id
+                       select new Linha
+                       {
+                           Conta = conta,
+                           Numero = pedido.Numero,
+                           ClienteId = dono.Id,
+                           Cliente = dono.Nome,
+                           Alvo = conta.Tipo == TipoCobranca.Sinal && conta.Valor < versao.Total ? conta.Valor : versao.Total,
+                           Liquido = banco.Recebimentos
+                                   .Where(r => r.EstornadoEm == null && banco.ContasReceber.Any(c => c.Id == r.ContaId && c.PedidoId == pedido.Id))
+                                   .Sum(r => r.Valor)
+                               - banco.Devolucoes.Where(d => d.PedidoId == pedido.Id).Sum(d => d.Valor),
+                       };
+    }
+
+    internal static decimal Falta(Linha l) => Math.Min(l.Conta.Valor, l.Alvo - l.Liquido);
+
     private static CobrancaNaListaResposta Resposta(Linha l, DateOnly hoje)
     {
         var situacao = l.Conta.CanceladaEm is not null ? Cancelada
             : l.Liquido >= l.Alvo ? Paga
             : l.Conta.Vencimento < hoje ? Vencida
             : Aberta;
-        var falta = situacao is Paga or Cancelada ? 0m : Math.Min(l.Conta.Valor, l.Alvo - l.Liquido);
+        var falta = situacao is Paga or Cancelada ? 0m : Falta(l);
         return new(l.Conta.Id, l.Conta.PedidoId, l.Numero, l.ClienteId, l.Cliente, PedidoRotas.Texto(l.Conta.Tipo),
             l.Conta.Valor, falta, l.Conta.Vencimento, situacao);
     }

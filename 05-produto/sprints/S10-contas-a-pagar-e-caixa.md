@@ -62,7 +62,9 @@ Papéis: financeiro ou papeleiro (`papeleiro_ou_financeiro`, da S5).
 - CA138: Testes: `pagamento_parcial_e_total`, `idempotente`, `acima_do_aberto_422`, `estorno_reabre`, `banco_recusa_delete`.
 
 ### P3 · Caixa e fluxo
-`modulo:financeiro`, `tipo:historia`. Consultas com Dapper (união das origens).
+**Feito em 31/12/2026** (documento 1.63; RN153 a RN156 e CA212 a CA215, propostos). Sprint concluída com P1 a P3.
+
+`modulo:financeiro`, `tipo:historia`. Consultas com SQL pelo EF Core (união das origens), no lugar do Dapper.
 
 - CA139: Dado saldo inicial e movimentos no mês, quando se consulta, então o saldo final confere (pronto da etapa 9). Testes: `caixa_do_mes`, `estornado_fora`, `devolucao_sai`, `limites_de_data`, `fluxo_previsto_com_abertas`.
 

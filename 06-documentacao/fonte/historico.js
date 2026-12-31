@@ -63,4 +63,5 @@ module.exports = [
   ['1.60', '31/12/2026', 'Sprint 9, P4: ficha de produção em PDF no servidor, concluindo a etapa 8 (RN144, RN145, CA202 e CA203, propostos).'],
   ['1.61', '31/12/2026', 'Sprint 10, P1: contas a pagar e despesas no servidor, iniciando a etapa 9 (RN146 a RN150 e CA204 a CA207, propostos).'],
   ['1.62', '31/12/2026', 'Sprint 10, P2: pagamento e estorno das contas a pagar no servidor (RN151, RN152 e CA208 a CA211, propostos).'],
+  ['1.63', '31/12/2026', 'Sprint 10, P3: caixa, lançamentos avulsos e fluxo no servidor, concluindo a etapa 9 exceto a taxa do cartão (RN153 a RN156 e CA212 a CA215, propostos).'],
 ];
