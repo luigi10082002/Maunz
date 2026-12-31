@@ -71,6 +71,8 @@ Definido (RN65): a exclusão pedida pelo cliente fica pendente até o papeleiro 
 - CA115: fora da rotina, o banco continua recusando mudar versão aceita. Teste: `gatilho_sem_variavel_recusa`.
 
 ### P4 · Revisão de segurança e auditoria
+**Feito no servidor (documento 1.48).** Propostos: RN116 a RN120 e CA171 a CA174; questão 43. Antes de publicar: mapeador de audiência no Keycloak de produção. Na sprint de front: expor `Retry-After` no CORS e definir a CSP do site.
+
 `modulo:privacidade`, `tipo:tarefa`. HSTS e cabeçalhos na API, `ExigirHttps` e audiência obrigatórios em produção, limite de envios de arquivo (pendência da S4) e de criação de pedidos, logs sem dado pessoal, rotas `/usuarios` e `/auditoria`.
 
 - CA11: Teste que percorre todas as rotas do OpenAPI: sem token 401, papel errado 403, recurso de outro 404 (`matriz_de_acesso`).

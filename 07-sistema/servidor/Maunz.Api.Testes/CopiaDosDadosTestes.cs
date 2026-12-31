@@ -99,7 +99,27 @@ public sealed class CopiaDosDadosTestes(BancoFixture banco, MinioFixture minio) 
         Assert.DoesNotContain("Bia", dados);
         Assert.DoesNotContain("bia@exemplo.com", dados);
         Assert.DoesNotContain(alheia.ToString(), dados);
-        Assert.Equal(1, await _api.NoBancoAsync(b => b.Auditorias.CountAsync(a => a.Tabela == "pedido_titular")));
+        // Duas linhas: o pedido criado e o download.
+        Assert.Equal(2, await _api.NoBancoAsync(b => b.Auditorias.CountAsync(a => a.Tabela == "pedido_titular")));
+    }
+
+    [Fact]
+    public async Task download_repetido_fica_no_rastro_sem_dado_pessoal()
+    {
+        var pedido = await PedirAsync(_ana);
+
+        await ZipAsync(await _ana.GetAsync($"{Meus}/{pedido.Id}/copia"));
+        await ZipAsync(await _ana.GetAsync($"{Meus}/{pedido.Id}/copia"));
+
+        var rastro = await _api.NoBancoAsync(b => b.Auditorias.AsNoTracking()
+            .Where(a => a.RegistroId == pedido.Id && a.Alteracoes != null).ToListAsync());
+        Assert.Equal(2, rastro.Count);
+        Assert.All(rastro, a =>
+        {
+            Assert.Contains("copia_baixada", a.Alteracoes);
+            Assert.DoesNotContain("ana", a.Alteracoes, StringComparison.OrdinalIgnoreCase);
+            Assert.NotNull(a.UsuarioId);
+        });
     }
 
     [Fact]

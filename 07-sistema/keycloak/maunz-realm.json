@@ -171,7 +171,15 @@
       "attributes": {
         "pkce.code.challenge.method": "S256",
         "post.logout.redirect.uris": "http://localhost:5173/*"
-      }
+      },
+      "protocolMappers": [
+        {
+          "name": "audiencia-maunz-api",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": { "included.client.audience": "maunz-api", "access.token.claim": "true", "id.token.claim": "false" }
+        }
+      ]
     },
     {
       "clientId": "maunz-dev-teste",
@@ -182,7 +190,15 @@
       "standardFlowEnabled": false,
       "directAccessGrantsEnabled": true,
       "redirectUris": [],
-      "webOrigins": []
+      "webOrigins": [],
+      "protocolMappers": [
+        {
+          "name": "audiencia-maunz-api",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": { "included.client.audience": "maunz-api", "access.token.claim": "true", "id.token.claim": "false" }
+        }
+      ]
     }
   ]
 }

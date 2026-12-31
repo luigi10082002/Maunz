@@ -123,6 +123,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/usuarios": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Usuários por nome (tamanho até 100). */
+        get: operations["ListarUsuarios"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auditoria": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Rastro das mudanças, o mais novo primeiro (tabela, registroId, de e ate opcionais; tamanho até 100). */
+        get: operations["ListarAuditoria"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/papelaria": {
         parameters: {
             query?: never;
@@ -979,6 +1013,19 @@ export interface components {
             /** Format: date-time */
             expiraEm: string;
         };
+        AuditoriaResposta: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            usuarioId: null | string;
+            tabela: string;
+            /** Format: uuid */
+            registroId: string;
+            acao: string;
+            alteracoes: null | components["schemas"]["JsonElement"];
+            /** Format: date-time */
+            criadoEm: string;
+        };
         CancelamentoEntrada: {
             motivo: null | string;
             /** Format: int32 */
@@ -1372,6 +1419,15 @@ export interface components {
             /** Format: date-time */
             expiraEm: string;
         };
+        ListaPaginadaOfAuditoriaResposta: {
+            itens: components["schemas"]["AuditoriaResposta"][];
+            /** Format: int32 */
+            total: number | string;
+            /** Format: int32 */
+            pagina: number | string;
+            /** Format: int32 */
+            tamanho: number | string;
+        };
         ListaPaginadaOfClienteResposta: {
             itens: components["schemas"]["ClienteResposta"][];
             /** Format: int32 */
@@ -1446,6 +1502,15 @@ export interface components {
         };
         ListaPaginadaOfPedidoResumo: {
             itens: components["schemas"]["PedidoResumo"][];
+            /** Format: int32 */
+            total: number | string;
+            /** Format: int32 */
+            pagina: number | string;
+            /** Format: int32 */
+            tamanho: number | string;
+        };
+        ListaPaginadaOfUsuarioNaListaResposta: {
+            itens: components["schemas"]["UsuarioNaListaResposta"][];
             /** Format: int32 */
             total: number | string;
             /** Format: int32 */
@@ -1852,6 +1917,17 @@ export interface components {
             aceitoEm: null | string;
             /** Format: int16 */
             versaoAceita: null | number | string;
+        };
+        UsuarioNaListaResposta: {
+            /** Format: uuid */
+            id: string;
+            nome: string;
+            email: string;
+            telefone: null | string;
+            ativo: boolean;
+            papeis: string[];
+            /** Format: date-time */
+            criadoEm: string;
         };
         ValorDevolvidoEntrada: {
             /** Format: double */
@@ -2302,6 +2378,110 @@ export interface operations {
                 };
                 content: {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    ListarUsuarios: {
+        parameters: {
+            query?: {
+                pagina?: number | string;
+                tamanho?: number | string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ListaPaginadaOfUsuarioNaListaResposta"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    ListarAuditoria: {
+        parameters: {
+            query?: {
+                tabela?: string;
+                registroId?: string;
+                de?: string;
+                ate?: string;
+                pagina?: number | string;
+                tamanho?: number | string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ListaPaginadaOfAuditoriaResposta"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
                 };
             };
         };
@@ -4136,6 +4316,15 @@ export interface operations {
                     "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
                 };
             };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
         };
     };
     ObterPedido: {
@@ -5471,6 +5660,15 @@ export interface operations {
                     "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
                 };
             };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
         };
     };
     LinkDoArquivo: {
@@ -5629,6 +5827,15 @@ export interface operations {
                     "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
                 };
             };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
         };
     };
     ObterPedidoDeDados: {
@@ -5720,6 +5927,15 @@ export interface operations {
             };
             /** @description Not Found */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
                 headers: {
                     [name: string]: unknown;
                 };

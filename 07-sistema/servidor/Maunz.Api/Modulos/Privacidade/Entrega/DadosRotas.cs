@@ -1,3 +1,4 @@
+using Maunz.Api.Infra.Seguranca;
 using Maunz.Api.Infra;
 using Maunz.Api.Infra.Banco;
 using Maunz.Api.Infra.Entrega;
@@ -32,6 +33,8 @@ public sealed record AnonimizacaoResposta(Guid ClienteId, DateTimeOffset Anonimi
 /// </summary>
 public sealed class DadosRotas : IRotas
 {
+    private const string BaixouACopia = """{"campos":["copia_baixada"]}""";
+
     public void Mapear(IEndpointRouteBuilder rotas)
     {
         var eu = rotas.MapGroup("/api/v1/eu/dados")
@@ -42,6 +45,8 @@ public sealed class DadosRotas : IRotas
             .ProducesProblem(StatusCodes.Status403Forbidden);
 
         eu.MapPost("/", Pedir)
+            .RequireRateLimiting(LimitesDeTaxa.Dados)
+            .ProducesProblem(StatusCodes.Status429TooManyRequests)
             .WithName("PedirMeusDados")
             .WithSummary("Pede a cópia (tipo \"copia\", já atendida) ou a exclusão (\"exclusao\", pendente) dos próprios dados.")
             .Produces<PedidoDeDadosResposta>(StatusCodes.Status201Created)
@@ -55,6 +60,8 @@ public sealed class DadosRotas : IRotas
             .ProducesProblem(StatusCodes.Status404NotFound);
 
         eu.MapGet("/{id:guid}/copia", Baixar)
+            .RequireRateLimiting(LimitesDeTaxa.Copias)
+            .ProducesProblem(StatusCodes.Status429TooManyRequests)
             .WithName("BaixarMeusDados")
             .WithSummary("ZIP com dados.json e as fotos ainda guardadas, gerado na hora.")
             .Produces<Stream>(StatusCodes.Status200OK, "application/zip")
@@ -64,6 +71,8 @@ public sealed class DadosRotas : IRotas
             .WithTags("Privacidade")
             .RequireAuthorization("papeleiro") // o admin também tem esse papel no Keycloak
             .AddEndpointFilter<UsuarioAtualFiltro>()
+            .RequireRateLimiting(LimitesDeTaxa.Copias)
+            .ProducesProblem(StatusCodes.Status429TooManyRequests)
             .WithName("GerarCopiaDoCliente")
             .WithSummary("A papelaria gera o ZIP com os dados de um cliente (RN75).")
             .Produces<Stream>(StatusCodes.Status200OK, "application/zip")
@@ -175,10 +184,16 @@ public sealed class DadosRotas : IRotas
     private static async Task<IResult> Obter(Guid id, MaunzDbContext banco, UsuarioAtual usuario, CancellationToken ct) =>
         await MeuAsync(banco, id, usuario, ct) is { } pedido ? Results.Ok(PedidoDeDadosResposta.De(pedido)) : NaoEncontrado();
 
-    private static async Task<IResult> Baixar(Guid id, MaunzDbContext banco, CopiaDosDados copia, UsuarioAtual usuario, HttpContext http, CancellationToken ct)
+    private static async Task<IResult> Baixar(Guid id, MaunzDbContext banco, CopiaDosDados copia, UsuarioAtual usuario, TimeProvider relogio,
+        HttpContext http, CancellationToken ct)
     {
         if (await MeuAsync(banco, id, usuario, ct) is not { Tipo: PedidoTitular.Copia } pedido) return NaoEncontrado();
-        return await ZipAsync(copia, pedido.ClienteId, http, ct);
+        // Cada download fica no rastro, sem dado nenhum do titular.
+        return await ZipAsync(copia, pedido.ClienteId, http, ct, async () =>
+        {
+            banco.Add(new Auditoria(usuario.Id, "pedido_titular", pedido.Id, AcaoAuditoria.Alterou, BaixouACopia, relogio.GetUtcNow()));
+            await banco.SaveChangesAsync(ct);
+        });
     }
 
     private static async Task<IResult> DoCliente(Guid id, MaunzDbContext banco, CopiaDosDados copia, UsuarioAtual usuario, TimeProvider relogio,
@@ -200,9 +215,11 @@ public sealed class DadosRotas : IRotas
     private static Task<PedidoTitular?> MeuAsync(MaunzDbContext banco, Guid id, UsuarioAtual usuario, CancellationToken ct) =>
         banco.PedidosTitular.AsNoTracking().SingleOrDefaultAsync(p => p.Id == id && p.ClienteId == usuario.ClienteId, ct);
 
-    private static async Task<IResult> ZipAsync(CopiaDosDados copia, Guid cliente, HttpContext http, CancellationToken ct)
+    private static async Task<IResult> ZipAsync(CopiaDosDados copia, Guid cliente, HttpContext http, CancellationToken ct,
+        Func<Task>? antesDeEnviar = null)
     {
         if (await copia.PrepararAsync(cliente, ct) is not { } escrever) return NaoEncontrado();
+        if (antesDeEnviar is not null) await antesDeEnviar();
         http.Response.Headers.CacheControl = "no-store";
         return Results.Stream(saida => escrever(saida, http.RequestAborted), "application/zip", "meus-dados.zip");
     }

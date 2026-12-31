@@ -114,6 +114,17 @@ Os enums do PostgreSQL, o índice por `lower(email)` e o gatilho da auditoria es
 
 `appsettings.json` + variáveis de ambiente (`ConnectionStrings__Maunz`, `Autenticacao__Authority`, `Cors__Origens__0`, `Banco__MigrarAoIniciar`, `Email__*`, `Armazenamento__*`, `Avisos__Agendar`). Nada da papelaria fica no código: nome, telefone e regras vêm da tabela `papelaria`.
 
+### Produção
+
+Fora de `Development` a API não sobe sem:
+
+- `Autenticacao__ExigirHttps` verdadeiro (é o padrão), com `Autenticacao__Authority` em HTTPS;
+- `Autenticacao__Audiencia` (por exemplo, `maunz-api`). No Keycloak, o token do site precisa trazer essa audiência: no client `maunz-web`, em Client scopes, `maunz-web-dedicated`, adicione um mapeador do tipo "Audience" com o mesmo valor, marcado em "Add to access token". O realm de desenvolvimento não tem esse mapeador.
+
+O proxy na frente da API faz o HTTPS e redireciona o HTTP. A API envia HSTS de 1 ano (sem `includeSubDomains`).
+
+Limites por pessoa (seção `Limites`; `Permitidos` e `JanelaSegundos`): `Arquivos` 60 a cada 600 s, `Pedidos` 30 a cada 600 s, `Dados` 5 por hora e `Copias` 20 por hora. Exemplo: `Limites__Arquivos__Permitidos=100`. A contagem fica na memória de cada instância.
+
 ## Estrutura
 
 ```
