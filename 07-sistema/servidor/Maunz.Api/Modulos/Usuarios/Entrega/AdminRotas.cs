@@ -87,7 +87,7 @@ public sealed class AdminRotas : IRotas
     }
 
     /// <summary>Data e hora ISO 8601 (sem fuso, UTC). Só a data vale o dia no fuso da papelaria: inteiro, em <c>ate</c>.</summary>
-    private static bool LerData(string? texto, TimeZoneInfo zona, bool fimDoDia, out DateTimeOffset? data)
+    internal static bool LerData(string? texto, TimeZoneInfo zona, bool fimDoDia, out DateTimeOffset? data)
     {
         data = null;
         if (Normalizacao.TextoOuNulo(texto) is not { } valor) return true;

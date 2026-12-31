@@ -140,39 +140,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/teste/papeleiro": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description OK */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-            };
-        };
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v1/usuarios": {
         parameters: {
             query?: never;
@@ -903,6 +870,40 @@ export interface paths {
         put?: never;
         /** Cancela a compra; na enviada, o que falta receber. Exige motivo e a versão atual. Repetir devolve 200. */
         post: operations["CancelarCompra"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/estoque": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Saldo por insumo, em ordem de nome (q busca no nome; baixo=true só os abaixo do mínimo; tamanho até 100). O excluído aparece enquanto tiver saldo. */
+        get: operations["ListarEstoque"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/estoque/{insumoId}/movimentos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Movimentos do insumo, o mais novo primeiro (de, ate e tipo opcionais; tamanho até 100). */
+        get: operations["ExtratoDoInsumo"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -1760,6 +1761,15 @@ export interface components {
             /** Format: int32 */
             tamanho: number | string;
         };
+        ListaPaginadaOfMovimentoResposta: {
+            itens: components["schemas"]["MovimentoResposta"][];
+            /** Format: int32 */
+            total: number | string;
+            /** Format: int32 */
+            pagina: number | string;
+            /** Format: int32 */
+            tamanho: number | string;
+        };
         ListaPaginadaOfPapelResposta: {
             itens: components["schemas"]["PapelResposta"][];
             /** Format: int32 */
@@ -1780,6 +1790,15 @@ export interface components {
         };
         ListaPaginadaOfPedidoResumo: {
             itens: components["schemas"]["PedidoResumo"][];
+            /** Format: int32 */
+            total: number | string;
+            /** Format: int32 */
+            pagina: number | string;
+            /** Format: int32 */
+            tamanho: number | string;
+        };
+        ListaPaginadaOfSaldoResposta: {
+            itens: components["schemas"]["SaldoResposta"][];
             /** Format: int32 */
             total: number | string;
             /** Format: int32 */
@@ -1907,6 +1926,27 @@ export interface components {
             publicado: boolean;
             /** Format: int32 */
             versao: number | string;
+        };
+        MovimentoResposta: {
+            /** Format: uuid */
+            id: string;
+            tipo: string;
+            /** Format: double */
+            quantidade: number | string;
+            /** Format: double */
+            custoUnitario: number | string;
+            observacao: null | string;
+            /** Format: date-time */
+            criadoEm: string;
+            criadoPor: null | string;
+            /** Format: uuid */
+            compraId: null | string;
+            /** Format: int32 */
+            compraNumero: null | number | string;
+            /** Format: uuid */
+            estornaId: null | string;
+            /** Format: uuid */
+            inventarioId: null | string;
         };
         NecessidadeResposta: {
             /** Format: uuid */
@@ -2195,6 +2235,18 @@ export interface components {
             textoConfirmacao: string;
             /** Format: int32 */
             versao: number | string;
+        };
+        SaldoResposta: {
+            /** Format: uuid */
+            insumoId: string;
+            nome: string;
+            unidade: string;
+            /** Format: double */
+            saldo: number | string;
+            /** Format: double */
+            estoqueMinimo: number | string;
+            baixo: boolean;
+            excluido: boolean;
         };
         SituacaoEntrada: {
             situacao: null | string;
@@ -6462,6 +6514,113 @@ export interface operations {
             };
             /** @description Conflict */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
+                };
+            };
+        };
+    };
+    ListarEstoque: {
+        parameters: {
+            query?: {
+                q?: string;
+                baixo?: boolean;
+                pagina?: number | string;
+                tamanho?: number | string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ListaPaginadaOfSaldoResposta"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    ExtratoDoInsumo: {
+        parameters: {
+            query?: {
+                de?: string;
+                ate?: string;
+                tipo?: string;
+                pagina?: number | string;
+                tamanho?: number | string;
+            };
+            header?: never;
+            path: {
+                insumoId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ListaPaginadaOfMovimentoResposta"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

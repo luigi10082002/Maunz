@@ -35,6 +35,8 @@ Cada pacote de alterações entra aqui, do mais novo para o mais antigo, com a s
 - Documento 1.52: Sprint 7, P3.
 - S7 P4 (#60): recebimento total ou parcial (`POST /compras/{id}/recebimentos`, com Idempotency-Key), entrada no estoque, último custo, alerta de compra na solicitação, devolução sugerida e unidade bloqueada no insumo com compra. Sprint 7 concluída no servidor.
 - Documento 1.53: Sprint 7, P4.
+- S8 P1 (#65): saldo por insumo com estoque baixo (`GET /api/v1/estoque`) e extrato (`GET /api/v1/estoque/{insumoId}/movimentos`) no servidor. A migração `Estoque` já traz o modelo da sprint (tipos de movimento, estorno, chave e inventário).
+- Documento 1.54: Sprint 8, P1.
 
 ## marco-2026-12-25 · Sprint 4, Pedidos
 

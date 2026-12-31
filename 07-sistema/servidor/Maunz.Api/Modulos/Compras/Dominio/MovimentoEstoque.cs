@@ -1,7 +1,7 @@
 namespace Maunz.Api.Modulos.Compras.Dominio;
 
-/// <summary>Enum <c>tipo_movimento</c>. Os demais tipos chegam com o módulo de estoque (S8).</summary>
-public enum TipoMovimento { EntradaCompra }
+/// <summary>Enum <c>tipo_movimento</c>. O banco confere o sinal de cada tipo.</summary>
+public enum TipoMovimento { EntradaCompra, SaidaManual, Perda, Sobra, Ajuste, Estorno, SaidaProducao }
 
 /// <summary>Linha do livro de estoque. Só se inclui; a quantidade tem sinal (entrada positiva).</summary>
 public sealed class MovimentoEstoque
@@ -29,6 +29,9 @@ public sealed class MovimentoEstoque
     public decimal CustoUnitario { get; private set; }
     public Guid? CompraRecebimentoId { get; private set; }
     public Guid? CompraItemId { get; private set; }
+    public Guid? EstornaId { get; private set; }
+    public Guid? InventarioId { get; private set; }
+    public string? ChaveIdempotencia { get; private set; }
     public string? Observacao { get; private set; }
     public Guid? CriadoPor { get; private set; }
     public DateTimeOffset CriadoEm { get; private set; }

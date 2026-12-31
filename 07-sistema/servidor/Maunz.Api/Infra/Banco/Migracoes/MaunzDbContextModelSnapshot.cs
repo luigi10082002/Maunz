@@ -56,8 +56,8 @@ namespace Maunz.Api.Infra.Banco.Migracoes
             NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "tipo_cobranca", "tipo_cobranca", new[] { "sinal", "saldo" });
             NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "tipo_consumo", new[] { "fixo", "formula" });
             NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "tipo_consumo", "tipo_consumo", new[] { "fixo", "formula" });
-            NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "tipo_movimento", new[] { "entrada_compra" });
-            NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "tipo_movimento", "tipo_movimento", new[] { "entrada_compra" });
+            NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "tipo_movimento", new[] { "ajuste", "entrada_compra", "estorno", "perda", "saida_manual", "saida_producao", "sobra" });
+            NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "tipo_movimento", "tipo_movimento", new[] { "entrada_compra", "saida_manual", "perda", "sobra", "ajuste", "estorno", "saida_producao" });
             NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "tipo_solicitacao", new[] { "alteracao", "cancelamento" });
             NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "tipo_solicitacao", "tipo_solicitacao", new[] { "alteracao", "cancelamento" });
             NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "unidade_medida", new[] { "folha", "g", "kg", "m", "un" });
@@ -1299,6 +1299,11 @@ namespace Maunz.Api.Infra.Banco.Migracoes
                         .HasColumnName("id")
                         .HasDefaultValueSql("gen_random_uuid()");
 
+                    b.Property<string>("ChaveIdempotencia")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("chave_idempotencia");
+
                     b.Property<Guid?>("CompraItemId")
                         .HasColumnType("uuid")
                         .HasColumnName("compra_item_id");
@@ -1321,9 +1326,17 @@ namespace Maunz.Api.Infra.Banco.Migracoes
                         .HasColumnType("numeric(12,4)")
                         .HasColumnName("custo_unitario");
 
+                    b.Property<Guid?>("EstornaId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("estorna_id");
+
                     b.Property<Guid>("InsumoId")
                         .HasColumnType("uuid")
                         .HasColumnName("insumo_id");
+
+                    b.Property<Guid?>("InventarioId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("inventario_id");
 
                     b.Property<string>("Observacao")
                         .HasColumnType("text")
@@ -1339,9 +1352,20 @@ namespace Maunz.Api.Infra.Banco.Migracoes
 
                     b.HasKey("Id");
 
+                    b.HasIndex("ChaveIdempotencia")
+                        .IsUnique()
+                        .HasDatabaseName("movimento_estoque_chave_unica");
+
                     b.HasIndex("CompraItemId");
 
                     b.HasIndex("CriadoPor");
+
+                    b.HasIndex("EstornaId")
+                        .IsUnique()
+                        .HasDatabaseName("movimento_estoque_estorno_unico")
+                        .HasFilter("estorna_id IS NOT NULL");
+
+                    b.HasIndex("InventarioId");
 
                     b.HasIndex("CompraRecebimentoId", "CompraItemId")
                         .IsUnique()
@@ -1350,11 +1374,86 @@ namespace Maunz.Api.Infra.Banco.Migracoes
                     b.HasIndex("InsumoId", "CriadoEm")
                         .HasDatabaseName("movimento_estoque_insumo");
 
+                    b.HasIndex(new[] { "InsumoId" }, "movimento_estoque_saldo");
+
+                    NpgsqlIndexBuilderExtensions.IncludeProperties(b.HasIndex(new[] { "InsumoId" }, "movimento_estoque_saldo"), new[] { "Quantidade" });
+
                     b.ToTable("movimento_estoque", null, t =>
                         {
                             t.HasCheckConstraint("ck_movimento_estoque_custo_unitario", "custo_unitario >= 0");
 
+                            t.HasCheckConstraint("ck_movimento_estoque_motivo", "tipo::text NOT IN ('perda', 'ajuste', 'estorno') OR btrim(coalesce(observacao, '')) <> ''");
+
                             t.HasCheckConstraint("ck_movimento_estoque_quantidade", "quantidade <> 0");
+
+                            t.HasCheckConstraint("ck_movimento_estoque_sinal", "CASE WHEN tipo::text IN ('entrada_compra', 'sobra') THEN quantidade > 0 WHEN tipo::text IN ('saida_manual', 'perda', 'saida_producao') THEN quantidade < 0 ELSE true END");
+                        });
+                });
+
+            modelBuilder.Entity("Maunz.Api.Modulos.Estoque.Dominio.Inventario", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id")
+                        .HasDefaultValueSql("gen_random_uuid()");
+
+                    b.Property<string>("Chave")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("chave");
+
+                    b.Property<DateTimeOffset>("ContadoEm")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("contado_em")
+                        .HasDefaultValueSql("now()");
+
+                    b.Property<Guid?>("CriadoPor")
+                        .HasColumnType("uuid")
+                        .HasColumnName("criado_por");
+
+                    b.Property<string>("Observacao")
+                        .HasColumnType("text")
+                        .HasColumnName("observacao");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Chave")
+                        .IsUnique()
+                        .HasDatabaseName("inventario_chave_unica");
+
+                    b.HasIndex("CriadoPor");
+
+                    b.ToTable("inventario", (string)null);
+                });
+
+            modelBuilder.Entity("Maunz.Api.Modulos.Estoque.Dominio.InventarioItem", b =>
+                {
+                    b.Property<Guid>("InventarioId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("inventario_id");
+
+                    b.Property<Guid>("InsumoId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("insumo_id");
+
+                    b.Property<decimal>("Contado")
+                        .HasColumnType("numeric(12,3)")
+                        .HasColumnName("contado");
+
+                    b.Property<decimal>("SaldoSistema")
+                        .HasColumnType("numeric(12,3)")
+                        .HasColumnName("saldo_sistema");
+
+                    b.HasKey("InventarioId", "InsumoId");
+
+                    b.HasIndex("InsumoId");
+
+                    b.ToTable("inventario_item", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_inventario_item_contado", "contado >= 0");
                         });
                 });
 
@@ -2758,10 +2857,42 @@ namespace Maunz.Api.Infra.Banco.Migracoes
                         .WithMany()
                         .HasForeignKey("CriadoPor");
 
+                    b.HasOne("Maunz.Api.Modulos.Compras.Dominio.MovimentoEstoque", null)
+                        .WithMany()
+                        .HasForeignKey("EstornaId")
+                        .OnDelete(DeleteBehavior.NoAction);
+
                     b.HasOne("Maunz.Api.Modulos.Cadastros.Dominio.Insumo", null)
                         .WithMany()
                         .HasForeignKey("InsumoId")
                         .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.HasOne("Maunz.Api.Modulos.Estoque.Dominio.Inventario", null)
+                        .WithMany()
+                        .HasForeignKey("InventarioId")
+                        .OnDelete(DeleteBehavior.NoAction);
+                });
+
+            modelBuilder.Entity("Maunz.Api.Modulos.Estoque.Dominio.Inventario", b =>
+                {
+                    b.HasOne("Maunz.Api.Modulos.Usuarios.Dominio.Usuario", null)
+                        .WithMany()
+                        .HasForeignKey("CriadoPor");
+                });
+
+            modelBuilder.Entity("Maunz.Api.Modulos.Estoque.Dominio.InventarioItem", b =>
+                {
+                    b.HasOne("Maunz.Api.Modulos.Cadastros.Dominio.Insumo", null)
+                        .WithMany()
+                        .HasForeignKey("InsumoId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.HasOne("Maunz.Api.Modulos.Estoque.Dominio.Inventario", null)
+                        .WithMany()
+                        .HasForeignKey("InventarioId")
+                        .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });
 
