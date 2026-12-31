@@ -23,6 +23,7 @@ export const acessos = {
   modelos: ['papeleiro'],
   papeis: ['papeleiro'],
   pedidos: ['papeleiro'],
+  aparencia: ['papeleiro'],
 } as const
 
 export type Area = keyof typeof acessos
@@ -37,6 +38,7 @@ const menu: { area: Area; para: string; texto: string }[] = [
   { area: 'insumos', para: '/insumos', texto: 'Insumos' },
   { area: 'papeis', para: '/papeis', texto: 'Papéis' },
   { area: 'modelos', para: '/modelos', texto: 'Modelos' },
+  { area: 'aparencia', para: '/aparencia', texto: 'Aparência' },
 ]
 
 export const menuDe = (papeis: readonly string[]) => menu.filter((i) => podeAcessar(papeis, i.area))

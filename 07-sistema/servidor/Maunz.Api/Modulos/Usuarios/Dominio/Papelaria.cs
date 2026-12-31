@@ -20,6 +20,10 @@ public sealed class Papelaria
 
     /// <summary>Fuso IANA em que a papelaria conta os dias.</summary>
     public string Fuso { get; private set; } = FusoPadrao;
+    /// <summary>Tema do site em JSON (<see cref="FormatoDoTema"/>); nulo é o neutro.</summary>
+    public string? Tema { get; private set; }
+    /// <summary>Chave do logotipo no armazenamento.</summary>
+    public string? LogoChave { get; private set; }
     /// <summary>O <c>xmin</c> da linha, para a concorrência otimista.</summary>
     public uint Versao { get; private set; }
 
@@ -40,6 +44,12 @@ public sealed class Papelaria
         AnosRetencaoFinanceiro = anosRetencaoFinanceiro;
         DiasLembreteSinal = diasLembreteSinal;
         TextoConfirmacao = textoConfirmacao;
+    }
+
+    public void TrocarTema(string? tema, string? logoChave)
+    {
+        Tema = tema;
+        LogoChave = logoChave;
     }
 
     public static bool FusoValido(string fuso) => TimeZoneInfo.TryFindSystemTimeZoneById(fuso, out var zona) && zona.HasIanaId;

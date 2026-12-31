@@ -2766,6 +2766,11 @@ namespace Maunz.Api.Infra.Banco.Migracoes
                         .HasDefaultValue("America/Sao_Paulo")
                         .HasColumnName("fuso");
 
+                    b.Property<string>("LogoChave")
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)")
+                        .HasColumnName("logo_chave");
+
                     b.Property<string>("Nome")
                         .IsRequired()
                         .HasMaxLength(120)
@@ -2782,6 +2787,10 @@ namespace Maunz.Api.Infra.Banco.Migracoes
                         .HasMaxLength(20)
                         .HasColumnType("character varying(20)")
                         .HasColumnName("telefone");
+
+                    b.Property<string>("Tema")
+                        .HasColumnType("jsonb")
+                        .HasColumnName("tema");
 
                     b.Property<string>("TextoConfirmacao")
                         .IsRequired()

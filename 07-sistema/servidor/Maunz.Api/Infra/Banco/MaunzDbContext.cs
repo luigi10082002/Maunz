@@ -105,6 +105,8 @@ public sealed partial class MaunzDbContext(DbContextOptions<MaunzDbContext> opco
             e.Property(x => x.TextoConfirmacao).HasColumnName("texto_confirmacao");
             e.Property(x => x.TextoTermos).HasColumnName("texto_termos").HasDefaultValue("");
             e.Property(x => x.Fuso).HasColumnName("fuso").HasMaxLength(60).HasDefaultValue(Papelaria.FusoPadrao);
+            e.Property(x => x.Tema).HasColumnName("tema").HasColumnType("jsonb");
+            e.Property(x => x.LogoChave).HasColumnName("logo_chave").HasMaxLength(80);
             e.Property(x => x.Versao).IsRowVersion();
         });
 

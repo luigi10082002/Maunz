@@ -13,5 +13,6 @@ public static class UsuariosModulo
             .AddSingleton<IRotas, EuRotas>()
             .AddSingleton<IRotas, AdminRotas>()
             .AddSingleton<IValidator<PapelariaEntrada>, PapelariaValidador>()
-            .AddSingleton<IRotas, PapelariaRotas>();
+            .AddSingleton<IRotas, PapelariaRotas>()
+            .AddSingleton<IRotas, TemaRotas>();
 }

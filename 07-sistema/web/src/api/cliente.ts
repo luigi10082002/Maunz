@@ -47,15 +47,16 @@ function mensagemDeEspera(status: number, retryAfter: string | null): string {
 export const SESSAO_ACABOU = 'maunz:sessao-acabou'
 export const avisarSessaoAcabou = () => window.dispatchEvent(new Event(SESSAO_ACABOU))
 
-/** Chama a API com o token; devolve o JSON (ou nada, no 204) e lança ErroDaApi nas falhas. */
+/** Chama a API com o token (vazio nas rotas públicas); devolve o JSON (ou nada, no 204) e lança ErroDaApi nas falhas. */
 export async function chamar<T>(token: string, metodo: string, caminho: string, corpo?: unknown, sinal?: AbortSignal): Promise<T> {
   let resposta: Response
+  const formulario = corpo instanceof FormData // o navegador põe o Content-Type com o separador
   try {
     resposta = await fetch(`${config.apiUrl}${caminho}`, {
       method: metodo,
       signal: sinal,
-      headers: { Authorization: `Bearer ${token}`, ...(corpo === undefined ? {} : { 'Content-Type': 'application/json' }) },
-      body: corpo === undefined ? undefined : JSON.stringify(corpo),
+      headers: { ...(token ? { Authorization: `Bearer ${token}` } : {}), ...(corpo === undefined || formulario ? {} : { 'Content-Type': 'application/json' }) },
+      body: corpo === undefined ? undefined : formulario ? corpo : JSON.stringify(corpo),
     })
   } catch (erro) {
     if (erro instanceof DOMException && erro.name === 'AbortError') throw erro

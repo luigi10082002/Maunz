@@ -5,6 +5,7 @@ import './index.css'
 import App from './App.tsx'
 import { CAMINHO_DA_JANELA, gerenteDeLogin } from './auth'
 import { restaurarTema } from './tema/aplicarTema'
+import { carregarTema } from './tema/marca'
 
 restaurarTema()
 const raiz = createRoot(document.getElementById('root')!)
@@ -14,6 +15,7 @@ if (window.location.pathname === CAMINHO_DA_JANELA) {
   raiz.render(<p role="status">Pode fechar esta janela.</p>)
   void gerenteDeLogin.signinPopupCallback()
 } else {
+  void carregarTema()
   raiz.render(
     <StrictMode>
       <App />

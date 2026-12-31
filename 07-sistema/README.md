@@ -158,7 +158,7 @@ O proxy na frente da API faz o HTTPS e redireciona o HTTP. A API envia HSTS de 1
 O servidor que entrega o site (os arquivos de `web/dist`) envia este cabeçalho em todas as respostas, trocando os três endereços pelos de `VITE_API_URL`, `VITE_KEYCLOAK_URL` e `VITE_ARQUIVOS_URL` (só o esquema, o nome e a porta):
 
 ```
-Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://arquivos.exemplo; font-src 'self'; connect-src 'self' https://api.exemplo https://login.exemplo https://arquivos.exemplo; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
+Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://api.exemplo https://arquivos.exemplo; font-src 'self'; connect-src 'self' https://api.exemplo https://login.exemplo https://arquivos.exemplo; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
 ```
 
 A origem da regra é `web/csp.ts`, que o `vite preview` usa. `'unsafe-inline'` vale só para estilo: o AG Grid cria elementos `<style>`, e um nonce pediria um HTML diferente a cada resposta. Não há `unsafe-eval` nem origem de terceiros.

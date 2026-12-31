@@ -105,6 +105,8 @@ Todo pacote: branch `sprint/s12-front`, PR próprio, testes no celular e no comp
 - CA228: Dado um `tema.json` válido e um logotipo, quando o papeleiro salva, então cores, fontes e logotipo valem também na tela de entrada. Testes: `tema_salvo_aplica`, `tema_publico_sem_login`.
 - CA229: Dado um tema com chave desconhecida, cor inválida, fonte fora da lista ou arquivo que não é imagem, quando salva, então 422 e nada muda; sem tema, vale o neutro. Testes: `tema_invalido_422`, `sem_tema_usa_neutro`, `tema_sem_papeleiro_403`.
 
+**Feito (31/12/2026, versão 1.71).** Decisões propostas: um `PUT` só, para nada mudar se o logotipo for recusado; a versão é o `xmin` da papelaria; sem tema, a API devolve `{"versao_formato":1}`; logotipo em PNG de até 800 px (envio até 2 MB); a tela descarta, com aviso, os campos do arquivo que o site não usa; manifesto fixo, com o `theme-color` trocado pela tela; CSP com a API em `img-src` (RN168 a RN170).
+
 ### P4 · Configurações da papelaria
 `modulo:cadastros`, `tipo:historia`. Dados, percentual do sinal, prazo das fotos, texto de confirmação, regras de cancelamento, formas de pagamento e parcelas.
 

@@ -108,3 +108,12 @@ h3 .selo { margin-left: 0.5rem; }
   .capa-plana { max-height: 65vh; }
   .personalizador input, .personalizador button, .personalizador select, .personalizador textarea { scroll-margin-top: 0; }
 }
+
+.logotipo { display: block; max-width: 12rem; max-height: 2.75rem; object-fit: contain; }
+.marca-inicial .logotipo { max-width: 100%; max-height: 6rem; }
+.previa { box-sizing: border-box; margin: 1rem 0; padding: 1rem; color: var(--cor-tinta); background: var(--cor-papel); border: 1px solid var(--cor-linha); border-radius: var(--raio-cartao); font-family: var(--fonte-texto); overflow-wrap: anywhere; }
+.previa-titulo { margin: 0.5rem 0; font-family: var(--fonte-titulo); font-weight: 600; font-size: var(--fs-titulo-2); }
+.previa .botao { cursor: default; }
+.previa-selos { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.contraste { color: var(--cor-aviso); }
+input[type='file'] { min-height: var(--alvo-toque); max-width: 100%; }

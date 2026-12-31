@@ -135,6 +135,10 @@ await ok('saldo sem vencimento até o sinal ser pago', `insert into conta_recebe
 await ok('termos aceitos no pedido', `update pedido set termos_aceitos_em=now(),termos_versao=1 where numero=1`);
 await ok('texto dos termos', `update papelaria set texto_termos='Regras'`);
 await falha('texto dos termos nulo', `update papelaria set texto_termos=null`);
+await ok('tema e logotipo', `update papelaria set tema='{"versao_formato":1}', logo_chave='tema/logo-a.png'`);
+await falha('tema que não é JSON', `update papelaria set tema='{'`);
+await falha('chave do logotipo longa demais', `update papelaria set logo_chave=repeat('a',81)`);
+await ok('restaurar o tema neutro', `update papelaria set tema=null, logo_chave=null`);
 await falha('lembrete de sinal com zero dias', `update papelaria set dias_lembrete_sinal=0`);
 await falha('retenção financeira com zero anos', `update papelaria set anos_retencao_financeiro=0`);
 // Envio e aceite (P4)
