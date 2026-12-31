@@ -39,6 +39,15 @@ public sealed class Insumo : RegistroRastreado
         Alterar(null, agora);
     }
 
+    /// <summary>O custo passa a ser o da última compra recebida (RN80).</summary>
+    public void Comprado(decimal custoUnitario, bool fornecedorMudou, DateTimeOffset agora)
+    {
+        CustoUnitario = custoUnitario;
+        // O último custo do fornecedor também sobe a versão: um PUT com a lista antiga recebe 409.
+        if (fornecedorMudou) MarcarRelacao("fornecedores");
+        Alterar(null, agora);
+    }
+
     /// <summary>A lista de fornecedores mudou: sobe a versão e o rastro registra o "alterou".</summary>
     public void FornecedoresMudaram(DateTimeOffset agora)
     {
@@ -58,4 +67,6 @@ public sealed class InsumoFornecedor(Guid insumoId, Guid fornecedorId, string? c
 
     /// <summary>Quanto vem em cada embalagem, na unidade do insumo (rolo de 10 m, resma de 500).</summary>
     public decimal QuantidadePorEmbalagem { get; private set; } = quantidadePorEmbalagem;
+
+    public void Comprado(decimal custoUnitario) => UltimoCusto = custoUnitario;
 }
