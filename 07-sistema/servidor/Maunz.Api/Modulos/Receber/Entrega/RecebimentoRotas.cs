@@ -5,6 +5,7 @@ using Maunz.Api.Infra.Banco;
 using Maunz.Api.Infra.Entrega;
 using Maunz.Api.Infra.Rastro;
 using Maunz.Api.Modulos.Cadastros.Dominio;
+using Maunz.Api.Modulos.Compras.Entrega;
 using Maunz.Api.Modulos.Pedidos.Dominio;
 using Maunz.Api.Modulos.Pedidos.Entrega;
 using Maunz.Api.Modulos.Receber.Dominio;
@@ -177,9 +178,11 @@ public sealed class RecebimentoRotas : IRotas
         var (contas, recebimentos, devolucoes, saldo) = await DinheiroAsync(banco, pedido, ct);
         var porConta = recebimentos.ToLookup(r => r.ContaId);
         var cancelado = pedido.Status == StatusPedido.Cancelado;
-        // Sugestão: antes da compra, tudo (RN49); o custo já retido numa devolução não volta a ser sugerido.
-        // Até o módulo 5 não se sabe se houve compra: o custo é o papeleiro quem informa.
-        decimal? sugerida = cancelado ? Math.Max(0m, saldo.Liquido - devolucoes.Sum(d => d.CustoRetido)) : null;
+        // Sugestão (RN49): antes da compra, tudo; depois, menos o custo comprado. O papeleiro pode reter mais (trabalho feito),
+        // e o que já foi retido numa devolução não é descontado de novo.
+        decimal? sugerida = cancelado
+            ? Math.Max(0m, saldo.Liquido - Math.Max(await ComprasDoPedido.CustoAsync(banco, pedido.Id, ct), devolucoes.Sum(d => d.CustoRetido)))
+            : null;
         return new(pedido.Id, PedidoRotas.Texto(pedido.Status), saldo.Total, saldo.Sinal, saldo.Liquido,
             cancelado ? 0m : saldo.APagar, saldo.Excedente, pedido.EntregaPrevista,
             [.. contas.Select(c => new CobrancaResposta(c.Id, PedidoRotas.Texto(c.Tipo), c.Valor, c.Vencimento, c.CanceladaEm is not null,

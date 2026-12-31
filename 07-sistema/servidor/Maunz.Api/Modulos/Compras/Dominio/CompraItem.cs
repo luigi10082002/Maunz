@@ -19,6 +19,9 @@ public sealed class CompraItem
     public static decimal Total(decimal embalagens, decimal quantidadePorEmbalagem) =>
         Math.Round(embalagens * quantidadePorEmbalagem, 3, MidpointRounding.AwayFromZero);
 
+    /// <summary>Preço de uma unidade do insumo, com as 4 casas do banco (RN80).</summary>
+    public decimal CustoUnitario => Math.Round(PrecoTotal / QuantidadeTotal, 4, MidpointRounding.AwayFromZero);
+
     public Guid Id { get; private set; } = Guid.CreateVersion7();
     public Guid CompraId { get; private set; }
     public Guid InsumoId { get; private set; }

@@ -17,6 +17,11 @@ public sealed record CompraEnvioEntrada(int? Versao = null);
 
 public sealed record CompraCancelamentoEntrada(string? Motivo, int? Versao = null);
 
+/// <summary>O que chegou, por item da compra, na unidade do insumo. Item fora da lista não chegou.</summary>
+public sealed record CompraRecebimentoEntrada(DateOnly? RecebidoEm, List<CompraRecebidoEntrada>? Itens, bool ConfirmarExcedente = false);
+
+public sealed record CompraRecebidoEntrada(Guid? ItemId, decimal? Quantidade);
+
 public sealed record CompraResumoResposta(Guid Id, int Numero, Guid FornecedorId, string Fornecedor, string Status, DateOnly? Previsao,
     DateTimeOffset? EnviadaEm, decimal Total, int Versao, DateTimeOffset CriadoEm);
 
@@ -58,6 +63,24 @@ public sealed class CompraValidador : AbstractValidator<CompraEntrada>
                     .GreaterThan(0m).WithMessage("Informe um número maior que zero.")
                     .PrecisionScale(12, 3, true).WithMessage("Até 9 dígitos e 3 casas decimais.");
             });
+        });
+    }
+}
+
+public sealed class CompraRecebimentoValidador : AbstractValidator<CompraRecebimentoEntrada>
+{
+    public CompraRecebimentoValidador()
+    {
+        RuleFor(x => x.RecebidoEm).NotNull().WithMessage("Informe a data do recebimento.");
+        RuleFor(x => x.Itens).Cascade(CascadeMode.Stop)
+            .NotEmpty().WithMessage("Informe ao menos um item.")
+            .Must(i => i!.Count <= 100).WithMessage("No máximo 100 itens.");
+        RuleForEach(x => x.Itens).Cascade(CascadeMode.Stop).NotNull().WithMessage("Item vazio.").ChildRules(i =>
+        {
+            i.RuleFor(x => x.ItemId).NotEmpty().WithMessage("Informe o item.");
+            i.RuleFor(x => x.Quantidade).NotNull().WithMessage("Informe a quantidade.")
+                .GreaterThan(0m).WithMessage("Informe um número maior que zero.")
+                .PrecisionScale(12, 3, true).WithMessage("Até 9 dígitos e 3 casas decimais.");
         });
     }
 }

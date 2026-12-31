@@ -10,15 +10,18 @@ Desde 31/12/2026 a etiqueta e o fechamento do milestone saem junto com o último
 
 ## Para a sprint de front
 
-- S7 P3: sem teste da corrida entre montar a compra e cancelar o pedido (o código trava o pedido com `FOR SHARE`); cancelamento parcial e "recebida = 409" dependem do P4.
-- S7 P2: sem teste de compra "enviada" descontando (só a parcial), de `itensSemConsumo` preenchido e de insumo/fornecedor excluído; a resposta mostra o estoque mínimo mesmo sem `incluirMinimo`.
-- S7 P1: sem teste dos CHECKs de `compra_item`, `movimento_estoque` e do único de `compra_recebimento.chave_idempotencia`; `migracao_aplica_reverte` confere só a existência das tabelas.
-- S6 P5: reaplicar exclusão e anonimização após restaurar é passo manual; falha no meio da restauração exige limpar o banco à mão; o rclone copia o bucket inteiro para o /tmp do contêiner (espaço em disco). Risco: cópias na mesma máquina até decidir a questão 44.
+- S7 P4: o atalho "compra já recebida" (RN81) não tem rota própria; a tela encadeia criar, enviar e receber.
 - S6 P4: definir a CSP do site; o site precisa ler `Retry-After` (429) e mostrar a espera.
 
 ## Dívidas de teste
 
 Lacunas apontadas pelo QA que não bloquearam o pacote:
+
+- S7 P4: sem teste de 503 no recebimento nem de centavos no rateio entre 3 pedidos. Os números da suíte completa do QA vieram de uma execução cujos logs foram sobrescritos; o CI é a conferência.
+- S7 P3: sem teste da corrida entre montar a compra e cancelar o pedido (o código trava o pedido com `FOR SHARE`); cancelamento parcial e "recebida = 409" dependem do P4.
+- S7 P2: sem teste de compra "enviada" descontando (só a parcial), de `itensSemConsumo` preenchido e de insumo/fornecedor excluído; a resposta mostra o estoque mínimo mesmo sem `incluirMinimo`.
+- S7 P1: sem teste dos CHECKs de `compra_item`, `movimento_estoque` e do único de `compra_recebimento.chave_idempotencia`; `migracao_aplica_reverte` confere só a existência das tabelas.
+- S6 P5: reaplicar exclusão e anonimização após restaurar é passo manual; falha no meio da restauração exige limpar o banco à mão; o rclone copia o bucket inteiro para o /tmp do contêiner (espaço em disco). Risco: cópias na mesma máquina até decidir a questão 44.
 
 - S6 P4: paginação de `/usuarios` sem teste (valores fora da faixa são ajustados em silêncio, sem 422); `no-store` e cabeçalhos em respostas 429 não testados; `BeginScope` do log não redige escopos. Login real com o mapeador de audiência no realm de dev não conferido (recriar o contêiner do Keycloak).
 - S6 P3: sem teste do Down da migração com cliente anonimizado (CHECK recriado como NOT VALID; um UPDATE futuro nessa linha voltaria a ser checado), dos bytes no MinIO e de FotosNaoApagadas. `keycloak_sub` fica após anonimizar (pseudônimo). `maunz.anonimizacao` pode ser ligado por qualquer código na transação.
@@ -48,5 +51,5 @@ Lacunas apontadas pelo QA que não bloquearam o pacote:
 | S6 | P5 · Cópia de segurança e restauração | #50 | Pronto (PR #56) | 588a575 |
 | S7 | P1 · Banco, domínio e embalagem | #57 | Pronto (PR #61) | e8d3f6a |
 | S7 | P2 · Lista de compras | #58 | Pronto (PR #62) | db3f997 |
-| S7 | P3 · Pedido ao fornecedor | #59 | Em revisão (PR) | |
-| S7 | P4 · Recebimento e entrada no estoque | #60 | A fazer | |
+| S7 | P3 · Pedido ao fornecedor | #59 | Pronto (PR #63) | 2b3433a |
+| S7 | P4 · Recebimento e entrada no estoque | #60 | Em revisão (PR) | |

@@ -4,6 +4,7 @@ using Maunz.Api.Infra.Banco;
 using Maunz.Api.Infra.Entrega;
 using Maunz.Api.Infra.Rastro;
 using Maunz.Api.Modulos.Cadastros.Entrega;
+using Maunz.Api.Modulos.Compras.Entrega;
 using Maunz.Api.Modulos.Pedidos.Dominio;
 using Maunz.Api.Modulos.Receber.Dominio;
 using Microsoft.AspNetCore.Mvc;
@@ -109,8 +110,9 @@ public sealed class PedidoSolicitacaoRotas : IRotas
         return texto;
     }
 
-    private static async Task<List<SolicitacaoResposta>> LerAsync(MaunzDbContext banco, Guid pedidoId, CancellationToken ct)
+    private static async Task<List<SolicitacaoResposta>> LerAsync(MaunzDbContext banco, Guid pedidoId, UsuarioAtual usuario, CancellationToken ct)
     {
+        bool? alerta = usuario.Papeleiro ? await ComprasDoPedido.HouveAsync(banco, pedidoId, ct) : null;
         var linhas = await (from s in banco.Solicitacoes.AsNoTracking()
                             join p in banco.Pedidos on s.PedidoId equals p.Id
                             join atual in banco.PedidoVersoes on p.VersaoVigenteId equals (Guid?)atual.Id
@@ -123,14 +125,14 @@ public sealed class PedidoSolicitacaoRotas : IRotas
         var anexos = (await banco.SolicitacaoArquivos.AsNoTracking().Where(a => ids.Contains(a.SolicitacaoId)).ToListAsync(ct))
             .ToLookup(a => a.SolicitacaoId, a => a.ArquivoId);
         return [.. linhas.Select(x => new SolicitacaoResposta(x.S.Id, x.S.PedidoId, PedidoRotas.Texto(x.S.Tipo), PedidoRotas.Texto(x.S.Status), x.S.Descricao,
-            x.Atual, x.Novo, x.S.NovaEntrega, x.S.Resposta, x.S.CriadoEm, x.S.RespondidoEm, x.Versao, anexos[x.S.Id].ToList()))];
+            x.Atual, x.Novo, x.S.NovaEntrega, x.S.Resposta, x.S.CriadoEm, x.S.RespondidoEm, x.Versao, anexos[x.S.Id].ToList(), alerta))];
     }
 
-    private static async Task<SolicitacaoResposta> UmaAsync(MaunzDbContext banco, Solicitacao s, CancellationToken ct) =>
-        (await LerAsync(banco, s.PedidoId, ct)).Single(x => x.Id == s.Id);
+    private static async Task<SolicitacaoResposta> UmaAsync(MaunzDbContext banco, Solicitacao s, UsuarioAtual usuario, CancellationToken ct) =>
+        (await LerAsync(banco, s.PedidoId, usuario, ct)).Single(x => x.Id == s.Id);
 
-    private static async Task<IResult> Listar(Guid id, MaunzDbContext banco, CancellationToken ct) =>
-        await banco.Pedidos.AnyAsync(p => p.Id == id, ct) ? Results.Ok(await LerAsync(banco, id, ct)) : PedidoRotas.NaoEncontrado();
+    private static async Task<IResult> Listar(Guid id, MaunzDbContext banco, UsuarioAtual usuario, CancellationToken ct) =>
+        await banco.Pedidos.AnyAsync(p => p.Id == id, ct) ? Results.Ok(await LerAsync(banco, id, usuario, ct)) : PedidoRotas.NaoEncontrado();
 
     private static async Task<Solicitacao> AbrirAsync(MaunzDbContext banco, Pedido pedido, TipoSolicitacao tipo, string descricao,
         Guid? usuarioId, DateTimeOffset agora, CancellationToken ct)
@@ -170,7 +172,7 @@ public sealed class PedidoSolicitacaoRotas : IRotas
         banco.AddRange(anexos.Select(a => new SolicitacaoArquivo(solicitacao.Id, a)));
         await banco.SaveChangesAsync(ct);
         await transacao.CommitAsync(ct);
-        return Results.Created($"/api/v1/pedidos/{id}/solicitacoes", await UmaAsync(banco, solicitacao, ct));
+        return Results.Created($"/api/v1/pedidos/{id}/solicitacoes", await UmaAsync(banco, solicitacao, usuario, ct));
     }
 
     private static async Task<IResult> Cancelar(Guid id, CancelamentoEntrada corpo, [FromHeader(Name = "If-Match")] string? seNaoMudou,
@@ -203,7 +205,7 @@ public sealed class PedidoSolicitacaoRotas : IRotas
         await banco.SaveChangesAsync(ct);
         await transacao.CommitAsync(ct);
         return Results.Ok(new CancelamentoResposta((await PedidoRotas.CarregarAsync(banco, id, ct))!,
-            solicitacao is null ? null : await UmaAsync(banco, solicitacao, ct)));
+            solicitacao is null ? null : await UmaAsync(banco, solicitacao, usuario, ct)));
     }
 
     /// <summary>Cancela o pedido, as cobranças em aberto (CA96) e a solicitação que tiver ficado sem sentido. Devolve a recusa.</summary>
@@ -287,7 +289,7 @@ public sealed class PedidoSolicitacaoRotas : IRotas
         if (!cancelamento || negar) await AvisarClienteAsync(banco, pedido, "solicitacao_respondida", agora, ct);
         await banco.SaveChangesAsync(ct);
         await transacao.CommitAsync(ct);
-        return Results.Ok(await UmaAsync(banco, solicitacao, ct));
+        return Results.Ok(await UmaAsync(banco, solicitacao, usuario, ct));
     }
 
     private static async Task<IResult> Confirmar(Guid id, ConfirmacaoEntrada corpo, [FromHeader(Name = "If-Match")] string? seNaoMudou,
@@ -305,7 +307,7 @@ public sealed class PedidoSolicitacaoRotas : IRotas
         var confirma = corpo.Confirma!.Value;
         // Repetir a mesma resposta não grava de novo.
         if (solicitacao.VersaoPropostaId is not null && solicitacao.Status == (confirma ? StatusSolicitacao.Aceita : StatusSolicitacao.RecusadaCliente))
-            return Results.Ok(await UmaAsync(banco, solicitacao, ct));
+            return Results.Ok(await UmaAsync(banco, solicitacao, usuario, ct));
         if (pedido.Versao != versao!.Value) return Respostas.VersaoAntiga();
         if (solicitacao.Status != StatusSolicitacao.AguardandoCliente || !Fechado(pedido)) return Recusado("Não há proposta esperando o cliente.");
 
@@ -316,7 +318,7 @@ public sealed class PedidoSolicitacaoRotas : IRotas
         await AvisarPapelariaAsync(banco, pedido, confirma ? "solicitacao_confirmada" : "solicitacao_recusada", agora, ct);
         await banco.SaveChangesAsync(ct);
         await transacao.CommitAsync(ct);
-        return Results.Ok(await UmaAsync(banco, solicitacao, ct));
+        return Results.Ok(await UmaAsync(banco, solicitacao, usuario, ct));
     }
 
     /// <summary>A proposta passa a valer: versão vigente, consumo, saldo e entrega. O sinal já cobrado não muda.</summary>

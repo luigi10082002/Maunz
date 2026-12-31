@@ -138,10 +138,23 @@ public sealed class InsumoRotas : IRotas
 
         banco.Entry(insumo).Property(i => i.Versao).OriginalValue = versao.Value;
         if (insumo.Versao != versao.Value) return Respostas.VersaoAntiga();
-        insumo.Atualizar(dados.Nome!, dados.LerUnidadeValida(), dados.CustoUnitario ?? 0m, dados.EstoqueMinimo ?? 0m, relogio.GetUtcNow());
+        var unidade = dados.LerUnidadeValida();
+        await using var transacao = await banco.Database.BeginTransactionAsync(ct);
+        if (insumo.Unidade != unidade)
+        {
+            // RN124: o que já foi comprado está na unidade antiga. A trava segura uma compra que esteja sendo gravada.
+            await banco.Database.ExecuteSqlAsync($"SELECT 1 FROM insumo WHERE id = {id} FOR UPDATE", ct);
+            if (await banco.CompraItens.AnyAsync(i => i.InsumoId == id, ct) || await banco.MovimentosEstoque.AnyAsync(m => m.InsumoId == id, ct))
+            {
+                validacao.Errors.Add(new("unidade", "O insumo já tem compra ou estoque: a unidade não muda."));
+                return Respostas.Invalido(validacao);
+            }
+        }
+        insumo.Atualizar(dados.Nome!, unidade, dados.CustoUnitario ?? 0m, dados.EstoqueMinimo ?? 0m, relogio.GetUtcNow());
         try
         {
             await banco.SaveChangesAsync(ct);
+            await transacao.CommitAsync(ct);
         }
         catch (DbUpdateConcurrencyException)
         {

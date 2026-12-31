@@ -11,7 +11,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Maunz.Api.Modulos.Compras.Entrega;
 
-/// <summary>Pedido ao fornecedor: montar em rascunho, enviar e cancelar. O recebimento fica à parte.</summary>
+/// <summary>Pedido ao fornecedor: montar em rascunho, enviar e cancelar. O recebimento fica em <see cref="RecebimentoDeCompraRotas"/>.</summary>
 public sealed class PedidoAoFornecedorRotas : IRotas
 {
     public void Mapear(IEndpointRouteBuilder rotas)
@@ -250,7 +250,7 @@ public sealed class PedidoAoFornecedorRotas : IRotas
         return linhas;
     }
 
-    private static async Task<CompraResposta?> CarregarAsync(MaunzDbContext banco, Guid id, CancellationToken ct)
+    internal static async Task<CompraResposta?> CarregarAsync(MaunzDbContext banco, Guid id, CancellationToken ct)
     {
         var compra = await banco.Compras.AsNoTracking().SingleOrDefaultAsync(c => c.Id == id, ct);
         if (compra is null) return null;
@@ -303,7 +303,7 @@ public sealed class PedidoAoFornecedorRotas : IRotas
         }
     }
 
-    private static IResult NaoEncontrada() => Results.Problem(title: "Compra não encontrada.", statusCode: StatusCodes.Status404NotFound);
+    internal static IResult NaoEncontrada() => Results.Problem(title: "Compra não encontrada.", statusCode: StatusCodes.Status404NotFound);
 
-    private static IResult Recusada(string motivo) => Results.Problem(title: motivo, statusCode: StatusCodes.Status409Conflict);
+    internal static IResult Recusada(string motivo) => Results.Problem(title: motivo, statusCode: StatusCodes.Status409Conflict);
 }

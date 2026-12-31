@@ -106,6 +106,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/compras/{id}/recebimentos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Recebe a compra enviada, toda ou em parte. Exige o cabeçalho Idempotency-Key; repetir com os mesmos dados não grava de novo. */
+        post: operations["ReceberCompra"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/clientes/{id}/copia": {
         parameters: {
             query?: never;
@@ -1303,6 +1320,19 @@ export interface components {
             /** Format: double */
             quantidade: null | number | string;
         };
+        CompraRecebidoEntrada: {
+            /** Format: uuid */
+            itemId: null | string;
+            /** Format: double */
+            quantidade: null | number | string;
+        };
+        CompraRecebimentoEntrada: {
+            /** Format: date */
+            recebidoEm: null | string;
+            itens: null | components["schemas"]["CompraRecebidoEntrada"][];
+            /** @default false */
+            confirmarExcedente: boolean;
+        };
         CompraResposta: {
             /** Format: uuid */
             id: string;
@@ -2199,6 +2229,7 @@ export interface components {
             /** Format: int32 */
             versaoPedido: number | string;
             arquivos: string[];
+            alertaCompra?: null | boolean;
         };
         /** Format: binary */
         Stream: string;
@@ -2622,6 +2653,88 @@ export interface operations {
                 };
                 content: {
                     "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
+                };
+            };
+        };
+    };
+    ReceberCompra: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CompraRecebimentoEntrada"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CompraResposta"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
         };

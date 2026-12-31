@@ -76,6 +76,10 @@ Papéis: papeleiro ou estoque (`papeleiro_ou_estoque` já existe).
 - CA122: Testes: `cria_201_com_pedidos_atendidos`, `editar_enviada_409`, `fornecedor_excluido_422`, `versao_antiga_409`, `cancelar_libera_necessidade`.
 
 ### P4 · Recebimento e entrada no estoque
+**Feito em 31/12/2026** (documento 1.53; RN129 a RN131, CA185 a CA189, propostos): `POST /api/v1/compras/{id}/recebimentos`, `alertaCompra` na solicitação, devolução sugerida e troca de unidade bloqueada, sem mudança de dados. A ratificar: sem `versao` (trava e chave); `recebidoEm` obrigatório e não futuro; custo = preço / quantidade; preço 0 não muda o custo; não cria vínculo; sugestão = pago líquido − maior(custo comprado, retido); enviada conta inteira, cancelada só o recebido, rascunho nada; a unidade trava já no rascunho.
+
+**Sprint 7 concluída no servidor.** Falta só o marco Front (seção 7), com o atalho de compra já recebida (criar, enviar e receber).
+
 `modulo:compras`, `tipo:historia`. Trava a compra; grava recebimento, movimentos e custos; muda a situação.
 
 - RN124 e CA179 (Proposto): bloquear, com 422 em `unidade`, a troca de unidade do insumo que já tem movimento ou item de compra (o item enviado já está na unidade antiga antes do primeiro movimento). Teste `unidade_com_movimento_422`.

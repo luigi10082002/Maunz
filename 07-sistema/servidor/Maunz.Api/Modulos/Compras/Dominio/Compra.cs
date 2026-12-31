@@ -42,6 +42,14 @@ public sealed class Compra : RegistroComRastro
         Alterar(null, agora);
     }
 
+    /// <summary>Chegou material, em parte ou tudo.</summary>
+    public void Receber(bool tudo, DateTimeOffset agora)
+    {
+        Status = tudo ? StatusCompra.Recebida : StatusCompra.RecebidaParcial;
+        MarcarRelacao("recebimentos");
+        Alterar(null, agora);
+    }
+
     /// <summary>Deixa de esperar o que falta (RN79); o que já chegou continua no estoque. O motivo fica na observação.</summary>
     public void Cancelar(string motivo, DateTimeOffset agora)
     {
