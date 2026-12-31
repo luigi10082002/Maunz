@@ -38,7 +38,7 @@ Situação em 31/12/2026: nenhum dos defeitos abaixo foi corrigido.
 | BUG21 | Baixa | Privacidade | O Down da migração Anonimização deixa o CHECK como NOT VALID |
 | BUG22 | Baixa | Privacidade | A foto enviada pela equipe e ainda sem pedido entra na cópia da conta da equipe |
 | BUG23 | Baixa | Pedidos | Pedido sem linha no histórico nunca recebe lembrete |
-| BUG24 | Baixa | Processo | Os tipos gerados da web trazem a rota de teste `/teste/papeleiro` |
+| BUG24 | Baixa | Processo | Os tipos gerados da web trazem a rota de teste `/teste/papeleiro` (corrigido) |
 | BUG25 | Baixa | Processo | `painel_volume` depende da máquina, e a suíte leva cerca de 55 min no WSL |
 
 ---
@@ -261,6 +261,7 @@ Situação em 31/12/2026: nenhum dos defeitos abaixo foi corrigido.
 
 ### BUG24 · Os tipos gerados da web trazem a rota de teste `/teste/papeleiro`
 
+- **Situação:** corrigido em 31/12/2026, no S12 P2: o gerador (`web/gerar-tipos.mjs`) retira as rotas `/teste/` e o CI compara o `esquema.d.ts`.
 - **Onde:** `07-sistema/web/src/api/esquema.d.ts`, gerado a partir do OpenAPI dos testes; a rota vem de `Maunz.Api.Testes/Apoio/ApiFactory.cs:60`.
 - **Achado:** pelo QA, no S10 P3 e no S11 P1.
 - **Sintoma:** cada vez que os tipos são regenerados, entra uma rota que não existe na API real. Foi tirada à mão três vezes.

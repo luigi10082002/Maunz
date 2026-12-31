@@ -172,8 +172,8 @@ function Formulario<R extends { versao: number | string }>({ recurso, rotaLista,
       setVersao(Number(atual.versao))
       setConflito(false)
       setFocus(campos[0].nome)
-    } catch {
-      setGeral('Não conseguimos buscar a versão nova. Tente de novo.')
+    } catch (erro) {
+      setGeral(erro instanceof ErroDaApi ? erro.message : 'Não conseguimos buscar a versão nova. Tente de novo.')
     }
   }
 

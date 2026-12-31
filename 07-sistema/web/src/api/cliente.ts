@@ -34,6 +34,15 @@ function mensagemPadrao(status: number): string {
   return 'Algo deu errado. Tente de novo.'
 }
 
+/** 429 e 503: quanto esperar, pelo Retry-After (segundos). Nada é repetido sozinho: quem decide é a pessoa. */
+function mensagemDeEspera(status: number, retryAfter: string | null): string {
+  const motivo = status === 429 ? 'Muitas tentativas seguidas.' : 'O sistema está ocupado.'
+  const segundos = Number(retryAfter)
+  if (!(segundos > 0)) return `${motivo} Espere um pouco e tente de novo.`
+  const [quanto, unidade] = segundos > 90 ? [Math.ceil(segundos / 60), 'minuto'] : [Math.ceil(segundos), 'segundo']
+  return `${motivo} Espere ${quanto} ${unidade}${quanto === 1 ? '' : 's'} e tente de novo.`
+}
+
 /** Aviso para a tela: o login não vale mais e é preciso entrar de novo. */
 export const SESSAO_ACABOU = 'maunz:sessao-acabou'
 export const avisarSessaoAcabou = () => window.dispatchEvent(new Event(SESSAO_ACABOU))
@@ -57,7 +66,9 @@ export async function chamar<T>(token: string, metodo: string, caminho: string, 
     const problema = await resposta.json().catch(() => null)
     const erros = problema?.errors as Record<string, string[]> | undefined
     const util = resposta.status === 409 || resposta.status === 422
-    throw new ErroDaApi(resposta.status, util && problema?.title ? problema.title : mensagemPadrao(resposta.status), erros)
+    const espera = resposta.status === 429 || resposta.status === 503
+    const mensagem = espera ? mensagemDeEspera(resposta.status, resposta.headers.get('Retry-After')) : util && problema?.title ? problema.title : mensagemPadrao(resposta.status)
+    throw new ErroDaApi(resposta.status, mensagem, erros)
   }
   return resposta.status === 204 ? (undefined as T) : resposta.json()
 }

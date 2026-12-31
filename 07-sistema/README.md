@@ -126,11 +126,11 @@ Os testes não usam o Keycloak: geram tokens assinados com uma chave só dos tes
 
 Testes de componente (Vitest e Testing Library, sem navegador nem API): `cd web && npm test`.
 
-Com Keycloak, API (`dotnet run --launch-profile http`) e `npm run dev` no ar: `cd web && npx playwright test` (script `npm run e2e`; usa o Chrome instalado, celular 360 px e computador 1280 px). Cria registros com o prefixo `E2E ` e apaga ao fim; os de modelos, insumos e fichas (`E2E Cat `) são apagados direto no banco, por `docker compose exec postgres psql`.
+Com Keycloak, API (`dotnet run --launch-profile http`) e o site na porta 5173 no ar (`npm run dev`, ou `npm run build && npm run preview -- --port 5173 --strictPort`, que envia a CSP e liga o teste `csp_sem_violacao`; o CI roda assim): `cd web && npx playwright test` (script `npm run e2e`; usa o Chrome instalado, celular 360 px e computador 1280 px). Cria registros com o prefixo `E2E ` e apaga ao fim; os de modelos, insumos e fichas (`E2E Cat `) são apagados direto no banco, por `docker compose exec postgres psql`.
 
 ## Tipos do front
 
-Com a API rodando: `cd web && npm run gerar-tipos` (gera `src/api/esquema.d.ts` a partir do OpenAPI; o arquivo vai para o repositório).
+Com a API rodando: `cd web && npm run gerar-tipos` (gera `src/api/esquema.d.ts` a partir do OpenAPI; o arquivo vai para o repositório). Rotas `/teste/` são retiradas, e o CI falha se o arquivo versionado não for o gerado.
 
 ## Migrações
 
@@ -154,6 +154,14 @@ Fora de `Development` a API não sobe sem:
 - `Autenticacao__Audiencia` (por exemplo, `maunz-api`). No Keycloak, o token do site precisa trazer essa audiência: no client `maunz-web`, em Client scopes, `maunz-web-dedicated`, adicione um mapeador do tipo "Audience" com o mesmo valor, marcado em "Add to access token". O realm de desenvolvimento não tem esse mapeador.
 
 O proxy na frente da API faz o HTTPS e redireciona o HTTP. A API envia HSTS de 1 ano (sem `includeSubDomains`).
+
+O servidor que entrega o site (os arquivos de `web/dist`) envia este cabeçalho em todas as respostas, trocando os três endereços pelos de `VITE_API_URL`, `VITE_KEYCLOAK_URL` e `VITE_ARQUIVOS_URL` (só o esquema, o nome e a porta):
+
+```
+Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://arquivos.exemplo; font-src 'self'; connect-src 'self' https://api.exemplo https://login.exemplo https://arquivos.exemplo; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
+```
+
+A origem da regra é `web/csp.ts`, que o `vite preview` usa. `'unsafe-inline'` vale só para estilo: o AG Grid cria elementos `<style>`, e um nonce pediria um HTML diferente a cada resposta. Não há `unsafe-eval` nem origem de terceiros.
 
 Limites por pessoa (seção `Limites`; `Permitidos` e `JanelaSegundos`): `Arquivos` 60 a cada 600 s, `Pedidos` 30 a cada 600 s, `Dados` 5 por hora e `Copias` 20 por hora. Exemplo: `Limites__Arquivos__Permitidos=100`. A contagem fica na memória de cada instância.
 

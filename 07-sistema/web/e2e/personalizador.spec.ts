@@ -219,3 +219,27 @@ test('sem 3D, mostra a capa plana e salva o item', async ({ page }) => {
   await page.getByRole('button', { name: 'Adicionar item' }).click()
   await expect(page.getByRole('list', { name: 'Itens do pedido' }).getByRole('listitem')).toHaveCount(1)
 })
+
+// CA227: a CSP só vem no `vite preview` (o CI roda assim); no `npm run dev` o teste é pulado.
+test('csp_sem_violacao', async ({ page }) => {
+  test.slow()
+  const violacoes: string[] = []
+  page.on('console', (m) => /Content Security Policy|CSP-VIOLACAO/.test(m.text()) && page.url().startsWith('http://localhost:5173') && violacoes.push(m.text()))
+  await page.addInitScript(() => {
+    if (location.port === '5173') document.addEventListener('securitypolicyviolation', (e) => console.error(`CSP-VIOLACAO ${e.violatedDirective} ${e.blockedURI}`))
+  })
+  const csp = (await page.request.get('/')).headers()['content-security-policy']
+  test.skip(!csp && !process.env.CI, 'rode o site com o vite preview')
+  expect(csp).toContain("script-src 'self';")
+  expect(csp).not.toContain('unsafe-eval')
+
+  await entrar(page, 'papeleiro.dev')
+  const id = await preparar(page)
+  await page.goto('/clientes')
+  await expect(page.getByText(`${PREFIXO}Ana`)).toBeVisible()
+  if (test.info().project.name === 'computador') await expect(page.locator('.ag-root-wrapper')).toBeVisible()
+  await page.goto(`/pedidos/${id}/itens/novo`)
+  await escolherModelo(page)
+  await expect(cena(page)).toHaveAttribute('data-pronto', 'true')
+  expect(violacoes).toEqual([])
+})
