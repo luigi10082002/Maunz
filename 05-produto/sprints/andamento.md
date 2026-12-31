@@ -3,13 +3,15 @@
 Desde 30/12/2026 (ordem do usuário): as sprints seguem sem parar, com commit, push e PR por pacote; merge com o GitHub Actions verde e o QA de acordo. Dúvidas sem recomendação do arquiteto vão para [duvidas.md](duvidas.md). A revisão de cada sprint com o usuário fica anotada aqui, sem parar o trabalho.
 
 ## Revisões de sprint pendentes
+Desde 31/12/2026 a etiqueta e o fechamento do milestone saem junto com o último pacote (CI verde e QA de acordo); a revisão com o usuário fica anotada aqui e vem depois.
 
-- **S5 · Contas a receber:** servidor pronto em 30/12/2026 (P1 a P5, documento 1.40 a 1.44). Falta a revisão com o usuário; depois dela, etiqueta `marco-AAAA-MM-DD` e milestone fechado.
+- **S5 · Contas a receber:** revisada e aprovada pelo usuário em 30/12/2026; etiqueta `marco-2026-12-30` e milestone fechado.
 
 ## Dívidas de teste
 
 Lacunas apontadas pelo QA que não bloquearam o pacote:
 
+- S6 P2: foto enviada por conta da equipe e ainda não ligada a pedido entra na cópia dessa conta (não há como saber de quem é). Download repetido não auditado e POST sem limite: tratar no P4.
 - S6 P1: a rotina apaga do armazenamento antes de gravar no banco; se o banco falhar logo depois, a foto fica como "viva" até a rodada seguinte (imagem quebrada nesse intervalo) e a falha só vai para o log, sem `erro_exclusao`. Sem teste do agendamento (`ExclusaoDiaria`) nem de a rotina pular a foto que está sendo anexada a uma solicitação.
 - S5 P5: pedido sem linha no histórico nunca recebe lembrete (sem teste; na prática o aceite sempre grava histórico).
 - S5 P4: concorrência na rota de situação (duas mudanças simultâneas) e teste de 503 nela.
@@ -28,7 +30,7 @@ Lacunas apontadas pelo QA que não bloquearam o pacote:
 | S5 | P3 · Estorno e devolução | #39 | Pronto (PR #44) | c87d38c |
 | S5 | P4 · Produção, pronto e entrega | #40 | Pronto (PR #45) | 160e3b5 |
 | S5 | P5 · Cobranças, termos e lembrete | #41 | Pronto (PR #51) | 3a0e855 |
-| S6 | P1 · Rotina de exclusão das fotos | #46 | Em revisão (PR) | |
+| S6 | P1 · Rotina de exclusão das fotos | #46 | Pronto (PR #52) | 725156c |
 | S6 | P2 · Cópia dos dados do titular | #47 | A fazer | |
 | S6 | P3 · Exclusão e anonimização | #48 | A fazer | |
 | S6 | P4 · Revisão de segurança e auditoria | #49 | A fazer | |

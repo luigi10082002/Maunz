@@ -44,6 +44,19 @@ public sealed class Armazenamento(Microsoft.Extensions.Options.IOptions<OpcoesAr
         return new(url, DateTimeOffset.UtcNow + validade);
     }
 
+    /// <summary>O objeto, com o conteúdo em fluxo (quem chama descarta); nulo se não existe.</summary>
+    public async Task<GetObjectResponse?> AbrirAsync(string chave, CancellationToken ct)
+    {
+        try
+        {
+            return await _cliente.GetObjectAsync(_o.Bucket, chave, ct);
+        }
+        catch (AmazonS3Exception erro) when (erro.ErrorCode == "NoSuchKey")
+        {
+            return null;
+        }
+    }
+
     /// <summary>Apagar o que já não existe não é erro: a repetição é segura.</summary>
     public Task ApagarAsync(string chave, CancellationToken ct) => _cliente.DeleteObjectAsync(_o.Bucket, chave, ct);
 

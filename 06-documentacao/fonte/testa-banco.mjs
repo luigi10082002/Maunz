@@ -169,5 +169,15 @@ await falha('apagar arquivo em uso', `delete from arquivo where chave='f1'`);
 // Exclusão das fotos (S6 P1)
 await ok('falha de exclusão registrada', `update arquivo set tentativas_exclusao=1, erro_exclusao='fora do ar' where chave='f1'`);
 await falha('tentativas de exclusão negativas', `update arquivo set tentativas_exclusao=-1 where chave='f1'`);
+// Pedidos do titular (S6 P2)
+const pt = (tipo, status) => `insert into pedido_titular(cliente_id,tipo,status) select id,'${tipo}','${status}' from cliente limit 1`;
+await ok('cópia concluída', pt('copia', 'concluido'));
+await ok('segunda cópia concluída', pt('copia', 'concluido'));
+await ok('exclusão pendente', pt('exclusao', 'pendente'));
+await falha('duas exclusões pendentes', pt('exclusao', 'pendente'));
+await falha('tipo de pedido que não existe', pt('portabilidade', 'pendente'));
+await falha('situação que não existe', pt('copia', 'enviado'));
+await falha('pedido de titular sem cliente', `insert into pedido_titular(tipo) values('copia')`);
+await falha('apagar cliente com pedido de dados', `delete from cliente where id in (select cliente_id from pedido_titular)`);
 console.log('aceitos:', n);
 if (process.exitCode) console.log('Há falhas.');

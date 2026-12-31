@@ -11,3 +11,5 @@ Dúvidas que surgiram durante as sprints e que o arquiteto não tinha recomenda�
 | 30/12/2026 | S5 P3 | Questão 39: como corrigir uma devolução lançada errado? | Sem correção por ora; o arquiteto propõe estorno de devolução, com motivo, em pacote próprio antes da S10. |
 | 30/12/2026 | S5 P3 | Questão 40: a RN49 prevê desistência depois do início da produção, mas a RN59 não deixa cancelar em produção; a devolução por desistência só vale em pedido cancelado (RN99). | Mantidas as regras atuais; essa devolução não pode ser registrada até a papelaria decidir. |
 | 30/12/2026 | S5 P5 | Questão 41: a RF63 (Definida) pede a forma de pagamento nas cobranças em aberto, mas a forma só existe no recebimento. | A lista não mostra a forma (Proposto pelo arquiteto). |
+| 31/12/2026 | S6 | Questão 5 do plano da S6: onde ficam as cópias de segurança e quem as confere? | Em aberto; não bloqueia o P2 a P4. Rever no P5 (revisão de segurança). |
+| 31/12/2026 | S6 | Questão 6 do plano da S6: base legal para fotos de crianças e autorização do responsável (13.3). | Em aberto; depende de orientação jurídica. Fotos reais seguem só de teste. |

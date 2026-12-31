@@ -128,6 +128,7 @@ public sealed partial class MaunzDbContext(DbContextOptions<MaunzDbContext> opco
         MapearPedidos(m);
         MapearReceber(m);
         MapearArquivos(m);
+        MapearPrivacidade(m);
     }
 
     private static void MapearRastro<T>(Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<T> e) where T : RegistroRastreado

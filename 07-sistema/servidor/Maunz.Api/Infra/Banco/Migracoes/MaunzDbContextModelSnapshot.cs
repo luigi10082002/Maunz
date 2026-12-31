@@ -1647,6 +1647,65 @@ namespace Maunz.Api.Infra.Banco.Migracoes
                     b.ToTable("solicitacao_arquivo", (string)null);
                 });
 
+            modelBuilder.Entity("Maunz.Api.Modulos.Privacidade.Dominio.PedidoTitular", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id")
+                        .HasDefaultValueSql("gen_random_uuid()");
+
+                    b.Property<DateTimeOffset?>("AtendidoEm")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("atendido_em");
+
+                    b.Property<Guid?>("AtendidoPor")
+                        .HasColumnType("uuid")
+                        .HasColumnName("atendido_por");
+
+                    b.Property<Guid>("ClienteId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("cliente_id");
+
+                    b.Property<string>("Motivo")
+                        .HasColumnType("text")
+                        .HasColumnName("motivo");
+
+                    b.Property<DateTimeOffset>("PedidoEm")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("pedido_em")
+                        .HasDefaultValueSql("now()");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("text")
+                        .HasDefaultValue("pendente")
+                        .HasColumnName("status");
+
+                    b.Property<string>("Tipo")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("tipo");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AtendidoPor");
+
+                    b.HasIndex("ClienteId", "Tipo")
+                        .IsUnique()
+                        .HasDatabaseName("pedido_titular_pendente_unico")
+                        .HasFilter("status = 'pendente'");
+
+                    b.ToTable("pedido_titular", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_pedido_titular_status", "status IN ('pendente', 'concluido', 'recusado')");
+
+                            t.HasCheckConstraint("ck_pedido_titular_tipo", "tipo IN ('copia', 'exclusao')");
+                        });
+                });
+
             modelBuilder.Entity("Maunz.Api.Modulos.Receber.Dominio.ContaReceber", b =>
                 {
                     b.Property<Guid>("Id")
@@ -2504,6 +2563,19 @@ namespace Maunz.Api.Infra.Banco.Migracoes
                         .WithMany()
                         .HasForeignKey("SolicitacaoId")
                         .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Maunz.Api.Modulos.Privacidade.Dominio.PedidoTitular", b =>
+                {
+                    b.HasOne("Maunz.Api.Modulos.Usuarios.Dominio.Usuario", null)
+                        .WithMany()
+                        .HasForeignKey("AtendidoPor");
+
+                    b.HasOne("Maunz.Api.Modulos.Cadastros.Dominio.Cliente", null)
+                        .WithMany()
+                        .HasForeignKey("ClienteId")
+                        .OnDelete(DeleteBehavior.NoAction)
                         .IsRequired();
                 });
 
