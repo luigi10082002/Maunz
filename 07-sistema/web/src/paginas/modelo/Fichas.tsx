@@ -11,6 +11,7 @@ import { useEnvio } from '../../componentes/useEnvio'
 import { avisoDeNumero, lerNumero, paraCampo } from '../../numeros'
 import { useSessao } from '../../sessao'
 import { opcoesDoModelo } from './comum'
+import { DialogoConfirmacao } from '../../componentes/DialogoConfirmacao'
 
 const formulas: Record<string, string> = { corte_elastico: 'Corte do elástico' }
 
@@ -207,17 +208,9 @@ function Editor({ modelo, base, insumos, cancelar, salvou }: PropsEditor) {
           </button>
         </div>
       </form>
-      <Dialogo aberto={desistindo} titulo="Descartar a ficha nova?" aoFechar={() => setDesistindo(false)}>
+      <DialogoConfirmacao aberto={desistindo} titulo="Descartar a ficha nova?" confirmar="Descartar" cancelar="Continuar editando" aoConfirmar={cancelar} aoFechar={() => setDesistindo(false)}>
         <p>O que você digitou será perdido.</p>
-        <div className="acoes">
-          <button type="button" className="secundario" autoFocus onClick={() => setDesistindo(false)}>
-            Continuar editando
-          </button>
-          <button type="button" className="perigo" onClick={cancelar}>
-            Descartar
-          </button>
-        </div>
-      </Dialogo>
+      </DialogoConfirmacao>
       <AvisoDeSaida sujo={isDirty} />
     </>
   )

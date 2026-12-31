@@ -40,6 +40,9 @@ Cada pacote de alterações entra aqui, do mais novo para o mais antigo, com a s
 - S11 P3 (#88): relatórios de pedidos do período (alterações e prazo) e de consumo de insumos, e exportação em CSV dos três relatórios (situação em português). Sprint 11 concluída no servidor.
 - Documento 1.66: Sprint 11, P3.
 - Documento 1.67: decisão do usuário sobre o prazo cumprido (RN165): mede contra a entrega prevista vigente; a data prometida original não se guarda.
+- Documento 1.68: planejamento da sprint Front · Tema da papelaria (`05-produto/sprints/S12-front.md`): 22 pacotes, CA224 a CA250 reservados (propostos).
+- S12 P1 (#93): base das telas, tema neutro "Maunz" com fontes Fraunces e Nunito, menu e rotas por papel, componentes comuns, e lint, Vitest, Testing Library e axe-core no CI.
+- Documento 1.69: Sprint 12, P1.
 
 ## marco-2026-12-25 · Sprint 4, Pedidos
 

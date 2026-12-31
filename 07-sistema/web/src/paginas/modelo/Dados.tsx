@@ -4,13 +4,13 @@ import { Link, useNavigate } from 'react-router'
 import { chamar, ErroDaApi, type Modelo, type Papel } from '../../api/cliente'
 import { AvisoDeSaida } from '../../componentes/Avisos'
 import { Campo, type CampoConfig } from '../../componentes/Campo'
-import { Dialogo } from '../../componentes/Dialogo'
 import { Gerais } from '../../componentes/Gerais'
 import { useEnvio } from '../../componentes/useEnvio'
 import { avisoDeNumero, cmParaMm, lerNumero, mmParaCm, paraCampo } from '../../numeros'
 import { useSessao } from '../../sessao'
 import type { PropsDaSecao } from './comum'
 import { ConflitoDoModelo } from './Conflito'
+import { DialogoConfirmacao } from '../../componentes/DialogoConfirmacao'
 
 const medidasEmCm = [
   ['larguraCapaMm', 'Largura da capa (cm)'],
@@ -145,17 +145,9 @@ export function Dados({ modelo, papeis, salvou, atualizar, recarregar }: Props) 
           )}
         </div>
       </form>
-      <Dialogo aberto={excluindo} titulo="Excluir este modelo?" aoFechar={() => setExcluindo(false)}>
+      <DialogoConfirmacao aberto={excluindo} titulo="Excluir este modelo?" confirmar="Excluir" aoConfirmar={() => void excluir()} aoFechar={() => setExcluindo(false)}>
         <p>Ele sai da lista e do catálogo.</p>
-        <div className="acoes">
-          <button type="button" className="perigo" onClick={() => void excluir()}>
-            Excluir
-          </button>
-          <button type="button" className="secundario" autoFocus onClick={() => setExcluindo(false)}>
-            Cancelar
-          </button>
-        </div>
-      </Dialogo>
+      </DialogoConfirmacao>
       <AvisoDeSaida sujo={isDirty && !criado && !excluido} />
     </>
   )

@@ -1,0 +1,63 @@
+/* Tema neutro "Maunz". O tema da papelaria troca estes valores em aplicarTema.ts. */
+@font-face { font-family: 'Fraunces'; src: url('/fontes/fraunces-latin-full-normal.woff2') format('woff2'); font-weight: 100 900; font-display: swap; }
+@font-face { font-family: 'Nunito'; src: url('/fontes/nunito-latin-wght-normal.woff2') format('woff2'); font-weight: 200 1000; font-display: swap; }
+
+:root {
+  --cor-marca: #4a6fa5;
+  --cor-marca-forte: #2b4c7e;
+  --cor-marca-escura: #1f3a63;
+  --cor-marca-clara: #e5ecf6;
+  --cor-marca-suave: #f2f5fb;
+  --cor-acento: #7fa6c9;
+  --cor-acento-forte: #9a5b00;
+  --cor-acento-claro: #fdf0cd;
+  --cor-salvia: #7c9a82;
+
+  --cor-papel: #fbf8f3;
+  --cor-creme: #f4f0e8;
+  --cor-superficie: #ffffff;
+  --cor-tinta: #1f2430;
+  --cor-tinta-suave: #4b5563;
+  --cor-borda: #6b7280;
+  --cor-linha: #d9d2c5;
+
+  --cor-sucesso: #14532d;
+  --cor-aviso: #6b4a00;
+  --cor-erro: #a12727;
+  --cor-info: #2f5e80;
+
+  --situacao-rascunho-fundo: #efedea;
+  --situacao-rascunho-texto: #4b5563;
+  --situacao-enviado-fundo: #eee8f6;
+  --situacao-enviado-texto: #56397d;
+  --situacao-aguardando_sinal-fundo: #fdf0cd;
+  --situacao-aguardando_sinal-texto: #6b4a00;
+  --situacao-sinal_pago-fundo: #e8f5ec;
+  --situacao-sinal_pago-texto: #14532d;
+  --situacao-em_producao-fundo: #e5ecf6;
+  --situacao-em_producao-texto: #1f3a63;
+  --situacao-pronto-fundo: #dff0f2;
+  --situacao-pronto-texto: #14505a;
+  --situacao-entregue-fundo: #14532d;
+  --situacao-entregue-texto: #ffffff;
+  --situacao-cancelado-fundo: #ececec;
+  --situacao-cancelado-texto: #55565a;
+
+  --fonte-titulo: 'Fraunces', Georgia, serif;
+  --fonte-texto: 'Nunito', system-ui, sans-serif;
+  --fs-pequeno: 0.875rem;
+  --fs-texto: 1rem;
+  --fs-destaque: 1.125rem;
+  --fs-titulo-3: 1.25rem;
+  --fs-titulo-2: 1.5rem;
+  --fs-titulo-1: 1.875rem;
+  --fs-vitrine: 2.375rem;
+
+  --raio-campo: 10px;
+  --raio-botao: 12px;
+  --raio-cartao: 16px;
+  --raio-selo: 999px;
+  --sombra: 0 1px 2px rgba(31, 36, 48, 0.06), 0 6px 18px rgba(31, 36, 48, 0.08);
+  --alvo-toque: 44px;
+  --espaco: 8px;
+}
