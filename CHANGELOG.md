@@ -94,3 +94,5 @@ Cada pacote de alterações entra aqui, do mais novo para o mais antigo, com a s
 - Documento 1.60: Sprint 9, P4.
 - S10 P1 (#79): contas a pagar e despesas no servidor: categorias, despesas parceladas, edição e cancelamento, conta gerada pela compra recebida; compra cancelada deixa a conta sem pagamento com o valor recebido (nada recebido, cancela). A migração já cria pagamento e lançamento de caixa. Etapa 9 iniciada.
 - Documento 1.61: Sprint 10, P1.
+- S10 P2 (#80): pagamento (total ou parcial, com chave de idempotência) e estorno das contas a pagar no servidor. A conta traz os pagamentos. Sem pagamento ativo, volta a aceitar edição e cancelamento. Sem migração nova.
+- Documento 1.62: Sprint 10, P2.

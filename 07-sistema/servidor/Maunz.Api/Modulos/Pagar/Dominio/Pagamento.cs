@@ -7,6 +7,17 @@ public sealed class Pagamento
 {
     private Pagamento() { }
 
+    public Pagamento(Guid contaId, decimal valor, FormaRecebimento forma, DateOnly pagoEm, string chaveIdempotencia, Guid? usuarioId, DateTimeOffset agora)
+    {
+        ContaId = contaId;
+        Valor = valor;
+        Forma = forma;
+        PagoEm = pagoEm;
+        ChaveIdempotencia = chaveIdempotencia;
+        CriadoPor = usuarioId;
+        CriadoEm = agora;
+    }
+
     public Guid Id { get; private set; } = Guid.CreateVersion7();
     public Guid ContaId { get; private set; }
     public decimal Valor { get; private set; }
@@ -18,4 +29,11 @@ public sealed class Pagamento
     public string? MotivoEstorno { get; private set; }
     public DateTimeOffset CriadoEm { get; private set; }
     public Guid? CriadoPor { get; private set; }
+
+    public void Estornar(string motivo, Guid? usuarioId, DateTimeOffset agora)
+    {
+        MotivoEstorno = motivo;
+        EstornadoPor = usuarioId;
+        EstornadoEm = agora;
+    }
 }

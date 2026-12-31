@@ -5,6 +5,7 @@ using Maunz.Api.Infra.Banco;
 using Maunz.Api.Infra.Entrega;
 using Maunz.Api.Modulos.Pagar.Dominio;
 using Maunz.Api.Modulos.Pagar.Entrega;
+using Maunz.Api.Modulos.Receber.Entrega;
 using Maunz.Api.Testes.Apoio;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
@@ -13,13 +14,14 @@ using Npgsql;
 
 namespace Maunz.Api.Testes;
 
-/// <summary>Contas a pagar e despesas (CA136) e a migração ContasPagar. As contas das compras ficam em ComprasTestes (CA137).</summary>
+/// <summary>Contas a pagar e despesas (CA136), pagamento e estorno (CA138) e a migração ContasPagar. As contas das compras ficam em ComprasTestes (CA137).</summary>
 [Collection(BancoColecao.Nome)]
 public sealed class PagarTestes(BancoFixture banco) : IAsyncLifetime
 {
     private const string Contas = "/api/v1/contas-pagar";
     private const string Categorias = "/api/v1/categorias-despesa";
     private static readonly DateOnly Vence = new(2027, 1, 31);
+    private static readonly DateOnly Pago = new(2026, 1, 15);
 
     private ApiFactory _api = null!;
     private HttpClient _financeiro = null!;
@@ -107,9 +109,7 @@ public sealed class PagarTestes(BancoFixture banco) : IAsyncLifetime
     public async Task cancelar_paga_409()
     {
         var conta = Assert.Single(await LancarAsync(Despesa()));
-        // O pagamento é o P2: a conta paga é simulada no banco.
-        await _api.NoBancoAsync(b => b.Database.ExecuteSqlAsync(
-            $"INSERT INTO pagamento (conta_id, valor, forma, pago_em, chave_idempotencia) VALUES ({conta.Id}, 40, 'pix', {Vence}, 'k')"));
+        await RegistrarAsync(conta.Id, Pagamento(40m));
 
         await RecusaAsync(await _financeiro.PostAsJsonAsync($"{Contas}/{conta.Id}/cancelamento", new ContaPagarCancelamentoEntrada(conta.Versao)),
             HttpStatusCode.Conflict);
@@ -117,6 +117,122 @@ public sealed class PagarTestes(BancoFixture banco) : IAsyncLifetime
         var parcial = Assert.Single((await ListarAsync("?situacao=parcial")).Itens);
         Assert.Equal((40m, "parcial"), (parcial.Pago, parcial.Situacao));
 
+    }
+
+    private static PagamentoEntrada Pagamento(decimal valor = 100m) => new(valor, "pix", Pago);
+
+    private Task<HttpResponseMessage> PagarAsync(Guid contaId, PagamentoEntrada entrada, string? chave = null)
+    {
+        var pedido = new HttpRequestMessage(HttpMethod.Post, $"{Contas}/{contaId}/pagamentos") { Content = JsonContent.Create(entrada) };
+        pedido.Headers.Add("Idempotency-Key", chave ?? Guid.NewGuid().ToString());
+        return _financeiro.SendAsync(pedido);
+    }
+
+    private async Task<PagamentoRegistradoResposta> RegistrarAsync(Guid contaId, PagamentoEntrada entrada, string? chave = null) =>
+        await LerAsync<PagamentoRegistradoResposta>(await PagarAsync(contaId, entrada, chave), HttpStatusCode.Created);
+
+    private Task<HttpResponseMessage> EstornarAsync(Guid pagamentoId, string? motivo = "Valor errado") =>
+        _financeiro.PostAsJsonAsync($"/api/v1/pagamentos/{pagamentoId}/estorno", new EstornoEntrada(motivo));
+
+    [Fact]
+    public async Task pagamento_parcial_e_total()
+    {
+        var conta = Assert.Single(await LancarAsync(Despesa()));
+        var parte = await RegistrarAsync(conta.Id, Pagamento(40m) with { Versao = conta.Versao });
+        Assert.Equal(("parcial", 40m, "pix"), (parte.Conta.Situacao, parte.Conta.Pago, parte.Pagamento.Forma));
+        var resto = await RegistrarAsync(conta.Id, Pagamento(60m));
+        Assert.Equal(("paga", 100m, false), (resto.Conta.Situacao, resto.Conta.Pago, resto.Conta.Vencida));
+        Assert.Equal([40m, 60m], Assert.Single((await ListarAsync("?situacao=paga")).Itens).Pagamentos.Select(p => p.Valor));
+        Assert.Empty((await ListarAsync("?situacao=aberta")).Itens);
+
+        var antiga = Assert.Single(await LancarAsync(Despesa() with { Vencimento = new(2026, 1, 1) }));
+        Assert.True((await RegistrarAsync(antiga.Id, Pagamento(1m))).Conta.Vencida);
+        Assert.Equal(antiga.Id, Assert.Single((await ListarAsync("?situacao=vencida")).Itens).Id);
+    }
+
+    [Fact]
+    public async Task idempotente()
+    {
+        var conta = Assert.Single(await LancarAsync(Despesa()));
+        var outra = Assert.Single(await LancarAsync(Despesa()));
+        var primeiro = await RegistrarAsync(conta.Id, Pagamento(), "chave-1");
+        var segundo = await RegistrarAsync(conta.Id, Pagamento(), "chave-1");
+        Assert.Equal((primeiro.Pagamento.Id, 100m), (segundo.Pagamento.Id, segundo.Conta.Pago));
+        await RecusaAsync(await PagarAsync(conta.Id, Pagamento(10m), "chave-1"), HttpStatusCode.Conflict);
+        await RecusaAsync(await PagarAsync(outra.Id, Pagamento(), "chave-1"), HttpStatusCode.Conflict);
+        await RecusaAsync(await _financeiro.PostAsJsonAsync($"{Contas}/{outra.Id}/pagamentos", Pagamento()),
+            HttpStatusCode.UnprocessableEntity, "chaveIdempotencia");
+    }
+
+    [Fact]
+    public async Task acima_do_aberto_422()
+    {
+        var conta = Assert.Single(await LancarAsync(Despesa()));
+        foreach (var (entrada, campo) in new (PagamentoEntrada, string)[]
+        {
+            (Pagamento(100.01m), "valor"), (Pagamento(0m), "valor"), (Pagamento(-1m), "valor"), (Pagamento(1.001m), "valor"),
+            (Pagamento() with { Forma = "cheque" }, "forma"), (Pagamento() with { PagoEm = null }, "pagoEm"),
+            (Pagamento() with { PagoEm = new(2100, 1, 1) }, "pagoEm"),
+        })
+            await RecusaAsync(await PagarAsync(conta.Id, entrada), HttpStatusCode.UnprocessableEntity, campo);
+        await _api.NoBancoAsync(b => b.Database.ExecuteSqlRawAsync("UPDATE forma_pagamento SET ativo = false WHERE forma = 'dinheiro'"));
+        await RecusaAsync(await PagarAsync(conta.Id, Pagamento() with { Forma = "dinheiro" }), HttpStatusCode.UnprocessableEntity, "forma");
+
+        await RecusaAsync(await PagarAsync(conta.Id, Pagamento() with { Versao = conta.Versao + 1 }), HttpStatusCode.Conflict);
+        await RecusaAsync(await PagarAsync(Guid.NewGuid(), Pagamento()), HttpStatusCode.NotFound);
+        await RegistrarAsync(conta.Id, Pagamento());
+        await RecusaAsync(await PagarAsync(conta.Id, Pagamento(0.01m)), HttpStatusCode.UnprocessableEntity, "valor");
+
+        var cancelada = Assert.Single(await LancarAsync(Despesa()));
+        await LerAsync<ContaPagarResposta>(await _financeiro.PostAsJsonAsync($"{Contas}/{cancelada.Id}/cancelamento",
+            new ContaPagarCancelamentoEntrada(cancelada.Versao)));
+        await RecusaAsync(await PagarAsync(cancelada.Id, Pagamento()), HttpStatusCode.Conflict);
+    }
+
+    [Fact]
+    public async Task estorno_reabre()
+    {
+        var conta = Assert.Single(await LancarAsync(Despesa()));
+        var parte = await RegistrarAsync(conta.Id, Pagamento(40m));
+        var resto = await RegistrarAsync(conta.Id, Pagamento(60m));
+
+        await RecusaAsync(await EstornarAsync(resto.Pagamento.Id, " "), HttpStatusCode.UnprocessableEntity, "motivo");
+        await RecusaAsync(await EstornarAsync(Guid.NewGuid()), HttpStatusCode.NotFound);
+        var estornado = await LerAsync<PagamentoRegistradoResposta>(await EstornarAsync(resto.Pagamento.Id));
+        Assert.Equal(("parcial", 40m), (estornado.Conta.Situacao, estornado.Conta.Pago));
+        Assert.NotNull(estornado.Pagamento.EstornadoEm);
+        // RN98: repetir devolve 200 e não grava de novo, nem sem motivo.
+        var repetido = await LerAsync<PagamentoRegistradoResposta>(await EstornarAsync(resto.Pagamento.Id, null));
+        Assert.Equal(estornado.Pagamento.EstornadoEm!.Value, repetido.Pagamento.EstornadoEm!.Value, TimeSpan.FromMicroseconds(1));
+        Assert.Equal(40m, repetido.Conta.Pago);
+        var gravado = await _api.NoBancoAsync(async b => (
+            (await b.Pagamentos.SingleAsync(p => p.Id == resto.Pagamento.Id)).MotivoEstorno,
+            await b.Database.SqlQuery<int>($"SELECT count(*)::int AS \"Value\" FROM auditoria WHERE registro_id = {resto.Pagamento.Id}").SingleAsync()));
+        Assert.Equal(("Valor errado", 2), gravado);
+
+        // Sem pagamento ativo, a conta volta a poder ser mudada e cancelada; o histórico fica.
+        Assert.Equal("aberta", (await LerAsync<PagamentoRegistradoResposta>(await EstornarAsync(parte.Pagamento.Id))).Conta.Situacao);
+        var nova = await LerAsync<ContaPagarResposta>(await _financeiro.PatchAsJsonAsync($"{Contas}/{conta.Id}", Despesa(80m) with { Versao = conta.Versao }));
+        var cancelada = await LerAsync<ContaPagarResposta>(await _financeiro.PostAsJsonAsync($"{Contas}/{conta.Id}/cancelamento",
+            new ContaPagarCancelamentoEntrada(nova.Versao)));
+        Assert.Equal(("cancelada", 0m, 2), (cancelada.Situacao, cancelada.Pago, cancelada.Pagamentos.Count));
+    }
+
+    [Fact]
+    public async Task pagamentos_simultaneos_nao_passam_do_aberto()
+    {
+        var conta = Assert.Single(await LancarAsync(Despesa()));
+        var respostas = await Task.WhenAll(Enumerable.Range(0, 5).Select(_ => PagarAsync(conta.Id, Pagamento(60m))));
+        Assert.Single(respostas, r => r.StatusCode == HttpStatusCode.Created);
+        Assert.Equal(4, respostas.Count(r => r.StatusCode == HttpStatusCode.UnprocessableEntity));
+        Assert.Equal(60m, Assert.Single((await ListarAsync()).Itens).Pago);
+    }
+
+    [Fact]
+    public async Task banco_recusa_delete()
+    {
+        var conta = Assert.Single(await LancarAsync(Despesa()));
+        await RegistrarAsync(conta.Id, Pagamento(40m));
         foreach (var sql in new[] { "UPDATE pagamento SET valor = 1", "DELETE FROM pagamento", "TRUNCATE pagamento" })
             await Assert.ThrowsAsync<PostgresException>(() => _api.NoBancoAsync(b => b.Database.ExecuteSqlRawAsync(sql)));
         await _api.NoBancoAsync(b => b.Database.ExecuteSqlAsync(
@@ -150,6 +266,9 @@ public sealed class PagarTestes(BancoFixture banco) : IAsyncLifetime
         await RecusaAsync(await estoque.GetAsync(Contas), HttpStatusCode.Forbidden);
         await RecusaAsync(await estoque.PostAsJsonAsync(Contas, Despesa()), HttpStatusCode.Forbidden);
         await RecusaAsync(await estoque.GetAsync(Categorias), HttpStatusCode.Forbidden);
+        await RecusaAsync(await estoque.PostAsJsonAsync($"{Contas}/{Guid.NewGuid()}/pagamentos", Pagamento()), HttpStatusCode.Forbidden);
+        await RecusaAsync(await estoque.PostAsJsonAsync($"/api/v1/pagamentos/{Guid.NewGuid()}/estorno", new EstornoEntrada("x")),
+            HttpStatusCode.Forbidden);
     }
 
     [Fact]
