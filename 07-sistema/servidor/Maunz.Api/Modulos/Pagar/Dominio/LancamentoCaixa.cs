@@ -5,6 +5,19 @@ public sealed class LancamentoCaixa
 {
     private LancamentoCaixa() { }
 
+    public LancamentoCaixa(DateOnly data, decimal valor, string descricao, Guid? categoriaId, Guid? estornaId, string chaveIdempotencia,
+        Guid? usuarioId, DateTimeOffset agora)
+    {
+        Data = data;
+        Valor = valor;
+        Descricao = descricao;
+        CategoriaId = categoriaId;
+        EstornaId = estornaId;
+        ChaveIdempotencia = chaveIdempotencia;
+        CriadoPor = usuarioId;
+        CriadoEm = agora;
+    }
+
     public Guid Id { get; private set; } = Guid.CreateVersion7();
     public DateOnly Data { get; private set; }
     public decimal Valor { get; private set; }

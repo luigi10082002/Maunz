@@ -157,6 +157,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/caixa/lancamentos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Saldo inicial, aporte, retirada ou estorno (estornaId) de um lançamento. Exige o cabeçalho Idempotency-Key; repetir com os mesmos dados não grava de novo. */
+        post: operations["LancarNoCaixa"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/caixa": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Caixa do período (de=AAAA-MM-DD&ate=AAAA-MM-DD, até 366 dias): saldo anterior, movimentos e saldo final. */
+        get: operations["ConsultarCaixa"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/caixa/fluxo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Saldo de hoje e o previsto por dia até ate=AAAA-MM-DD (até 366 dias), pelas cobranças e contas em aberto. */
+        get: operations["ConsultarFluxoDeCaixa"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/producao": {
         parameters: {
             query?: never;
@@ -219,39 +270,6 @@ export interface paths {
         put?: never;
         /** A papelaria gera o ZIP com os dados de um cliente (RN75). */
         post: operations["GerarCopiaDoCliente"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/teste/papeleiro": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description OK */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-            };
-        };
-        put?: never;
-        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -1428,6 +1446,23 @@ export interface components {
             /** Format: double */
             alturaMm?: null | number | string;
         };
+        CaixaResposta: {
+            /** Format: date */
+            de: string;
+            /** Format: date */
+            ate: string;
+            /** Format: double */
+            saldoAnterior: number | string;
+            /** Format: double */
+            entradas: number | string;
+            /** Format: double */
+            saidas: number | string;
+            /** Format: double */
+            avulsos: number | string;
+            /** Format: double */
+            saldoFinal: number | string;
+            linhas: components["schemas"]["MovimentoCaixaResposta"][];
+        };
         CancelamentoEntrada: {
             motivo: null | string;
             /** Format: int32 */
@@ -1744,6 +1779,16 @@ export interface components {
             /** Format: double */
             custoRetido: number | string;
         };
+        DiaDoFluxoResposta: {
+            /** Format: date */
+            data: string;
+            /** Format: double */
+            aReceber: number | string;
+            /** Format: double */
+            aPagar: number | string;
+            /** Format: double */
+            saldo: number | string;
+        };
         EnvioEntrada: {
             conferencia: null | boolean;
             /** Format: double */
@@ -1833,6 +1878,19 @@ export interface components {
             criadoEm: string;
             /** Format: date-time */
             atualizadoEm: string;
+        };
+        FluxoDeCaixaResposta: {
+            /** Format: date */
+            hoje: string;
+            /** Format: date */
+            ate: string;
+            /** Format: double */
+            saldoAtual: number | string;
+            /** Format: double */
+            semVencimento: number | string;
+            /** Format: double */
+            saldoFinal: number | string;
+            dias: components["schemas"]["DiaDoFluxoResposta"][];
         };
         FonteResposta: {
             /** Format: uuid */
@@ -2064,6 +2122,30 @@ export interface components {
             versao?: null | number | string;
         };
         JsonElement: unknown;
+        LancamentoCaixaEntrada: {
+            /** Format: date */
+            data?: null | string;
+            /** Format: double */
+            valor?: null | number | string;
+            descricao?: null | string;
+            /** Format: uuid */
+            categoriaId?: null | string;
+            /** Format: uuid */
+            estornaId?: null | string;
+        };
+        LancamentoCaixaResposta: {
+            /** Format: uuid */
+            id: string;
+            /** Format: date */
+            data: string;
+            /** Format: double */
+            valor: number | string;
+            descricao: string;
+            /** Format: uuid */
+            categoriaId: null | string;
+            /** Format: uuid */
+            estornaId: null | string;
+        };
         LinkTemporario: {
             url: string;
             /** Format: date-time */
@@ -2324,6 +2406,17 @@ export interface components {
             publicado: boolean;
             /** Format: int32 */
             versao: number | string;
+        };
+        MovimentoCaixaResposta: {
+            /** Format: date */
+            data: string;
+            origem: string;
+            /** Format: uuid */
+            id: string;
+            /** Format: double */
+            valor: number | string;
+            descricao: string;
+            forma: null | string;
         };
         MovimentoEntrada: {
             tipo: null | string;
@@ -3425,6 +3518,176 @@ export interface operations {
                 };
                 content: {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    LancarNoCaixa: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LancamentoCaixaEntrada"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LancamentoCaixaResposta"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    ConsultarCaixa: {
+        parameters: {
+            query?: {
+                de?: string;
+                ate?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CaixaResposta"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
+                };
+            };
+        };
+    };
+    ConsultarFluxoDeCaixa: {
+        parameters: {
+            query?: {
+                ate?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FluxoDeCaixaResposta"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
                 };
             };
         };

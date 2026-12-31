@@ -13,5 +13,7 @@ public static class PagarModulo
             .AddSingleton<IValidator<ContaPagarEntrada>, ContaPagarValidador>()
             .AddSingleton<IRotas, ContaPagarRotas>()
             .AddSingleton<IValidator<PagamentoEntrada>, PagamentoValidador>()
-            .AddSingleton<IRotas, PagamentoRotas>();
+            .AddSingleton<IRotas, PagamentoRotas>()
+            .AddSingleton<IValidator<LancamentoCaixaEntrada>, LancamentoCaixaValidador>()
+            .AddSingleton<IRotas, CaixaRotas>();
 }
