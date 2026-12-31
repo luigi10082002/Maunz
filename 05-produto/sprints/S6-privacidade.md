@@ -36,7 +36,7 @@ Migração `Privacidade`:
 
 | Método e caminho | Acesso | Erros |
 |---|---|---|
-| POST `/api/v1/eu/dados` (`tipo`) | conectado com cadastro de cliente | 409 já há um pendente, 422 |
+| POST `/api/v1/eu/dados` (`tipo`) | conectado com cadastro de cliente | 403 sem e-mail confirmado, 422; 409 já há um pendente (só exclusão, P3) |
 | GET `/api/v1/eu/dados/{id}` e `/{id}/copia` (ZIP: JSON e fotos) | dono | 404 |
 | GET `/api/v1/pedidos-de-dados` | papeleiro, admin | 403 |
 | POST `/api/v1/clientes/{id}/copia` e `/anonimizacao` (`versao`, confirmação) | papeleiro, admin | 404, 409 (pedido aberto ou versão), 422 |
@@ -56,6 +56,7 @@ Definido (RN65): a exclusão pedida pelo cliente fica pendente até o papeleiro 
 - CA111: falha do armazenamento é registrada e tentada de novo; rodar duas vezes não muda nada. Testes: `falha_reprocessa`, `idempotente`, `pedido_segue_legivel_sem_imagem`.
 
 ### P2 · Cópia dos dados do titular
+**Feito no servidor (documento 1.46).** Propostos: RN110 a RN112 e CA159 a CA163. A cópia nasce `concluido` e pode ser baixada de novo (não há 409 de pendente); `tipo` exclusao dá 422 até o P3.
 `modulo:privacidade`, `tipo:historia`. JSON com cadastro, pedidos, textos, comentários, recebimentos e fotos ainda guardadas. Sem dados de terceiros nem anotações internas (questão 3). Gerado na hora, sem guardar o ZIP.
 
 - CA112: Testes: `copia_contem_so_o_titular`, `outro_404`, `sem_observacao_interna`, `papeleiro_gera_de_cliente_sem_conta`.

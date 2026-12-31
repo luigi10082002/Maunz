@@ -11,6 +11,7 @@ Desde 31/12/2026 a etiqueta e o fechamento do milestone saem junto com o último
 
 Lacunas apontadas pelo QA que não bloquearam o pacote:
 
+- S6 P2: foto enviada por conta da equipe e ainda não ligada a pedido entra na cópia dessa conta (não há como saber de quem é). Download repetido não auditado e POST sem limite: tratar no P4.
 - S6 P1: a rotina apaga do armazenamento antes de gravar no banco; se o banco falhar logo depois, a foto fica como "viva" até a rodada seguinte (imagem quebrada nesse intervalo) e a falha só vai para o log, sem `erro_exclusao`. Sem teste do agendamento (`ExclusaoDiaria`) nem de a rotina pular a foto que está sendo anexada a uma solicitação.
 - S5 P5: pedido sem linha no histórico nunca recebe lembrete (sem teste; na prática o aceite sempre grava histórico).
 - S5 P4: concorrência na rota de situação (duas mudanças simultâneas) e teste de 503 nela.

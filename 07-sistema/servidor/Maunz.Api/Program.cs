@@ -6,6 +6,7 @@ using Maunz.Api.Modulos.Arquivos;
 using Maunz.Api.Modulos.Avisos;
 using Maunz.Api.Modulos.Cadastros;
 using Maunz.Api.Modulos.Pedidos;
+using Maunz.Api.Modulos.Privacidade;
 using Maunz.Api.Modulos.Receber;
 using Maunz.Api.Modulos.Usuarios;
 using Maunz.Api.Modulos.Usuarios.Aplicacao;
@@ -30,6 +31,7 @@ builder.Services.AddCadastros();
 builder.Services.AddPedidos();
 builder.Services.AddReceber();
 builder.Services.AddArquivos(config);
+builder.Services.AddPrivacidade();
 builder.Services.AddAvisos(config);
 builder.Services.AddCors(o => o.AddDefaultPolicy(p =>
     p.WithOrigins(config.GetSection("Cors:Origens").Get<string[]>() ?? [])

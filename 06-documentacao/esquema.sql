@@ -197,6 +197,18 @@ CREATE TABLE cliente (
 );
 CREATE UNIQUE INDEX cliente_email_unico ON cliente (lower(email)) WHERE excluido_em IS NULL;
 
+CREATE TABLE pedido_titular (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  cliente_id uuid NOT NULL REFERENCES cliente(id),
+  tipo text NOT NULL CHECK (tipo IN ('copia', 'exclusao')),
+  status text NOT NULL DEFAULT 'pendente' CHECK (status IN ('pendente', 'concluido', 'recusado')),
+  motivo text,
+  pedido_em timestamptz NOT NULL DEFAULT now(),
+  atendido_em timestamptz,
+  atendido_por uuid REFERENCES usuario(id)
+);
+CREATE UNIQUE INDEX pedido_titular_pendente_unico ON pedido_titular (cliente_id, tipo) WHERE status = 'pendente';
+
 CREATE TABLE fornecedor (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   nome varchar(120) NOT NULL CHECK (trim(nome) <> ''),

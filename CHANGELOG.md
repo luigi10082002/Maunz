@@ -19,6 +19,8 @@ Cada pacote de alterações entra aqui, do mais novo para o mais antigo, com a s
 - Documento 1.44: Sprint 5, P5.
 - S6 P1 (#46): rotina diária que apaga as fotos vencidas (versões de tela e de impressão) quando todos os pedidos que as usam venceram; prazo padrão de 90 dias; começa em modo de simulação (`Fotos:SimularExclusao`). Foto já apagada não pode ser ligada a pedido (422) e o pedido informa as removidas (`fotosRemovidas`).
 - Documento 1.45: Sprint 6, P1.
+- S6 P2 (#47): cópia dos dados do titular em ZIP (JSON e fotos ainda guardadas), pedida pelo cliente (`/api/v1/eu/dados`) ou gerada pela papelaria (`/api/v1/clientes/{id}/copia`), sem anotação interna, custos nem nomes da equipe.
+- Documento 1.46: Sprint 6, P2.
 
 ## marco-2026-12-25 · Sprint 4, Pedidos
 
