@@ -292,5 +292,6 @@ await falha('lançamento com a mesma chave', lc(1, 'l1'));
 await falha('alterar lançamento', `update lancamento_caixa set valor=1`);
 await falha('apagar lançamento', `delete from lancamento_caixa`);
 await falha('esvaziar lançamentos', `truncate lancamento_caixa`);
+console.log((await q(`select 1 from pg_indexes where indexname='conta_receber_pedido'`)).length === 1 ? 'ok, índice das cobranças por pedido' : (process.exitCode = 1, 'FALHOU: índice conta_receber_pedido'));
 console.log('aceitos:', n);
 if (process.exitCode) console.log('Há falhas.');

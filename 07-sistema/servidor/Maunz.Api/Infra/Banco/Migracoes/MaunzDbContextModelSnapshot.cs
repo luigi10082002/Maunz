@@ -2469,6 +2469,8 @@ namespace Maunz.Api.Infra.Banco.Migracoes
                         .HasDatabaseName("conta_receber_tipo_unica")
                         .HasFilter("cancelada_em IS NULL");
 
+                    b.HasIndex(new[] { "PedidoId" }, "conta_receber_pedido");
+
                     b.ToTable("conta_receber", null, t =>
                         {
                             t.HasCheckConstraint("ck_conta_receber_valor", "valor > 0");

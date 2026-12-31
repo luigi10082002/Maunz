@@ -2,6 +2,7 @@ using Maunz.Api.Infra;
 using Maunz.Api.Infra.Banco;
 using Maunz.Api.Infra.Entrega;
 using Maunz.Api.Infra.Rastro;
+using Maunz.Api.Modulos.Cadastros.Dominio;
 using Maunz.Api.Modulos.Cadastros.Entrega;
 using Maunz.Api.Modulos.Compras.Dominio;
 using Maunz.Api.Modulos.Pedidos.Entrega;
@@ -45,15 +46,8 @@ public sealed class EstoqueRotas : IRotas
             var padrao = Respostas.Contem(busca);
             insumos = insumos.Where(i => EF.Functions.ILike(i.Nome, padrao, "\\"));
         }
-        var consulta = insumos
-            .Select(i => new
-            {
-                Insumo = i,
-                Saldo = banco.MovimentosEstoque.Where(m => m.InsumoId == i.Id).Sum(m => m.Quantidade),
-            })
-            .Where(x => x.Insumo.ExcluidoEm == null || x.Saldo != 0);
-        if (baixo is { } soBaixo)
-            consulta = consulta.Where(x => (x.Insumo.ExcluidoEm == null && x.Saldo < x.Insumo.EstoqueMinimo) == soBaixo);
+        var consulta = ComSaldo(banco, insumos);
+        if (baixo is { } soBaixo) consulta = PorBaixo(consulta, soBaixo);
 
         var (numero, porPagina) = Respostas.Limites(pagina, tamanho);
         var total = await consulta.CountAsync(ct);
@@ -64,6 +58,28 @@ public sealed class EstoqueRotas : IRotas
                 x.Insumo.EstoqueMinimo, x.Insumo.ExcluidoEm is null && x.Saldo < x.Insumo.EstoqueMinimo, x.Insumo.ExcluidoEm is not null))],
             total, numero, porPagina));
     }
+
+    internal sealed class InsumoComSaldo
+    {
+        public required Insumo Insumo { get; init; }
+        public decimal Saldo { get; init; }
+    }
+
+    private static IQueryable<InsumoComSaldo> ComSaldo(MaunzDbContext banco, IQueryable<Insumo> insumos) =>
+        insumos
+            .Select(i => new InsumoComSaldo
+            {
+                Insumo = i,
+                Saldo = banco.MovimentosEstoque.Where(m => m.InsumoId == i.Id).Sum(m => m.Quantidade),
+            })
+            .Where(x => x.Insumo.ExcluidoEm == null || x.Saldo != 0);
+
+    private static IQueryable<InsumoComSaldo> PorBaixo(IQueryable<InsumoComSaldo> consulta, bool baixo) =>
+        consulta.Where(x => (x.Insumo.ExcluidoEm == null && x.Saldo < x.Insumo.EstoqueMinimo) == baixo);
+
+    /// <summary>Os insumos abaixo do mínimo (também usada no painel).</summary>
+    internal static IQueryable<InsumoComSaldo> Baixos(MaunzDbContext banco) =>
+        PorBaixo(ComSaldo(banco, banco.Insumos.IgnoreQueryFilters().AsNoTracking()), true);
 
     // Os filtros chegam como texto para o valor mal escrito virar 422 com o campo, e não 400.
     private static async Task<IResult> Extrato(Guid insumoId, MaunzDbContext banco, CancellationToken ct, string? de = null, string? ate = null,

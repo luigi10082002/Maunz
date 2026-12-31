@@ -51,6 +51,9 @@ public static class AutenticacaoExtensoes
         // Cobranças de um pedido: a equipe do dinheiro e o próprio cliente (o dono é conferido na rota).
         builder.AddPolicy("cliente_ou_papeleiro_ou_financeiro", p =>
             p.RequireRole(PapelAcesso.Cliente.Nome(), PapelAcesso.Papeleiro.Nome(), PapelAcesso.Financeiro.Nome()));
+        // Painel: a equipe dos três módulos; cada papel recebe só os seus blocos (RN94).
+        builder.AddPolicy("equipe_do_painel", p =>
+            p.RequireRole(PapelAcesso.Papeleiro.Nome(), PapelAcesso.Estoque.Nome(), PapelAcesso.Financeiro.Nome()));
         return builder;
     }
 

@@ -259,6 +259,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/painel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Pendências e números do mês. Papeleiro vê tudo; financeiro, a receber, a pagar e vendas; estoque, o estoque baixo. */
+        get: operations["ObterPainel"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/clientes/{id}/copia": {
         parameters: {
             query?: never;
@@ -1789,6 +1806,24 @@ export interface components {
             /** Format: double */
             saldo: number | string;
         };
+        EmAbertoDoPainelResposta: {
+            /** Format: int32 */
+            quantidade: number | string;
+            /** Format: double */
+            valor: number | string;
+            /** Format: int32 */
+            vencidas: number | string;
+            /** Format: double */
+            valorVencido: number | string;
+        };
+        EntregasDoPainelResposta: {
+            /** Format: int32 */
+            atrasadas: number | string;
+            /** Format: int32 */
+            proximas: number | string;
+            /** Format: int32 */
+            dias: number | string;
+        };
         EnvioEntrada: {
             conferencia: null | boolean;
             /** Format: double */
@@ -2518,6 +2553,17 @@ export interface components {
             /** Format: date-time */
             estornadoEm: null | string;
         };
+        PainelResposta: {
+            /** Format: date */
+            hoje: string;
+            pedidos: null | components["schemas"]["PedidosDoPainelResposta"];
+            entregas: null | components["schemas"]["EntregasDoPainelResposta"];
+            aReceber: null | components["schemas"]["EmAbertoDoPainelResposta"];
+            aPagar: null | components["schemas"]["EmAbertoDoPainelResposta"];
+            /** Format: int32 */
+            estoqueBaixo: null | number | string;
+            vendas: null | components["schemas"]["VendasDoPainelResposta"];
+        };
         PapelariaEntrada: {
             nome: null | string;
             telefone: null | string;
@@ -2692,6 +2738,18 @@ export interface components {
             total: number | string;
             /** Format: date-time */
             criadoEm: string;
+        };
+        PedidosDoPainelResposta: {
+            porSituacao: components["schemas"]["PedidosNaSituacaoResposta"][];
+            /** Format: int32 */
+            aAvaliar: number | string;
+            /** Format: int32 */
+            solicitacoesAbertas: number | string;
+        };
+        PedidosNaSituacaoResposta: {
+            situacao: string;
+            /** Format: int32 */
+            quantidade: number | string;
         };
         PersonalizacaoEntrada: {
             queroAlgoDiferente: null | string;
@@ -2892,6 +2950,18 @@ export interface components {
             /** Format: double */
             custoRetido: null | number | string;
             motivo: null | string;
+        };
+        VendasDoPainelResposta: {
+            /** Format: date */
+            mes: string;
+            /** Format: int32 */
+            quantidade: number | string;
+            /** Format: double */
+            total: number | string;
+            /** Format: int32 */
+            entregues: number | string;
+            /** Format: double */
+            totalEntregue: number | string;
         };
     };
     responses: never;
@@ -3874,6 +3944,44 @@ export interface operations {
             };
             /** @description Service Unavailable */
             503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    ObterPainel: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PainelResposta"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };

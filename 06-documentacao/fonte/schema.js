@@ -275,7 +275,7 @@ END $$;`, ...['item_versao', 'item_opcao', 'item_consumo'].map((t) => `CREATE TR
       ['valor', 'numeric(12,2)', 'NOT NULL CHECK (valor > 0)', 'Valor cobrado.'],
       ['vencimento', 'date', '', 'Saldo: entrega prevista, preenchida quando o sinal é pago (sem sinal, no aceite). O sinal não tem vencimento.'],
       ['cancelada_em', 'timestamptz', '', 'Preenchido quando o pedido é cancelado.'], criado, ...rastro],
-      idx: ['CREATE UNIQUE INDEX conta_receber_tipo_unica ON conta_receber (pedido_id, tipo) WHERE cancelada_em IS NULL;', 'CREATE INDEX conta_receber_vencimento ON conta_receber (vencimento) WHERE cancelada_em IS NULL;'] },
+      idx: ['CREATE UNIQUE INDEX conta_receber_tipo_unica ON conta_receber (pedido_id, tipo) WHERE cancelada_em IS NULL;', 'CREATE INDEX conta_receber_vencimento ON conta_receber (vencimento) WHERE cancelada_em IS NULL;', 'CREATE INDEX conta_receber_pedido ON conta_receber (pedido_id);'] },
     { nome: 'recebimento', desc: 'Valor recebido fora do sistema e registrado pelo papeleiro. Cartão parcelado é um só recebimento. Estornar não apaga.', cols: [id, fk('conta_id', 'conta_receber', 'Cobrança paga.'),
       ['valor', 'numeric(12,2)', 'NOT NULL CHECK (valor > 0)', 'Valor recebido.'],
       ['forma', 'forma_recebimento', 'NOT NULL REFERENCES forma_pagamento(forma)', 'Como foi pago.'],

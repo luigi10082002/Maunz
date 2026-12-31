@@ -115,7 +115,7 @@ public sealed class ProducaoRotas : IRotas
             situacoes = [.. Pedido.NaFila.Where(s => PedidoRotas.Texto(s) == texto)];
             if (situacoes.Length == 0) return PedidoFluxoRotas.Campo("status", "Use sinal_pago, em_producao ou pronto.");
         }
-        var consulta = banco.Pedidos.AsNoTracking().Where(p => situacoes.Contains(p.Status));
+        var consulta = Consulta(banco, situacoes);
 
         var (numero, porPagina) = Respostas.Limites(pagina, tamanho);
         var total = await consulta.CountAsync(ct);
@@ -124,6 +124,12 @@ public sealed class ProducaoRotas : IRotas
             .Skip((numero - 1) * porPagina).Take(porPagina), ct);
         return Results.Ok(new ListaPaginada<PedidoNaFilaResposta>(linhas, total, numero, porPagina));
     }
+
+    /// <summary>Os pedidos da fila nas situações dadas (também usada no painel).</summary>
+    internal static IQueryable<Pedido> Consulta(MaunzDbContext banco, StatusPedido[] situacoes) =>
+        banco.Pedidos.AsNoTracking().Where(p => situacoes.Contains(p.Status));
+
+    internal static bool Atrasado(DateOnly? entrega, DateOnly hoje) => entrega < hoje;
 
     private static async Task<IResult> Priorizar(Guid id, PrioridadeEntrada corpo, [FromHeader(Name = "If-Match")] string? seNaoMudou,
         MaunzDbContext banco, UsuarioAtual usuario, TimeProvider relogio, CancellationToken ct)
@@ -159,6 +165,6 @@ public sealed class ProducaoRotas : IRotas
             })
             .ToListAsync(ct);
         return [.. linhas.Select(l => new PedidoNaFilaResposta(l.Pedido.Id, l.Pedido.Numero, l.Pedido.ClienteId, l.Cliente,
-            PedidoRotas.Texto(l.Pedido.Status), l.Pedido.Prioridade, l.Pedido.EntregaPrevista, l.Pedido.EntregaPrevista < hoje, l.Pedido.Versao))];
+            PedidoRotas.Texto(l.Pedido.Status), l.Pedido.Prioridade, l.Pedido.EntregaPrevista, Atrasado(l.Pedido.EntregaPrevista, hoje), l.Pedido.Versao))];
     }
 }

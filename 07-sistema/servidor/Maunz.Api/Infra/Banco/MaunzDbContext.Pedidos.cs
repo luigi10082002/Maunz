@@ -254,6 +254,8 @@ public sealed partial class MaunzDbContext
             e.Property(x => x.CanceladaEm).HasColumnName("cancelada_em");
             e.HasIndex(x => new { x.PedidoId, x.Tipo }).IsUnique().HasFilter("cancelada_em IS NULL").HasDatabaseName("conta_receber_tipo_unica");
             e.HasIndex(x => x.Vencimento).HasFilter("cancelada_em IS NULL").HasDatabaseName("conta_receber_vencimento");
+            // Os recebimentos de um pedido passam pelas cobranças dele, inclusive as canceladas: o índice único acima é parcial.
+            e.HasIndex(x => x.PedidoId, "conta_receber_pedido");
         });
     }
 }

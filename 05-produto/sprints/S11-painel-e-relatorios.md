@@ -38,6 +38,8 @@ Sem tabela nova. Possíveis índices, criados só com `EXPLAIN`: `pedido(fechado
 ## 5. Pacotes
 
 ### P1 · Painel
+**Feito no servidor em 31/12/2026** (documento 1.64; RN157 a RN160, CA216 e CA217 propostos; índice `conta_receber(pedido_id)`).
+
 `modulo:relatorios`, `tipo:historia`. Pedidos por situação, a avaliar, solicitações abertas, entregas próximas e atrasadas, a receber, a pagar, estoque baixo, vendas do mês. Reaproveitar os cálculos dos módulos.
 
 - CA140: Testes: `numeros_batem_com_cenario`, `banco_vazio_zeros`, `blocos_por_papel`, `cliente_403`.

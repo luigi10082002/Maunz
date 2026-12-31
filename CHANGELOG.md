@@ -98,3 +98,5 @@ Cada pacote de alterações entra aqui, do mais novo para o mais antigo, com a s
 - Documento 1.62: Sprint 10, P2.
 - S10 P3 (#81): caixa calculado na hora (recebimentos, devoluções, pagamentos e lançamentos avulsos), lançamento e estorno avulso idempotentes e fluxo previsto por dia. SQL pelo EF Core, sem Dapper e sem migração. Sprint 10 concluída no servidor com P1 a P3; a taxa do cartão (P4) segue no Backlog.
 - Documento 1.63: Sprint 10, P3.
+- S11 P1 (#86): painel no servidor (`GET /api/v1/painel`, blocos por papel), reaproveitando os cálculos dos módulos; índice `conta_receber(pedido_id)` (migração `Painel`). Etapa 10 iniciada.
+- Documento 1.64: Sprint 11, P1.
