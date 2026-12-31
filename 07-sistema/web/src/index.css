@@ -35,6 +35,8 @@ button:disabled { opacity: 0.55; cursor: not-allowed; }
 .campo input, .campo textarea, .campo select { box-sizing: border-box; width: 100%; min-height: var(--alvo-toque); padding: 0.5rem 0.75rem; font: inherit; color: inherit; background: var(--cor-superficie); border: 1.5px solid var(--cor-borda); border-radius: var(--raio-campo); }
 .campo input[aria-invalid='true'], .campo textarea[aria-invalid='true'], .campo select[aria-invalid='true'] { border: 2px solid var(--cor-erro); }
 .obrigatorio, .dica { font-weight: 400; color: var(--cor-tinta-suave); text-transform: none; letter-spacing: normal; }
+.campo textarea#campo-textoTermos { min-height: 14rem; }
+.texto-alheio { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; color: var(--cor-tinta); }
 .dica { margin: 0 0 0.25rem; font-size: var(--fs-pequeno); }
 .erro { margin: 0.25rem 0 0; color: var(--cor-erro); font-weight: 700; }
 .erro::before { content: 'Atenção: '; }
