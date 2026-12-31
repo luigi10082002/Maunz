@@ -108,7 +108,9 @@ public sealed record ItemResposta(Guid Id, Guid ModeloId, string Modelo, int Qua
         PersonalizacaoGravada.Ler(i.Personalizacao).ArquivoIds().Where(removidas.Contains).ToList());
 }
 
-public sealed record PedidoResposta(Guid Id, int Numero, Guid ClienteId, string Cliente, string Situacao, string Canal, decimal Total, DateTimeOffset CriadoEm, int Versao, IReadOnlyList<ItemResposta> Itens);
+/// <summary><c>Alertas</c> só vem na entrada em produção: saldo que ficou negativo e item sem consumo.</summary>
+public sealed record PedidoResposta(Guid Id, int Numero, Guid ClienteId, string Cliente, string Situacao, string Canal, decimal Total, DateTimeOffset CriadoEm, int Versao, IReadOnlyList<ItemResposta> Itens,
+    IReadOnlyList<string>? Alertas = null);
 
 /// <summary>O cliente confirma que conferiu, e o total que viu no resumo: se o preço mudou, precisa conferir de novo.</summary>
 public sealed record EnvioEntrada(bool? Conferencia, decimal? Total, int? Versao = null);

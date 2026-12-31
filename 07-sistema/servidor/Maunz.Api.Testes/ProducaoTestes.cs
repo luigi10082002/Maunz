@@ -124,6 +124,27 @@ public sealed class ProducaoTestes(BancoFixture banco) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task sem_entrega_prevista_por_ultimo()
+    {
+        var sem = await PedidoAsync(StatusPedido.SinalPago, null);
+        var com = await PedidoAsync(StatusPedido.SinalPago, Hoje.AddDays(30));
+
+        var fila = await FilaAsync();
+        Assert.Equal([(com, false), (sem, false)], fila.Itens.Select(p => (p.Id, p.Atrasado)));
+    }
+
+    [Fact]
+    public async Task paginacao_fora_do_limite_e_ajustada()
+    {
+        await PedidoAsync(StatusPedido.SinalPago, Hoje);
+
+        var fila = await FilaAsync("pagina=-1&tamanho=1000");
+        Assert.Equal((1, 100, 1), (fila.Pagina, fila.Tamanho, fila.Itens.Count));
+        Assert.Empty((await FilaAsync($"pagina={int.MaxValue}")).Itens);
+        Assert.Equal(HttpStatusCode.BadRequest, (await _papeleiro.GetAsync($"{Fila}?pagina=abc")).StatusCode);
+    }
+
+    [Fact]
     public async Task migracao_aplica_reverte()
     {
         var opcoes = new DbContextOptionsBuilder<MaunzDbContext>()

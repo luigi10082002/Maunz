@@ -88,3 +88,5 @@ Cada pacote de alterações entra aqui, do mais novo para o mais antigo, com a s
 - Documento 1.57: Sprint 9, P1.
 - S9 P2 (#72): fila de produção (`GET /api/v1/producao`) e prioridade manual (`PATCH /api/v1/pedidos/{id}/prioridade`), só para o papeleiro. A migração `Producao` já traz o modelo da sprint (prioridade, índice da fila e `item_id` da baixa).
 - Documento 1.58: Sprint 9, P2.
+- S9 P3 (#73): ao iniciar a produção, baixa dos insumos (uma saída por item e insumo, ao custo atual) na mesma transação, com alertas de saldo negativo e item sem consumo; o pedido baixado sai da lista de compras. Sem migração. Pedidos já em produção ou prontos na implantação se acertam por inventário.
+- Documento 1.59: Sprint 9, P3.

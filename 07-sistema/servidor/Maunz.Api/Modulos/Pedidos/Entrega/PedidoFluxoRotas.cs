@@ -6,6 +6,7 @@ using Maunz.Api.Infra.Rastro;
 using Maunz.Api.Modulos.Cadastros.Entrega;
 using Maunz.Api.Modulos.Pedidos.Aplicacao;
 using Maunz.Api.Modulos.Pedidos.Dominio;
+using Maunz.Api.Modulos.Producao.Aplicacao;
 using Maunz.Api.Modulos.Usuarios.Dominio;
 using Maunz.Api.Modulos.Receber.Dominio;
 using Maunz.Api.Modulos.Receber.Entrega;
@@ -65,7 +66,7 @@ public sealed class PedidoFluxoRotas : IRotas
         grupo.MapPost("/situacao", MudarSituacao)
             .RequireAuthorization("papeleiro")
             .WithName("MudarSituacaoDoPedido")
-            .WithSummary("Leva o pedido a em_producao, pronto ou entregue. Sem o pagamento, recusa dizendo o que falta. Repetir não duplica nada.")
+            .WithSummary("Leva o pedido a em_producao, pronto ou entregue. Sem o pagamento, recusa dizendo o que falta. Entrar em produção baixa os insumos e devolve os alertas. Repetir não duplica nada.")
             .Produces<PedidoResposta>()
             .ProducesValidationProblem(StatusCodes.Status422UnprocessableEntity)
             .ProducesProblem(StatusCodes.Status409Conflict)
@@ -257,9 +258,11 @@ public sealed class PedidoFluxoRotas : IRotas
         if (recusa is not null) return Campo("situacao", recusa);
 
         banco.Add(historico!);
-        // S9 (produção): a baixa de estoque da entrada em produção entra aqui, na mesma transação.
+        var alertas = para == StatusPedido.EmProducao
+            ? await BaixaDeInsumos.LancarAsync(banco, await VigenteAsync(banco, pedido, ct), usuario.Id, agora, ct)
+            : [];
         await AvisarClienteAsync(banco, pedido, $"pedido_{PedidoRotas.Texto(para.Value)}", agora, ct);
-        return await ConcluirAsync(banco, transacao, id, ct);
+        return await ConcluirAsync(banco, transacao, id, ct, alertas);
     }
 
     /// <summary>
@@ -306,10 +309,12 @@ public sealed class PedidoFluxoRotas : IRotas
         if (usuario is { } id) banco.Add(new Notificacao(id, pedido.Id, tipo, agora));
     }
 
-    private static async Task<IResult> ConcluirAsync(MaunzDbContext banco, Microsoft.EntityFrameworkCore.Storage.IDbContextTransaction transacao, Guid id, CancellationToken ct)
+    private static async Task<IResult> ConcluirAsync(MaunzDbContext banco, Microsoft.EntityFrameworkCore.Storage.IDbContextTransaction transacao, Guid id, CancellationToken ct,
+        List<string>? alertas = null)
     {
         await banco.SaveChangesAsync(ct);
         await transacao.CommitAsync(ct);
-        return Results.Ok(await PedidoRotas.CarregarAsync(banco, id, ct));
+        var resposta = await PedidoRotas.CarregarAsync(banco, id, ct);
+        return Results.Ok(alertas is { Count: > 0 } ? resposta! with { Alertas = alertas } : resposta);
     }
 }
