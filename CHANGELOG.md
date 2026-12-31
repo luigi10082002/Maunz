@@ -80,3 +80,5 @@ Cada pacote de alterações entra aqui, do mais novo para o mais antigo, com a s
 
 ## 2026-12-18 · S1 · Protótipo e validação
 - Protótipo do caderno wire-o em 3D aprovado pela papelaria. Marco `marco-2026-12-18`.
+- S8 P2 (#66): saída, perda, sobra (com chave de idempotência) e estorno de movimento no servidor; o saldo não fica negativo e o banco exige motivo na saída manual e o movimento de origem no estorno.
+- Documento 1.55: Sprint 8, P2.

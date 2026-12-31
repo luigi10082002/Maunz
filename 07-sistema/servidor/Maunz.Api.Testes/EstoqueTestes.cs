@@ -13,9 +13,9 @@ using Npgsql;
 
 namespace Maunz.Api.Testes;
 
-/// <summary>Saldo, extrato e estoque baixo (CA125, CA126) e a migração do estoque.</summary>
+/// <summary>Saldo, extrato e estoque baixo (CA125, CA126), saídas e estorno (CA127, CA128) e a migração do estoque.</summary>
 [Collection(BancoColecao.Nome)]
-public sealed class EstoqueTestes(BancoFixture banco) : IAsyncLifetime
+public sealed partial class EstoqueTestes(BancoFixture banco) : IAsyncLifetime
 {
     private const string Estoque = "/api/v1/estoque";
     private static readonly DateTimeOffset Dia = new(2026, 12, 20, 12, 0, 0, TimeSpan.Zero);
@@ -39,7 +39,7 @@ public sealed class EstoqueTestes(BancoFixture banco) : IAsyncLifetime
             await b.SaveChangesAsync();
             // Um por dia, na ordem dada.
             b.AddRange(movimentos.Select((m, n) => new MovimentoEstoque(insumo.Id, m.Tipo, m.Quantidade, 0.5m, null, null,
-                m.Tipo is TipoMovimento.Perda or TipoMovimento.Ajuste ? "Contagem" : null, null, Dia.AddDays(n))));
+                m.Tipo is TipoMovimento.SaidaManual or TipoMovimento.Perda or TipoMovimento.Ajuste ? "Contagem" : null, null, Dia.AddDays(n))));
             await b.SaveChangesAsync();
             return insumo.Id;
         });
@@ -157,17 +157,39 @@ public sealed class EstoqueTestes(BancoFixture banco) : IAsyncLifetime
         foreach (var (tipo, quantidade, observacao) in new[]
         {
             ("entrada_compra", -1m, "x"), ("sobra", -1m, "x"), ("saida_manual", 1m, "x"), ("perda", 1m, "x"), ("saida_producao", 1m, "x"),
-            ("perda", -1m, null), ("ajuste", 1m, " "), ("estorno", -1m, null),
+            ("perda", -1m, null), ("saida_manual", -1m, null), ("ajuste", 1m, " "), ("estorno", -1m, null), ("estorno", -1m, "Sem origem"),
         })
         {
             var erro = await Assert.ThrowsAsync<PostgresException>(() => IncluirAsync(tipo, quantidade, observacao));
             Assert.Equal(PostgresErrorCodes.CheckViolation, erro.SqlState);
         }
         await IncluirAsync("sobra", 1m);
-        await IncluirAsync("saida_manual", -1m);
+        await IncluirAsync("saida_manual", -1m, "Uso");
         await IncluirAsync("perda", -1m, "Molhou");
         await IncluirAsync("ajuste", 1m, "Contagem");
-        await IncluirAsync("estorno", -1m, "Lançado errado");
         await IncluirAsync("saida_producao", -1m);
+
+        // Estorno só com origem, uma vez por movimento; a chave não se repete.
+        var entrada = await contexto.Database.SqlQuery<Guid>($"SELECT id AS \"Value\" FROM movimento_estoque WHERE tipo::text = 'entrada_compra'").SingleAsync();
+        Task<int> EstornarAsync() => contexto.Database.ExecuteSqlAsync(
+            $"INSERT INTO movimento_estoque (insumo_id, tipo, quantidade, custo_unitario, observacao, estorna_id) VALUES ({insumo}, 'estorno', -1, 1, 'x', {entrada})");
+        Task<int> ComChaveAsync() => contexto.Database.ExecuteSqlAsync(
+            $"INSERT INTO movimento_estoque (insumo_id, tipo, quantidade, custo_unitario, chave_idempotencia) VALUES ({insumo}, 'sobra', 1, 1, 'k')");
+        foreach (var (incluir, indice) in new (Func<Task<int>>, string)[]
+            { (EstornarAsync, "movimento_estoque_estorno_unico"), (ComChaveAsync, "movimento_estoque_chave_unica") })
+        {
+            await incluir();
+            var erro = await Assert.ThrowsAsync<PostgresException>(incluir);
+            Assert.Equal((PostgresErrorCodes.UniqueViolation, indice), (erro.SqlState, erro.ConstraintName));
+        }
+        var origemIndevida = await Assert.ThrowsAsync<PostgresException>(() => contexto.Database.ExecuteSqlAsync(
+            $"INSERT INTO movimento_estoque (insumo_id, tipo, quantidade, custo_unitario, estorna_id) VALUES ({insumo}, 'sobra', 1, 1, {entrada})"));
+        Assert.Equal(PostgresErrorCodes.CheckViolation, origemIndevida.SqlState);
+
+        // Com movimento de tipo novo a volta falha, e nada se perde.
+        Task<int> Linhas() => contexto.Database.SqlQuery<int>($"SELECT count(*)::int AS \"Value\" FROM movimento_estoque").SingleAsync();
+        var antes = await Linhas();
+        await Assert.ThrowsAsync<PostgresException>(() => migrador.MigrateAsync("Compras"));
+        Assert.Equal((antes, 12), (await Linhas(), await Novos()));
     }
 }

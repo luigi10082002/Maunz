@@ -98,7 +98,8 @@ public sealed partial class MaunzDbContext
                     "CASE WHEN tipo::text IN ('entrada_compra', 'sobra') THEN quantidade > 0 " +
                     "WHEN tipo::text IN ('saida_manual', 'perda', 'saida_producao') THEN quantidade < 0 ELSE true END");
                 t.HasCheckConstraint("ck_movimento_estoque_motivo",
-                    "tipo::text NOT IN ('perda', 'ajuste', 'estorno') OR btrim(coalesce(observacao, '')) <> ''");
+                    "tipo::text NOT IN ('saida_manual', 'perda', 'ajuste', 'estorno') OR btrim(coalesce(observacao, '')) <> ''");
+                t.HasCheckConstraint("ck_movimento_estoque_estorno", "(tipo::text = 'estorno') = (estorna_id IS NOT NULL)");
                 t.HasCheckConstraint("ck_movimento_estoque_custo_unitario", "custo_unitario >= 0");
             });
             Id(e);

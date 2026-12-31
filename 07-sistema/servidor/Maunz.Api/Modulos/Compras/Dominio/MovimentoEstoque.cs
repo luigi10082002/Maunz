@@ -22,6 +22,21 @@ public sealed class MovimentoEstoque
         CriadoEm = agora;
     }
 
+    /// <summary>Saída, perda ou sobra lançada à mão; a quantidade vem sem sinal.</summary>
+    public static MovimentoEstoque Manual(Guid insumoId, TipoMovimento tipo, decimal quantidade, decimal custoUnitario, string? observacao,
+        string chave, Guid? usuarioId, DateTimeOffset agora) =>
+        new(insumoId, tipo, ComSinal(tipo, quantidade), custoUnitario, null, null, observacao, usuarioId, agora) { ChaveIdempotencia = chave };
+
+    public static decimal ComSinal(TipoMovimento tipo, decimal quantidade) =>
+        tipo is TipoMovimento.SaidaManual or TipoMovimento.Perda ? -quantidade : quantidade;
+
+    /// <summary>A entrada de compra se corrige na compra, a baixa na produção, e um estorno com outro lançamento.</summary>
+    public bool Estornavel => Tipo is TipoMovimento.SaidaManual or TipoMovimento.Perda or TipoMovimento.Sobra or TipoMovimento.Ajuste;
+
+    /// <summary>O movimento de sinal oposto que desfaz este, pelo mesmo custo.</summary>
+    public MovimentoEstoque Estornar(string motivo, Guid? usuarioId, DateTimeOffset agora) =>
+        new(InsumoId, TipoMovimento.Estorno, -Quantidade, CustoUnitario, null, null, motivo, usuarioId, agora) { EstornaId = Id };
+
     public Guid Id { get; private set; } = Guid.CreateVersion7();
     public Guid InsumoId { get; private set; }
     public TipoMovimento Tipo { get; private set; }
