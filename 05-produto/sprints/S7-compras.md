@@ -69,6 +69,10 @@ Papéis: papeleiro ou estoque (`papeleiro_ou_estoque` já existe).
 ### P3 · Pedido ao fornecedor
 `modulo:compras`, `tipo:historia`.
 
+**Feito em 31/12/2026** (documento 1.52; RN127, RN128, CA182 a CA184, propostos): rotas de `/api/v1/compras`, sem mudança de dados. A ratificar: motivo do cancelamento em `observacao` ("Cancelada: ..."); sem vínculo, embalagem 1; só pedido em Sinal pago ou Em produção, também no PUT; ao menos um item; cancelar em rascunho, enviada ou parcial; soma ligada aos pedidos sem limite.
+
+**Para o P4:** o recebimento precisa subir `compra.versao`, para concorrer com o cancelamento e a edição. No custo retido (CA42), ratear por pedido: `preco_total × quantidade ligada / maior(quantidade_total, soma ligada)`, para nunca passar do preço pago.
+
 - CA122: Testes: `cria_201_com_pedidos_atendidos`, `editar_enviada_409`, `fornecedor_excluido_422`, `versao_antiga_409`, `cancelar_libera_necessidade`.
 
 ### P4 · Recebimento e entrada no estoque

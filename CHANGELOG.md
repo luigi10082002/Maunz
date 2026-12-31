@@ -29,6 +29,10 @@ Cada pacote de alterações entra aqui, do mais novo para o mais antigo, com a s
 - Documento 1.49: Sprint 6, P5.
 - S7 P1 (#57): banco e domínio de Compras (compra, itens, pedidos atendidos, recebimento e livro do estoque, só inclusão) e embalagem por fornecedor no `PUT`/`GET` `/insumos/{id}/fornecedores`. Sem rotas de compra.
 - Documento 1.50: Sprint 7, P1.
+- S7 P2 (#58): lista de compras no servidor (`GET /api/v1/compras/necessidades`): consumo dos pedidos com sinal pago e em produção menos saldo e compras enviadas, arredondado em embalagens, por fornecedor preferido, com previsão dos que aguardam sinal e itens sem consumo à parte.
+- Documento 1.51: Sprint 7, P2.
+- S7 P3 (#59): pedido ao fornecedor no servidor (`/api/v1/compras`): rascunho, edição, envio, cancelamento e exclusão.
+- Documento 1.52: Sprint 7, P3.
 
 ## marco-2026-12-25 · Sprint 4, Pedidos
 
@@ -72,5 +76,3 @@ Cada pacote de alterações entra aqui, do mais novo para o mais antigo, com a s
 
 ## 2026-12-18 · S1 · Protótipo e validação
 - Protótipo do caderno wire-o em 3D aprovado pela papelaria. Marco `marco-2026-12-18`.
-- S7 P2 (#58): lista de compras no servidor (`GET /api/v1/compras/necessidades`): consumo dos pedidos com sinal pago e em produção menos saldo e compras enviadas, arredondado em embalagens, por fornecedor preferido, com previsão dos que aguardam sinal e itens sem consumo à parte.
-- Documento 1.51: Sprint 7, P2.
