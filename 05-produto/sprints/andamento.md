@@ -5,6 +5,7 @@ Desde 30/12/2026 (ordem do usuário): as sprints seguem sem parar, com commit, p
 ## Revisões de sprint pendentes
 Desde 31/12/2026 a etiqueta e o fechamento do milestone saem junto com o último pacote (CI verde e QA de acordo); a revisão com o usuário fica anotada aqui e vem depois.
 
+- **S10 · Contas a pagar e caixa:** servidor pronto em 31/12/2026 (P1 a P3, documento 1.61 a 1.63); etiqueta `marco-2026-12-31-s10` e milestone fechado; P4 (taxa do cartão) no Backlog até a questão 29. Falta a revisão com o usuário.
 - **S9 · Produção:** servidor pronto em 31/12/2026 (P1 a P4, documento 1.57 a 1.60); etiqueta `marco-2026-12-31-s9` e milestone fechado. Falta a revisão com o usuário.
 - **S8 · Estoque:** servidor pronto em 31/12/2026 (P1 a P3, documento 1.54 a 1.56); etiqueta `marco-2026-12-31-s8` e milestone fechado. Falta a revisão com o usuário.
 - **S7 · Compras:** servidor pronto em 31/12/2026 (P1 a P4, documento 1.50 a 1.53); etiqueta `marco-2026-12-31-s7` (sufixo porque a S6 fechou no mesmo dia) e milestone fechado. Falta a revisão com o usuário.
@@ -77,5 +78,8 @@ Lacunas apontadas pelo QA que não bloquearam o pacote:
 | S9 | P4 · Ficha de produção em PDF | #74 | Pronto (PR #78) | 6e4835d |
 | S10 | P1 · Contas a pagar e despesas | #79 | Pronto (PR #83) | 183d70c |
 | S10 | P2 · Pagamento e estorno | #80 | Pronto (PR #84) | 1776c3b |
-| S10 | P3 · Caixa e fluxo | #81 | Em revisão (PR) | |
-| S10 | P4 · Taxa do cartão (só se a questão 1 for "sim") | #82 | Backlog | |
+| S10 | P3 · Caixa e fluxo | #81 | Pronto (PR #85) | 1db1f73 |
+| S10 | P4 · Taxa do cartão (só se a questão 1 for "sim") | #82 | Backlog (fora do milestone, aguarda a questão 29) | |
+| S11 | P1 · Painel | #86 | Em andamento | |
+| S11 | P2 · Vendas, custo e margem | #87 | A fazer | |
+| S11 | P3 · Relatórios de pedidos e consumo, CSV e indicadores | #88 | A fazer | |
