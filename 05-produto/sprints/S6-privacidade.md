@@ -62,6 +62,8 @@ Definido (RN65): a exclusão pedida pelo cliente fica pendente até o papeleiro 
 - CA112: Testes: `copia_contem_so_o_titular`, `outro_404`, `sem_observacao_interna`, `papeleiro_gera_de_cliente_sem_conta`.
 
 ### P3 · Exclusão e anonimização
+**Feito no servidor (documento 1.47).** Propostos: RN113 a RN115 e CA164 a CA170. CA168 a CA170 ainda sem teste. Pendência: ao repetir, só a conta ligada ao cadastro é tentada de novo no Keycloak.
+
 `modulo:privacidade`, `tipo:historia`. Cadastro, usuário local, textos, fotos, `notificacao` pendente e `ultimo_erro` (pode trazer e-mail). Conta no Keycloak: remover pela Admin API com conta de serviço (Definido); manualmente só se a conta de serviço não puder ser criada.
 
 - CA113: Dado um cliente só com pedidos encerrados, quando é anonimizado, então não resta nome, e-mail, telefone, CPF, texto nem foto, e os valores continuam. Testes: `anonimiza_varredura_de_todas_as_tabelas`, `financeiro_intacto`, `auditoria_sem_dado_pessoal`.

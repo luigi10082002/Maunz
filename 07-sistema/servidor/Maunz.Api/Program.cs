@@ -31,7 +31,7 @@ builder.Services.AddCadastros();
 builder.Services.AddPedidos();
 builder.Services.AddReceber();
 builder.Services.AddArquivos(config);
-builder.Services.AddPrivacidade();
+builder.Services.AddPrivacidade(config);
 builder.Services.AddAvisos(config);
 builder.Services.AddCors(o => o.AddDefaultPolicy(p =>
     p.WithOrigins(config.GetSection("Cors:Origens").Get<string[]>() ?? [])
@@ -52,6 +52,7 @@ app.UseExceptionHandler(erro => erro.Run(async http =>
     var (status, titulo) = excecao switch
     {
         TokenInvalidoException => (StatusCodes.Status400BadRequest, excecao.Message),
+        ContaExcluidaException => (StatusCodes.Status403Forbidden, excecao.Message),
         BadHttpRequestException pedido => (pedido.StatusCode, "Pedido inválido."),
         _ when BancoOcupado(excecao) => (StatusCodes.Status503ServiceUnavailable, "O sistema está ocupado. Tente de novo em instantes."),
         _ => (StatusCodes.Status500InternalServerError, "Erro inesperado."),

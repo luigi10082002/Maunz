@@ -27,4 +27,27 @@ public sealed class PedidoTitular
         AtendidoEm = agora,
         AtendidoPor = atendidoPor,
     };
+
+    /// <summary>RN65: a exclusão espera o papeleiro confirmar.</summary>
+    public static PedidoTitular DeExclusao(Guid clienteId, DateTimeOffset agora) => new()
+    {
+        ClienteId = clienteId,
+        Tipo = Exclusao,
+        PedidoEm = agora,
+    };
+
+    public void Recusar(string motivo, Guid? atendidoPor, DateTimeOffset agora)
+    {
+        Status = Recusado;
+        Motivo = motivo;
+        AtendidoEm = agora;
+        AtendidoPor = atendidoPor;
+    }
+
+    public void Concluir(Guid? atendidoPor, DateTimeOffset agora)
+    {
+        Status = Concluido;
+        AtendidoEm = agora;
+        AtendidoPor = atendidoPor;
+    }
 }

@@ -153,21 +153,25 @@ public sealed class CopiaDosDados(MaunzDbContext banco, Armazenamento armazename
     /// <summary>As ainda guardadas: as que a conta enviou e as que estão nos pedidos do cliente (o balcão envia por ele).</summary>
     private async Task<List<Foto>> FotosAsync(Guid? usuarioId, Guid[] pedidos, CancellationToken ct)
     {
+        var arquivos = await DoTitular(banco, usuarioId, pedidos).AsNoTracking().OrderBy(a => a.CriadoEm).ToListAsync(ct);
+        return arquivos.Select(a => new Foto(a.Id, a.Chave, PedidoRotas.Texto(a.Tipo), a.CriadoEm)).ToList();
+    }
+
+    /// <summary>Fotos e referências ainda guardadas de um titular. A anonimização apaga o mesmo conjunto.</summary>
+    internal static IQueryable<Arquivo> DoTitular(MaunzDbContext banco, Guid? usuarioId, Guid[] pedidos)
+    {
         var itens = from v in banco.PedidoVersoes
                     join i in banco.Itens on v.Id equals i.VersaoId
                     where pedidos.Contains(v.PedidoId)
                     select i.Id;
         var solicitacoes = banco.Solicitacoes.Where(s => pedidos.Contains(s.PedidoId)).Select(s => s.Id);
-        var arquivos = await banco.Arquivos.AsNoTracking()
+        return banco.Arquivos
             .Where(a => a.ExcluidoEm == null && (a.Tipo == TipoArquivo.Foto || a.Tipo == TipoArquivo.Referencia)
                 && (banco.ItemArquivos.Any(x => x.ArquivoId == a.Id && itens.Contains(x.ItemId))
                     || banco.SolicitacaoArquivos.Any(x => x.ArquivoId == a.Id && solicitacoes.Contains(x.SolicitacaoId))
                     // RN111: a conta que também é da equipe envia pelos outros no balcão; esses envios são deles.
                     || (a.UsuarioId == usuarioId
                         && !banco.ItemArquivos.Any(x => x.ArquivoId == a.Id && !itens.Contains(x.ItemId))
-                        && !banco.SolicitacaoArquivos.Any(x => x.ArquivoId == a.Id && !solicitacoes.Contains(x.SolicitacaoId)))))
-            .OrderBy(a => a.CriadoEm)
-            .ToListAsync(ct);
-        return arquivos.Select(a => new Foto(a.Id, a.Chave, PedidoRotas.Texto(a.Tipo), a.CriadoEm)).ToList();
+                        && !banco.SolicitacaoArquivos.Any(x => x.ArquivoId == a.Id && !solicitacoes.Contains(x.SolicitacaoId)))));
     }
 }

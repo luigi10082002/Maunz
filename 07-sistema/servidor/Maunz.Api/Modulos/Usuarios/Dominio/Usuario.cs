@@ -28,6 +28,21 @@ public sealed class Usuario
     public DateTimeOffset AtualizadoEm { get; private set; }
     public IReadOnlyCollection<UsuarioPapel> Papeis => _papeis;
 
+    private const string DominioAnonimizado = "@anonimizado.invalid";
+
+    /// <summary>Conta que passou pela exclusão dos dados: não entra mais, mesmo com um token ainda válido.</summary>
+    public bool Anonimizado => Email.EndsWith(DominioAnonimizado, StringComparison.Ordinal);
+
+    /// <summary>O <c>sub</c> fica: é o que recusa o token antigo e permite repetir a remoção no Keycloak.</summary>
+    public void Anonimizar(DateTimeOffset agora)
+    {
+        Nome = "Usuário anonimizado";
+        Email = Id.ToString("N") + DominioAnonimizado; // único, como o índice exige
+        Telefone = null;
+        Ativo = false;
+        AtualizadoEm = agora;
+    }
+
     /// <summary>Copia nome e e-mail do token. Devolve true se algo mudou.</summary>
     public bool AtualizarDados(string nome, string email, DateTimeOffset agora)
     {

@@ -47,4 +47,5 @@ module.exports = [
   ['1.44', '30/12/2026', 'Sprint 5, P5: lista das cobranças, texto das regras de cancelamento e lembrete do sinal no servidor, encerrando a sprint (RN103 a RN105 e CA151 a CA153, propostos; questão 41).'],
   ['1.45', '30/12/2026', 'Sprint 6, P1: rotina diária que apaga as fotos vencidas no servidor, em simulação até ser ligada (RN106 a RN109 e CA154 a CA158, propostos; questão 42).'],
   ['1.46', '31/12/2026', 'Sprint 6, P2: cópia dos dados do titular no servidor, pelo cliente ou pela papelaria (RN110 a RN112 e CA159 a CA163, propostos).'],
+  ['1.47', '31/12/2026', 'Sprint 6, P3: exclusão e anonimização dos dados no servidor (RN113 a RN115 e CA164 a CA170, propostos).'],
 ];

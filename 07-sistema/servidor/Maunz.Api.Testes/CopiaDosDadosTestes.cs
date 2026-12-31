@@ -220,6 +220,6 @@ public sealed class CopiaDosDadosTestes(BancoFixture banco, MinioFixture minio) 
         Assert.Equal(HttpStatusCode.Forbidden, (await naoConfirmado.PostAsJsonAsync(Meus, new PedidoDeDadosEntrada("copia"))).StatusCode);
         Assert.Equal(HttpStatusCode.Forbidden, (await _papeleiro.PostAsJsonAsync(Meus, new PedidoDeDadosEntrada("copia"))).StatusCode);
         Assert.Equal(HttpStatusCode.Forbidden, (await _ana.PostAsync($"/api/v1/clientes/{Guid.NewGuid()}/copia", null)).StatusCode);
-        Assert.Equal(HttpStatusCode.UnprocessableEntity, (await _ana.PostAsJsonAsync(Meus, new PedidoDeDadosEntrada("exclusao"))).StatusCode);
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, (await _ana.PostAsJsonAsync(Meus, new PedidoDeDadosEntrada("outro"))).StatusCode);
     }
 }

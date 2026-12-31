@@ -158,9 +158,10 @@ public sealed partial class MaunzDbContext(DbContextOptions<MaunzDbContext> opco
             e.ToTable("cliente", t =>
             {
                 t.HasCheckConstraint("ck_cliente_versao", "versao > 0");
-                t.HasCheckConstraint("ck_cliente_contato", "email IS NOT NULL OR telefone IS NOT NULL");
+                t.HasCheckConstraint("ck_cliente_contato", "anonimizado_em IS NOT NULL OR email IS NOT NULL OR telefone IS NOT NULL");
             });
             MapearRastro(e);
+            e.Property(x => x.AnonimizadoEm).HasColumnName("anonimizado_em");
             e.Property(x => x.UsuarioId).HasColumnName("usuario_id");
             e.HasOne<Usuario>().WithOne().HasForeignKey<Cliente>(x => x.UsuarioId);
             e.Property(x => x.Nome).HasColumnName("nome").HasMaxLength(120);

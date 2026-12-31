@@ -130,7 +130,8 @@ const grupos = [
       ['email', 'varchar(254)', "CHECK (trim(email) <> '')", 'E-mail de contato. Vazio é guardado como nulo.'],
       ['telefone', 'varchar(20)', "CHECK (trim(telefone) <> '')", 'Telefone ou WhatsApp. Vazio é guardado como nulo.'],
       ['cpf', 'varchar(11)', "CHECK (cpf ~ '^[0-9]{11}$')", 'CPF, só números. Opcional.'],
-      ['observacao', 'text', '', 'Anotações do papeleiro.'], criado, ...rastro, exclusao], extra: ['CHECK (email IS NOT NULL OR telefone IS NOT NULL)'], idx: ['CREATE UNIQUE INDEX cliente_email_unico ON cliente (lower(email)) WHERE excluido_em IS NULL;'] },
+      ['observacao', 'text', '', 'Anotações do papeleiro.'],
+      ['anonimizado_em', 'timestamptz', '', 'Quando os dados pessoais foram excluídos. O cadastro fica, sem dado pessoal.'], criado, ...rastro, exclusao], extra: ['CHECK (anonimizado_em IS NOT NULL OR email IS NOT NULL OR telefone IS NOT NULL)'], idx: ['CREATE UNIQUE INDEX cliente_email_unico ON cliente (lower(email)) WHERE excluido_em IS NULL;'] },
     { nome: 'pedido_titular', desc: 'Pedidos do titular dos dados: cópia ou exclusão. A cópia nasce concluída; o arquivo não é guardado.', cols: [id, fk('cliente_id', 'cliente', 'Titular dos dados.'),
       ['tipo', 'text', "NOT NULL CHECK (tipo IN ('copia', 'exclusao'))", 'Cópia ou exclusão.'],
       ['status', 'text', "NOT NULL DEFAULT 'pendente' CHECK (status IN ('pendente', 'concluido', 'recusado'))", 'Situação do pedido.'],
@@ -221,6 +222,9 @@ const grupos = [
       ['custo_unitario', 'numeric(12,4)', 'NOT NULL CHECK (custo_unitario >= 0)', 'Custo do insumo no aceite.']], extra: ['PRIMARY KEY (item_id, insumo_id)'], idx: [`CREATE FUNCTION item_de_versao_aceita_nao_muda() RETURNS trigger LANGUAGE plpgsql AS $$
 DECLARE linhas jsonb[] := '{}'; linha jsonb;
 BEGIN
+  IF TG_OP = 'UPDATE' AND TG_TABLE_NAME = 'item_versao' AND current_setting('maunz.anonimizacao', true) = 'on' THEN
+    IF to_jsonb(NEW) - 'personalizacao' = to_jsonb(OLD) - 'personalizacao' THEN RETURN NEW; END IF;
+  END IF;
   IF TG_OP <> 'INSERT' THEN linhas := linhas || to_jsonb(OLD); END IF;
   IF TG_OP <> 'DELETE' THEN linhas := linhas || to_jsonb(NEW); END IF;
   FOREACH linha IN ARRAY linhas LOOP
@@ -246,7 +250,7 @@ END $$;`, ...['item_versao', 'item_opcao', 'item_consumo'].map((t) => `CREATE TR
     { nome: 'historico_status', desc: 'Registro de cada mudança de situação. Nunca é alterado; só a linha de criação sai junto quando um rascunho é apagado.', cols: [id, fk('pedido_id', 'pedido', 'Pedido.', false, true),
       ['de', 'status_pedido', '', 'Situação anterior. Vazia na criação.'],
       ['para', 'status_pedido', 'NOT NULL', 'Nova situação.'], fk('usuario_id', 'usuario', 'Quem mudou.', true),
-      ['observacao', 'text', "CHECK (trim(observacao) <> '')", 'Motivo, quando houver.'], criado], idx: ['CREATE INDEX historico_pedido ON historico_status (pedido_id, criado_em);', `CREATE FUNCTION historico_somente_insercao() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN IF TG_OP = 'DELETE' AND OLD.de IS NULL AND OLD.para = 'rascunho' AND NOT EXISTS (SELECT 1 FROM pedido WHERE id = OLD.pedido_id) THEN RETURN OLD; END IF; RAISE EXCEPTION 'A tabela % só aceita inclusão.', TG_TABLE_NAME; END $$;`, 'CREATE TRIGGER historico_imutavel BEFORE UPDATE OR DELETE ON historico_status FOR EACH ROW EXECUTE FUNCTION historico_somente_insercao();', 'CREATE TRIGGER historico_sem_truncate BEFORE TRUNCATE ON historico_status FOR EACH STATEMENT EXECUTE FUNCTION somente_insercao();'] },
+      ['observacao', 'text', "CHECK (trim(observacao) <> '')", 'Motivo, quando houver.'], criado], idx: ['CREATE INDEX historico_pedido ON historico_status (pedido_id, criado_em);', `CREATE FUNCTION historico_somente_insercao() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN IF TG_OP = 'UPDATE' AND current_setting('maunz.anonimizacao', true) = 'on' THEN IF NEW.observacao IS NULL AND to_jsonb(NEW) - 'observacao' = to_jsonb(OLD) - 'observacao' THEN RETURN NEW; END IF; END IF; IF TG_OP = 'DELETE' AND OLD.de IS NULL AND OLD.para = 'rascunho' AND NOT EXISTS (SELECT 1 FROM pedido WHERE id = OLD.pedido_id) THEN RETURN OLD; END IF; RAISE EXCEPTION 'A tabela % só aceita inclusão.', TG_TABLE_NAME; END $$;`, 'CREATE TRIGGER historico_imutavel BEFORE UPDATE OR DELETE ON historico_status FOR EACH ROW EXECUTE FUNCTION historico_somente_insercao();', 'CREATE TRIGGER historico_sem_truncate BEFORE TRUNCATE ON historico_status FOR EACH STATEMENT EXECUTE FUNCTION somente_insercao();'] },
     { nome: 'notificacao', desc: 'Fila de avisos por e-mail (outbox): gravada junto com o dado e enviada depois, com novas tentativas.', cols: [id, fk('usuario_id', 'usuario', 'Destinatário.'), fk('pedido_id', 'pedido', 'Pedido relacionado.', true, true),
       ['tipo', 'varchar(40)', "NOT NULL CHECK (trim(tipo) <> '')", 'Evento que gerou o aviso.'],
       ['tentativas', 'smallint', 'NOT NULL DEFAULT 0 CHECK (tentativas >= 0)', 'Número de tentativas.'],
@@ -279,7 +283,7 @@ END $$;`, ...['item_versao', 'item_opcao', 'item_consumo'].map((t) => `CREATE TR
       ['motivo_estorno', 'text', '', 'Explicação do estorno.'], criado, por('criado_por', 'Quem registrou.')],
       extra: ["CHECK (parcelas = 1 OR forma = 'cartao_credito')", 'CHECK ((estornado_em IS NULL) = (estornado_por IS NULL))', "CHECK (estornado_em IS NULL OR coalesce(trim(motivo_estorno), '') <> '')"],
       idx: ['CREATE INDEX recebimento_conta ON recebimento (conta_id);', 'CREATE INDEX recebimento_data ON recebimento (recebido_em);',
-        `CREATE FUNCTION recebimento_so_estorno() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN IF TG_OP = 'UPDATE' THEN IF OLD.estornado_em IS NULL AND NEW.estornado_em IS NOT NULL AND to_jsonb(NEW) - '{estornado_em,estornado_por,motivo_estorno}'::text[] = to_jsonb(OLD) - '{estornado_em,estornado_por,motivo_estorno}'::text[] THEN RETURN NEW; END IF; END IF; RAISE EXCEPTION 'O recebimento não muda nem se apaga: só se estorna, uma vez.'; END $$;`,
+        `CREATE FUNCTION recebimento_so_estorno() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN IF TG_OP = 'UPDATE' AND current_setting('maunz.anonimizacao', true) = 'on' THEN IF NEW.motivo_estorno = 'Removido.' AND OLD.motivo_estorno IS NOT NULL AND to_jsonb(NEW) - 'motivo_estorno' = to_jsonb(OLD) - 'motivo_estorno' THEN RETURN NEW; END IF; END IF; IF TG_OP = 'UPDATE' THEN IF OLD.estornado_em IS NULL AND NEW.estornado_em IS NOT NULL AND to_jsonb(NEW) - '{estornado_em,estornado_por,motivo_estorno}'::text[] = to_jsonb(OLD) - '{estornado_em,estornado_por,motivo_estorno}'::text[] THEN RETURN NEW; END IF; END IF; RAISE EXCEPTION 'O recebimento não muda nem se apaga: só se estorna, uma vez.'; END $$;`,
         'CREATE TRIGGER recebimento_imutavel BEFORE UPDATE OR DELETE ON recebimento FOR EACH ROW EXECUTE FUNCTION recebimento_so_estorno();',
         'CREATE TRIGGER recebimento_sem_truncate BEFORE TRUNCATE ON recebimento FOR EACH STATEMENT EXECUTE FUNCTION somente_insercao();'] },
     { nome: 'devolucao', desc: 'Valor devolvido ao cliente, por cancelamento ou excedente.', cols: [id, fk('pedido_id', 'pedido', 'Pedido.'),
@@ -290,7 +294,8 @@ END $$;`, ...['item_versao', 'item_opcao', 'item_consumo'].map((t) => `CREATE TR
       ['custo_retido', 'numeric(12,2)', 'NOT NULL DEFAULT 0 CHECK (custo_retido >= 0)', 'Custo real que a papelaria reteve. Só na desistência depois da compra.'],
       ['motivo', 'text', 'NOT NULL', 'Por que devolveu.'],
       ['chave_idempotencia', 'varchar(64)', 'NOT NULL UNIQUE', 'Impede devolução duplicada.'], criado, por('criado_por', 'Quem registrou.')], extra: ["CHECK (causa = 'desistencia_depois_compra' OR custo_retido = 0)"], idx: ['CREATE INDEX devolucao_pedido ON devolucao (pedido_id);',
-        'CREATE TRIGGER devolucao_imutavel BEFORE UPDATE OR DELETE ON devolucao FOR EACH ROW EXECUTE FUNCTION somente_insercao();',
+        `CREATE FUNCTION devolucao_somente_insercao() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN IF TG_OP = 'UPDATE' AND current_setting('maunz.anonimizacao', true) = 'on' THEN IF NEW.motivo = 'Removido.' AND to_jsonb(NEW) - 'motivo' = to_jsonb(OLD) - 'motivo' THEN RETURN NEW; END IF; END IF; RAISE EXCEPTION 'A tabela % só aceita inclusão.', TG_TABLE_NAME; END $$;`,
+        'CREATE TRIGGER devolucao_imutavel BEFORE UPDATE OR DELETE ON devolucao FOR EACH ROW EXECUTE FUNCTION devolucao_somente_insercao();',
         'CREATE TRIGGER devolucao_sem_truncate BEFORE TRUNCATE ON devolucao FOR EACH STATEMENT EXECUTE FUNCTION somente_insercao();'] },
   ] },
 ];

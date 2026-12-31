@@ -21,6 +21,8 @@ Cada pacote de alterações entra aqui, do mais novo para o mais antigo, com a s
 - Documento 1.45: Sprint 6, P1.
 - S6 P2 (#47): cópia dos dados do titular em ZIP (JSON e fotos ainda guardadas), pedida pelo cliente (`/api/v1/eu/dados`) ou gerada pela papelaria (`/api/v1/clientes/{id}/copia`), sem anotação interna, custos nem nomes da equipe.
 - Documento 1.46: Sprint 6, P2.
+- S6 P3 (#48): exclusão e anonimização no servidor: pedido de exclusão pendente pelo cliente, fila e recusa, anonimização pela papelaria (cadastro, textos e fotos; pedidos e valores ficam) e remoção da conta no Keycloak por conta de serviço. Recriar o contêiner do Keycloak em desenvolvimento.
+- Documento 1.47: Sprint 6, P3.
 
 ## marco-2026-12-25 · Sprint 4, Pedidos
 
