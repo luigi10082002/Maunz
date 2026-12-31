@@ -67,4 +67,5 @@ module.exports = [
   ['1.64', '31/12/2026', 'Sprint 11, P1: painel no servidor, iniciando a etapa 10 (RN157 a RN160, CA216 e CA217, propostos).'],
   ['1.65', '31/12/2026', 'Sprint 11, P2: relatório de vendas, custo e margem no servidor (RN161 a RN163 e CA218 a CA220, propostos).'],
   ['1.66', '31/12/2026', 'Sprint 11, P3: relatórios de pedidos e consumo e exportação em CSV no servidor, concluindo a etapa 10 (RN164 a RN167 e CA221 a CA223, propostos).'],
+  ['1.67', '31/12/2026', 'Decisão do usuário: o prazo cumprido do relatório de pedidos mede contra a entrega prevista vigente, que se remarca conforme o andamento do pedido; a proposta de guardar a primeira data prometida foi descartada.'],
 ];
