@@ -37,7 +37,7 @@ Criados pelo realm `keycloak/maunz-realm.json`. As senhas são óbvias de propó
 | `papeleiro.dev` | `dev123` | papeleiro |
 | `estoque.dev` | `dev123` | estoque |
 
-Quem já tem o Keycloak rodando: o realm só é importado quando não existe, então o `estoque.dev` não aparece sozinho. Crie-o em `http://localhost:8080` (admin / `admin_dev`, realm maunz, Users, com o papel de realm `estoque` e senha `dev123` não temporária) ou apague o volume (`docker compose down -v`) e suba de novo.
+Quem já tem o Keycloak rodando: o realm só é importado quando não existe, então o `estoque.dev` não aparece sozinho. Crie-o em `http://localhost:8080` (admin / `admin_dev`, realm maunz, Users, com o papel de realm `estoque` e senha `dev123` não temporária) ou apague o banco do Keycloak para ele reimportar o realm (ver "Exclusão dos dados").
 
 O client `maunz-web` (público, PKCE) é o do site. O client `maunz-dev-teste` existe só para obter token por senha pela linha de comando:
 
@@ -61,7 +61,7 @@ Quem já tem o Keycloak rodando (o realm não é reimportado): em `http://localh
 
 ## Exclusão dos dados (conta de serviço do Keycloak)
 
-A anonimização (`POST /api/v1/clientes/{id}/anonimizacao`) remove a conta do cliente pela Admin API, com o client `maunz-api` (client credentials, papel `manage-users` de `realm-management`). Em desenvolvimento, o realm e o segredo (`maunz_api_dev`) já vêm prontos. Quem já tem o Keycloak rodando precisa recriar o contêiner para reimportar o realm: `docker compose up -d --force-recreate keycloak` (usuários cadastrados à mão no Keycloak se perdem).
+A anonimização (`POST /api/v1/clientes/{id}/anonimizacao`) remove a conta do cliente pela Admin API, com o client `maunz-api` (client credentials, papel `manage-users` de `realm-management`). Em desenvolvimento, o realm e o segredo (`maunz_api_dev`) já vêm prontos. O Keycloak guarda os dados no banco `keycloak` do PostgreSQL e só importa o realm quando ele não existe. Para reimportar (os usuários cadastrados à mão se perdem): `docker compose rm -sf keycloak`, `docker compose exec postgres dropdb -U maunz keycloak` e `docker compose up -d keycloak`.
 
 Em produção, crie o client no realm, com o escopo de cliente `kc-admin-api` e o papel `manage-users`, e configure `Keycloak__Administracao__ClientId` e `Keycloak__Administracao__ClientSecret` (segredo próprio, nunca o de desenvolvimento). Sem isso, a anonimização funciona, mas a conta volta como `pendente`.
 
@@ -83,6 +83,36 @@ As fotos ficam num armazenamento compatível com S3, fora do banco. Em desenvolv
 Configuração (seção `Armazenamento`): `Armazenamento__Endereco` (o mesmo que o navegador usa para baixar), `Armazenamento__Bucket`, `Armazenamento__Usuario`, `Armazenamento__Senha`, `Armazenamento__Regiao` e `Armazenamento__ValidadeDoLinkSegundos`. O bucket precisa existir e ser privado.
 
 Exclusão no prazo (RN64, RN73): uma rotina diária apaga as duas versões quando todos os pedidos que usam a foto venceram. Ela **começa em simulação** (só registra no log): confira o registro e ligue a exclusão com `Fotos__SimularExclusao=false`. O prazo é o da configuração da papelaria (vazio não apaga). O bucket deve ficar sem versionamento, ou a exclusão só marca o objeto.
+
+## Cópias de segurança e restauração
+
+O serviço `copias` (pasta `copias/`) faz uma cópia ao subir e depois uma por dia: o banco, o banco do Keycloak (usuários e senhas) e as fotos, cifrados com `gpg` (AES-256) pela senha `COPIAS_SENHA`, em uma pasta por cópia (`AAAAMMDDTHHMMSSZ`, hora UTC). Cópias com mais de 29 dias são apagadas (`COPIAS_DIAS`), para nenhuma passar de 30 (RNF08, RNF09). Cada cópia leva todas as fotos: reserve até 30 vezes o tamanho do armazenamento.
+
+```bash
+docker compose --profile copias up -d --build copias          # liga a cópia diária
+docker compose --profile copias run --rm copias copiar.sh     # uma cópia agora
+docker compose ps copias                                      # "unhealthy": sem cópia boa há 26 horas
+docker compose logs copias
+```
+
+`COPIAS_DESTINO` escolhe onde ficam (volume ou caminho). Em produção, o destino deve estar em outra máquina ou disco, e a senha guardada fora do servidor: sem ela não há restauração. A configuração (`.env`) não entra na cópia. `docker compose down -v` apaga também o volume padrão das cópias.
+
+### Restaurar (e testar a cada trimestre)
+
+1. Pare a API, o Keycloak e o serviço `copias` (`docker compose stop keycloak copias`).
+2. Tenha os bancos (`maunz` e `keycloak`) e o bucket **vazios**; a restauração recusa o resto. Num servidor novo: `docker compose up -d postgres minio` (o banco `keycloak` é criado no passo 3; não suba o Keycloak antes). Para ensaiar sem tocar nos dados, crie outro banco (`docker compose exec postgres createdb -U maunz maunz_ensaio`, e o mesmo para `keycloak_ensaio`) e acrescente `-e PGDATABASE=maunz_ensaio -e KEYCLOAK_BANCO=keycloak_ensaio -e S3_BUCKET=maunz-ensaio` no passo 3.
+3. `docker compose --profile copias run --rm copias restaurar.sh ultima` (ou o nome da pasta).
+4. Apague de novo as fotos vencidas, que a cópia trouxe de volta (RNF09), antes de reabrir. Em `servidor/Maunz.Api`, com a mesma configuração da API (no ensaio, apontando para o banco e o bucket do ensaio):
+   ```bash
+   Fotos__SimularExclusao=false dotnet run --launch-profile http -- apagar-fotos-vencidas
+   ```
+   O comando roda a rotina uma vez e sai. Em produção:
+   ```bash
+   Fotos__SimularExclusao=false dotnet Maunz.Api.dll apagar-fotos-vencidas
+   ```
+   Sem a variável vale o `appsettings` (`SimularExclusao: true`) e o comando **só registra**, sem apagar nada. Enquanto durar a fase de simulação (questão 42), rode ao menos sem a variável e confira no registro as fotos que sairiam antes de reabrir.
+5. Se a restauração listar clientes anonimizados depois da cópia, anonimize-os de novo (`POST /api/v1/clientes/{id}/anonimizacao`). A lista vem de `anonimizados.txt` no destino e vai até a última cópia feita: confira também os pedidos de exclusão atendidos depois dela.
+6. Suba o Keycloak (`docker compose up -d keycloak`) e a API. Avisos por e-mail que estavam pendentes na data da cópia serão enviados de novo.
 
 ## Testes
 
@@ -131,6 +161,7 @@ Limites por pessoa (seção `Limites`; `Permitidos` e `JanelaSegundos`): `Arquiv
 07-sistema/
   Maunz.sln
   docker-compose.yml, .env.exemplo
+  copias/                          cópia diária cifrada do banco e das fotos, e restauração
   keycloak/maunz-realm.json        realm importado no Keycloak (papéis, clients, usuários de dev)
   servidor/
     Maunz.Api/

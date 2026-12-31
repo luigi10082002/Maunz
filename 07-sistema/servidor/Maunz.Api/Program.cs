@@ -4,6 +4,7 @@ using Maunz.Api.Infra.Banco;
 using Maunz.Api.Infra.Rastro;
 using Maunz.Api.Infra.Seguranca;
 using Maunz.Api.Modulos.Arquivos;
+using Maunz.Api.Modulos.Arquivos.Aplicacao;
 using Maunz.Api.Modulos.Avisos;
 using Maunz.Api.Modulos.Cadastros;
 using Maunz.Api.Modulos.Pedidos;
@@ -48,6 +49,15 @@ if (config.GetValue<bool>("Banco:MigrarAoIniciar"))
 {
     await using var escopo = app.Services.CreateAsyncScope();
     await escopo.ServiceProvider.GetRequiredService<MaunzDbContext>().MigrarAsync();
+}
+
+// Passo da restauração de cópias (RNF09): roda a exclusão de fotos uma vez e sai, sem abrir a API.
+if (args is ["apagar-fotos-vencidas"])
+{
+    await using var escopo = app.Services.CreateAsyncScope();
+    var fotos = await escopo.ServiceProvider.GetRequiredService<ExclusaoDeFotos>().ApagarVencidasAsync(default);
+    app.Logger.LogInformation("Fotos vencidas: {Total}.", fotos);
+    return;
 }
 
 app.UseCabecalhosDeSeguranca();

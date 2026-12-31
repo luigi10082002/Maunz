@@ -9,6 +9,7 @@ Desde 31/12/2026 a etiqueta e o fechamento do milestone saem junto com o último
 
 ## Para a sprint de front
 
+- S6 P5: reaplicar exclusão e anonimização após restaurar é passo manual; falha no meio da restauração exige limpar o banco à mão; o rclone copia o bucket inteiro para o /tmp do contêiner (espaço em disco). Risco: cópias na mesma máquina até decidir a questão 44.
 - S6 P4: definir a CSP do site; o site precisa ler `Retry-After` (429) e mostrar a espera.
 
 ## Dívidas de teste
@@ -39,5 +40,5 @@ Lacunas apontadas pelo QA que não bloquearam o pacote:
 | S6 | P1 · Rotina de exclusão das fotos | #46 | Pronto (PR #52) | 725156c |
 | S6 | P2 · Cópia dos dados do titular | #47 | Pronto (PR #53) | ccc0dfd |
 | S6 | P3 · Exclusão e anonimização | #48 | Pronto (PR #54) | 74ca037 |
-| S6 | P4 · Revisão de segurança e auditoria | #49 | Em revisão (PR) | |
-| S6 | P5 · Cópia de segurança e restauração | #50 | A fazer | |
+| S6 | P4 · Revisão de segurança e auditoria | #49 | Pronto (PR #55) | b976039 |
+| S6 | P5 · Cópia de segurança e restauração | #50 | Em revisão (PR) | |

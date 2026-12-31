@@ -9,9 +9,21 @@ services:
     ports: ["127.0.0.1:5432:5432"]
     volumes: [postgres-dados:/var/lib/postgresql/data]
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
       interval: 5s
       retries: 10
+
+  # O Keycloak guarda usuários e senhas num banco próprio no mesmo PostgreSQL, que entra na cópia.
+  keycloak-banco:
+    image: postgres:17-alpine
+    environment:
+      PGHOST: postgres
+      PGUSER: ${POSTGRES_USER:-maunz}
+      PGPASSWORD: ${POSTGRES_PASSWORD:-maunz_dev}
+      PGDATABASE: ${POSTGRES_DB:-maunz}
+    command: ["sh", "-c", "psql -tAc \"SELECT 1 FROM pg_database WHERE datname = 'keycloak'\" | grep -q 1 || createdb keycloak"]
+    depends_on:
+      postgres: { condition: service_healthy }
 
   keycloak:
     image: quay.io/keycloak/keycloak:26.8.3
@@ -21,6 +33,12 @@ services:
       KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:-admin_dev}
       KC_HTTP_PORT: 8080
       KC_HOSTNAME_STRICT: "false"
+      KC_DB: postgres
+      KC_DB_URL: jdbc:postgresql://postgres:5432/keycloak
+      KC_DB_USERNAME: ${POSTGRES_USER:-maunz}
+      KC_DB_PASSWORD: ${POSTGRES_PASSWORD:-maunz_dev}
+    depends_on:
+      keycloak-banco: { condition: service_completed_successfully }
     ports: ["127.0.0.1:8080:8080"]
     volumes: ["./keycloak:/opt/keycloak/data/import:ro"]
 
@@ -47,6 +65,30 @@ services:
     ports: ["127.0.0.1:9000:9000", "127.0.0.1:9001:9001"]
     volumes: [minio-dados:/data]
 
+  # Cópia diária cifrada do banco e das fotos (RNF08). Só sobe com "--profile copias"; ver o README.
+  copias:
+    profiles: [copias]
+    build: ./copias
+    init: true
+    restart: unless-stopped
+    depends_on:
+      postgres: { condition: service_healthy } # sem isto, a primeira cópia falha com o banco ainda subindo
+      minio: { condition: service_started }
+      keycloak-banco: { condition: service_completed_successfully }
+    environment:
+      PGHOST: postgres
+      PGUSER: ${POSTGRES_USER:-maunz}
+      PGPASSWORD: ${POSTGRES_PASSWORD:-maunz_dev}
+      PGDATABASE: ${POSTGRES_DB:-maunz}
+      KEYCLOAK_BANCO: keycloak
+      S3_ENDERECO: http://minio:9000
+      S3_USUARIO: ${MINIO_USER:-maunz}
+      S3_SENHA: ${MINIO_PASSWORD:-maunz_dev}
+      S3_BUCKET: ${MINIO_BUCKET:-maunz}
+      COPIAS_SENHA: ${COPIAS_SENHA:-} # sem padrão de propósito: sem senha não há cópia
+    volumes: ["${COPIAS_DESTINO:-copias-dados}:/copias"]
+
 volumes:
   postgres-dados:
   minio-dados:
+  copias-dados:
