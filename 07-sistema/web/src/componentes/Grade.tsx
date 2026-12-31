@@ -5,7 +5,17 @@ import type { Coluna } from './ListaCadastro'
 
 ModuleRegistry.registerModules([ClientSideRowModelModule])
 
-const tema = themeQuartz.withParams({ accentColor: '#2b4c7e', fontFamily: 'inherit', rowHeight: 48, headerHeight: 44 })
+const tema = themeQuartz.withParams({
+  accentColor: 'var(--cor-marca-forte)',
+  backgroundColor: 'var(--cor-superficie)',
+  foregroundColor: 'var(--cor-tinta)',
+  borderColor: 'var(--cor-linha)',
+  headerBackgroundColor: 'var(--cor-creme)',
+  wrapperBorderRadius: 'var(--raio-campo)',
+  fontFamily: 'inherit',
+  rowHeight: 48,
+  headerHeight: 44,
+})
 
 type Props<T extends { id: string }> = { itens: T[]; colunas: Coluna<T>[]; rotaBase: string }
 

@@ -15,6 +15,7 @@ Desde 31/12/2026 a etiqueta e o fechamento do milestone saem junto com o último
 
 ## Para a sprint de front
 
+- S12 P1: `e2e/tema.spec.ts` (CA225 no navegador) foi criado depois da rodada do QA e ainda não rodou verde; roda no job de Playwright do CI (P2). 3D e diálogo de excluir não testados no navegador nesta rodada. A conferir: Tab em /modelos e /papeis a 360 px cai num elemento que engloba o menu. O BUG01 apareceu no ambiente de dev (Keycloak reimportado) e foi contornado no banco de dev; a correção fica no P11.
 - S11 P3: CSV sem teste do prefixo de tab e CR nem de margem negativa; `csv_sem_dado_pessoal` só procura nome e telefone. No consumo, o estorno de uma perda a tira do período original. `painel_volume` falhou na máquina local (mediana 644 a 1007 ms, também no código já em `main`): lentidão do WSL, o CI decide. A suíte completa leva cerca de 55 min aqui.
 - S11 P3: o % no prazo ignora o atrasado ainda não entregue (tende a otimista); estornar uma perda muda um período já visto.
 - S11 P2: o custo de cada item é arredondado em centavos antes de somar (decisão do dev ratificada pelo arquiteto, para as linhas fecharem com o total); o QA apontou perda de sub-centavos frente ao `custo_unitario` numeric(12,4). Mantido; rever se a papelaria comparar com o consumo. Faltam testes de custo fracionário, de `agrupar=semana` começando no domingo, de `de`=`ate` e de `agrupar=modelo` com cancelado.
@@ -91,7 +92,7 @@ A lista completa e detalhada dos defeitos, com códigos BUG01 em diante, fica em
 | S11 | P1 · Painel | #86 | Pronto (PR #89) | 412d2fa |
 | S11 | P2 · Vendas, custo e margem | #87 | Pronto (PR #90) | 42d1f7e |
 | S11 | P3 · Relatórios de pedidos e consumo, CSV e indicadores | #88 | Pronto (PR #91) | d2d5c37 |
-| S12 | P1 | #93 | Em andamento | |
+| S12 | P1 | #93 | Em revisão (PR) | |
 | S12 | P2 | #94 | A fazer | |
 | S12 | P3 | #95 | A fazer | |
 | S12 | P4 | #96 | A fazer | |

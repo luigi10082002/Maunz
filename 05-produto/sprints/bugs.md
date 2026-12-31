@@ -51,6 +51,7 @@ Situação em 31/12/2026: nenhum dos defeitos abaixo foi corrigido.
 - **Achado:** pelo dev, no S6 P1.
 - **Sintoma:** uma pessoa entra com uma conta do Keycloak, e depois outra conta, com outro `sub` e o mesmo e-mail, entra também. A segunda entrada dá erro 500 e não abre o sistema.
 - **Causa provável:** o provisionador procura o usuário pelo `sub`; não acha, tenta criar outro com o mesmo e-mail, e o índice único do banco recusa. A exceção não é tratada.
+- **Visto de novo em 31/12/2026** no ambiente de dev, depois de reimportar o realm do Keycloak: os usuários de dev ganharam `sub` novo e os e2e caíram com 500 no `usuario_email_unico`. Contornado com um UPDATE de `keycloak_sub` no banco de dev. A correção está prevista no S12 P11.
 - **Como reproduzir:** criar duas contas no realm de dev com o mesmo e-mail (por exemplo, uma pelo Google e outra por senha) e entrar com as duas.
 - **Impacto:** a segunda conta fica sem acesso e sem explicação. Acontece de verdade quando o cliente troca a forma de entrar.
 - **Correção recomendada:** decidir com a papelaria entre duas saídas.

@@ -86,6 +86,8 @@ Todo pacote: branch `sprint/s12-front`, PR próprio, testes no celular e no comp
 ### P1 · Base, tema neutro e navegação por papel
 `modulo:front`, `tipo:historia`. Tokens, fontes, componentes, layout, menu dos cinco papéis, telas que já existem no novo visual, sem mudar ids, rótulos e seletores dos e2e. Vitest e Testing Library no projeto e no CI.
 
+**Feito (31/12/2026, versão 1.69).** Decisões propostas: menu só com telas que já existem (cliente, financeiro e admin sem menu até P5, P11, P15 e P22); azul mantido no tema neutro, com foco âmbar escuro (o amarelo não chegava a 3:1); abas como links com `aria-current`; blocos do AG Grid e do Three acima de 500 kB, baixados só quando a tela abre. `tema_sem_rolagem_lateral` é conferido no Playwright.
+
 - CA224: Dado cada papel, quando entra, então o menu mostra só as suas telas e o endereço direto de outra é recusado sem chamar a API. Testes: `menu_por_papel`, `rota_protegida_sem_chamada`.
 - CA225: Dadas as telas existentes no tema neutro, quando abertas a 360 e a 1280 px, então não há rolagem lateral, os alvos têm 44 px, o foco é visível e o contraste passa. Testes: `tema_sem_rolagem_lateral`, `axe_telas_base`.
 

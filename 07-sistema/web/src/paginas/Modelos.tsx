@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router'
 import { buscarTodos, chamar, type Modelo, type ModeloResumo, type Papel } from '../api/cliente'
+import { Abas } from '../componentes/Abas'
 import { Espera } from '../componentes/Consulta'
 import { useConsulta } from '../componentes/useConsulta'
 import { ListaCadastro, type Coluna } from '../componentes/ListaCadastro'
@@ -115,17 +116,7 @@ function Secoes({ modelo: inicial, papeis, recarregar }: { modelo: Modelo; papei
     <>
       <h1 id="titulo-modelo">{modelo.nome}</h1>
       <p className={modelo.publicado ? 'selo publicado' : 'selo'}>{modelo.publicado ? 'Publicado' : 'Rascunho: os clientes ainda não veem'}</p>
-      <nav aria-label="Seções do modelo" className="secoes">
-        <ul>
-          {secoes.map((s) => (
-            <li key={s.chave}>
-              <Link to={`?secao=${s.chave}`} replace aria-current={s.chave === secao ? 'page' : undefined} onClick={() => setAviso(undefined)}>
-                {s.texto}
-              </Link>
-            </li>
-          ))}
-        </ul>
-      </nav>
+      <Abas rotulo="Seções do modelo" abas={secoes} atual={secao} aoEscolher={() => setAviso(undefined)} />
       {aviso && <p role="status" className="aviso-ok">{aviso}</p>}
       {secao === 'dados' && <Dados key={chave} papeis={papeis} {...props} />}
       {secao === 'partes' && <Partes key={chave} {...props} />}

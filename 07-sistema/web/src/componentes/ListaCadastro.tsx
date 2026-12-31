@@ -2,6 +2,9 @@ import { lazy, Suspense, useEffect, useState, useSyncExternalStore } from 'react
 import { Link, useLocation, useSearchParams } from 'react-router'
 import { chamar, ErroDaApi, type Pagina } from '../api/cliente'
 import { useSessao } from '../sessao'
+import { Aviso } from './Aviso'
+import { Cartao } from './Cartao'
+import { Carregando, Falha, Vazio } from './Estados'
 
 export type Coluna<T> = { titulo: string; valor: (item: T) => string; classe?: (item: T) => string | undefined }
 
@@ -84,24 +87,17 @@ export function ListaCadastro<T extends { id: string }>({ titulo, recurso, rotaB
           {textoNovo}
         </Link>
       </div>
-      {aviso && <p role="status" className="aviso-ok">{aviso}</p>}
+      {aviso && <Aviso tipo="ok">{aviso}</Aviso>}
       <div className="campo">
         <label htmlFor="busca">{rotuloBusca}</label>
         <input id="busca" type="search" value={texto} onChange={(e) => setTexto(e.target.value)} autoComplete="off" />
       </div>
 
       <div aria-live="polite">
-        {estado === null && <p role="status">Carregando...</p>}
-        {estado?.tipo === 'erro' && (
-          <div role="alert" className="caixa-erro">
-            <p>{estado.mensagem}</p>
-            <button type="button" onClick={() => setTentativa((n) => n + 1)}>
-              Tentar de novo
-            </button>
-          </div>
-        )}
+        {estado === null && <Carregando />}
+        {estado?.tipo === 'erro' && <Falha mensagem={estado.mensagem} repetir={() => setTentativa((n) => n + 1)} />}
         {estado?.tipo === 'ok' && estado.dados.itens.length === 0 && (
-          <div className="vazio">
+          <Vazio>
             {estado.dados.total > 0 ? (
               <>
                 <p>Esta página não existe.</p>
@@ -124,21 +120,21 @@ export function ListaCadastro<T extends { id: string }>({ titulo, recurso, rotaB
                 </Link>
               </>
             )}
-          </div>
+          </Vazio>
         )}
       </div>
 
       {estado?.tipo === 'ok' && estado.dados.itens.length > 0 && (
         <>
           {larga ? (
-            <Suspense fallback={<p role="status">Carregando...</p>}>
+            <Suspense fallback={<Carregando />}>
               <Grade itens={estado.dados.itens} colunas={colunas} rotaBase={rotaBase} />
             </Suspense>
           ) : (
             <ul className="cartoes" aria-label={titulo}>
               {estado.dados.itens.map((item) => (
                 <li key={item.id}>
-                  <Link to={`${rotaBase}/${item.id}`} className="cartao">
+                  <Cartao para={`${rotaBase}/${item.id}`}>
                     <strong>{colunas[0].valor(item)}</strong>
                     {colunas.slice(1).map((c) => {
                       const v = c.valor(item)
@@ -148,7 +144,7 @@ export function ListaCadastro<T extends { id: string }>({ titulo, recurso, rotaB
                         </span>
                       ) : null
                     })}
-                  </Link>
+                  </Cartao>
                 </li>
               ))}
             </ul>

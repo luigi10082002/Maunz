@@ -7,6 +7,7 @@
     "dev": "vite",
     "build": "tsc -b && vite build",
     "lint": "oxlint",
+    "test": "vitest run",
     "preview": "vite preview",
     "gerar-tipos": "openapi-typescript ${VITE_API_URL:-http://localhost:5080}/openapi/v1.json -o src/api/esquema.d.ts",
     "e2e": "playwright test"
@@ -23,14 +24,19 @@
   },
   "devDependencies": {
     "@playwright/test": "^1.66.1",
+    "@testing-library/dom": "^10.4.2",
+    "@testing-library/react": "^16.3.3",
     "@types/node": "^26.6.12",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "@types/three": "^0.187.0",
     "@vitejs/plugin-react": "^6.3.1",
+    "axe-core": "^4.14.1",
+    "jsdom": "^31.3.0",
     "openapi-typescript": "^7.13.0",
     "oxlint": "^1.97.0",
     "typescript": "~5.9",
-    "vite": "^8.4.3"
+    "vite": "^8.4.3",
+    "vitest": "^5.1.2"
   }
 }

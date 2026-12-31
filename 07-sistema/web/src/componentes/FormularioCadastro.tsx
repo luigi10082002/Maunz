@@ -5,7 +5,8 @@ import { chamar, ErroDaApi } from '../api/cliente'
 import { useSessao } from '../sessao'
 import { AvisoDeConflito, AvisoDeSaida } from './Avisos'
 import { Campo, type CampoConfig } from './Campo'
-import { Dialogo } from './Dialogo'
+import { Aviso } from './Aviso'
+import { DialogoConfirmacao } from './DialogoConfirmacao'
 
 export type Valores = Record<string, string>
 
@@ -193,12 +194,12 @@ function Formulario<R extends { versao: number | string }>({ recurso, rotaLista,
       </p>
       <h1 id="titulo-form">{id ? `Editar ${singular}` : `${singular[0].toUpperCase()}${singular.slice(1)} ${nomeNovo}`}</h1>
 
-      {salvo && <p role="status" className="aviso-ok">{salvo}</p>}
+      {salvo && <Aviso tipo="ok">{salvo}</Aviso>}
       {conflito && <AvisoDeConflito o={`${artigo === 'o' ? 'este' : 'esta'} ${singular}`} aoRecarregar={aoRecarregar} aoManter={() => void manterDigitado()} />}
       {geral && (
-        <p role="alert" className="caixa-erro">
+        <Aviso tipo="erro">
           {geral}
-        </p>
+        </Aviso>
       )}
 
       <form onSubmit={(e) => void salvar(e)} noValidate>
@@ -220,17 +221,9 @@ function Formulario<R extends { versao: number | string }>({ recurso, rotaLista,
         </div>
       </form>
 
-      <Dialogo aberto={excluindo} titulo={`Excluir ${artigo === 'o' ? 'este' : 'esta'} ${singular}?`} aoFechar={() => setExcluindo(false)}>
+      <DialogoConfirmacao aberto={excluindo} titulo={`Excluir ${artigo === 'o' ? 'este' : 'esta'} ${singular}?`} confirmar="Excluir" aoConfirmar={() => void excluir()} aoFechar={() => setExcluindo(false)}>
         <p>{avisoAoExcluir ?? `${artigo === 'o' ? 'Ele' : 'Ela'} deixa de aparecer na lista.`}</p>
-        <div className="acoes">
-          <button type="button" className="perigo" onClick={() => void excluir()}>
-            Excluir
-          </button>
-          <button type="button" className="secundario" autoFocus onClick={() => setExcluindo(false)}>
-            Cancelar
-          </button>
-        </div>
-      </Dialogo>
+      </DialogoConfirmacao>
 
       {inicial && extra?.({ registro: inicial, versao, setVersao, setSujo: setExtraSujo, aoRecarregar })}
 

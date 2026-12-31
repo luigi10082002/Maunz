@@ -1,0 +1,85 @@
+// Arquivo de rotas, não de componentes: o recarregamento rápido não se aplica.
+/* oxlint-disable react/only-export-components */
+import { lazy, type ReactNode } from 'react'
+import { Link, type RouteObject } from 'react-router'
+import { Botao } from './componentes/Botao'
+import { Aviso } from './componentes/Aviso'
+import { Quadro } from './layout/Quadro'
+import { ListaClientes, FormularioCliente } from './paginas/Clientes'
+import { FormularioFornecedor, ListaFornecedores } from './paginas/Fornecedores'
+import { podeAcessar, useSessao, type Area } from './sessao'
+
+// Estas telas só são baixadas quando abertas.
+const ListaInsumos = lazy(() => import('./paginas/Insumos').then((m) => ({ default: m.ListaInsumos })))
+const FormularioInsumo = lazy(() => import('./paginas/Insumos').then((m) => ({ default: m.FormularioInsumo })))
+const ListaModelos = lazy(() => import('./paginas/Modelos').then((m) => ({ default: m.ListaModelos })))
+const TelaModelo = lazy(() => import('./paginas/Modelos').then((m) => ({ default: m.TelaModelo })))
+const ListaPapeis = lazy(() => import('./paginas/Papeis').then((m) => ({ default: m.ListaPapeis })))
+const FormularioPapel = lazy(() => import('./paginas/Papeis').then((m) => ({ default: m.FormularioPapel })))
+const ListaPedidos = lazy(() => import('./paginas/Pedidos').then((m) => ({ default: m.ListaPedidos })))
+const NovoPedido = lazy(() => import('./paginas/Pedidos').then((m) => ({ default: m.NovoPedido })))
+const TelaPedido = lazy(() => import('./paginas/Pedidos').then((m) => ({ default: m.TelaPedido })))
+const Personalizador = lazy(() => import('./paginas/Personalizador').then((m) => ({ default: m.Personalizador })))
+
+const protegida = (area: Area, path: string, tela: ReactNode): RouteObject => ({ path, element: <Protegida area={area}>{tela}</Protegida> })
+
+export const rotas: RouteObject[] = [
+  {
+    element: <Quadro />,
+    children: [
+      { index: true, element: <Inicio /> },
+      protegida('clientes', 'clientes', <ListaClientes />),
+      protegida('clientes', 'clientes/novo', <FormularioCliente />),
+      protegida('clientes', 'clientes/:id', <FormularioCliente />),
+      protegida('fornecedores', 'fornecedores', <ListaFornecedores />),
+      protegida('fornecedores', 'fornecedores/novo', <FormularioFornecedor />),
+      protegida('fornecedores', 'fornecedores/:id', <FormularioFornecedor />),
+      protegida('insumos', 'insumos', <ListaInsumos />),
+      protegida('insumos', 'insumos/novo', <FormularioInsumo />),
+      protegida('insumos', 'insumos/:id', <FormularioInsumo />),
+      protegida('modelos', 'modelos', <ListaModelos />),
+      protegida('modelos', 'modelos/novo', <TelaModelo />),
+      protegida('modelos', 'modelos/:id', <TelaModelo />),
+      protegida('papeis', 'papeis', <ListaPapeis />),
+      protegida('papeis', 'papeis/novo', <FormularioPapel />),
+      protegida('papeis', 'papeis/:id', <FormularioPapel />),
+      protegida('pedidos', 'pedidos', <ListaPedidos />),
+      protegida('pedidos', 'pedidos/novo', <NovoPedido />),
+      protegida('pedidos', 'pedidos/:id', <TelaPedido />),
+      protegida('pedidos', 'pedidos/:id/itens/novo', <Personalizador />),
+      protegida('pedidos', 'pedidos/:id/itens/:itemId', <Personalizador />),
+      { path: '*', element: <p>Esta página não existe. <Link to="/">Ir para o início</Link></p> },
+    ],
+  },
+]
+
+/** Sem permissão, nem monta a tela: assim nenhuma chamada à API é feita. */
+function Protegida({ area, children }: { area: Area; children: ReactNode }) {
+  const { eu } = useSessao()
+  if (podeAcessar(eu.papeis, area)) return <>{children}</>
+  return (
+    <Aviso tipo="erro">
+      <p>Você não tem acesso a esta tela.</p>
+      <Botao para="/">Ir para o início</Botao>
+    </Aviso>
+  )
+}
+
+function Inicio() {
+  const { eu } = useSessao()
+  return (
+    <>
+      <h1>Maunz</h1>
+      <p>
+        Olá, <strong>{eu.nome}</strong>
+      </p>
+      <p>{eu.email}</p>
+      <h2>Papéis</h2>
+      <ul aria-label="Papéis">
+        {eu.papeis.map((papel) => (
+          <li key={papel}>{papel}</li>
+        ))}
+      </ul>
+    </>
+  )
+}

@@ -28,3 +28,15 @@ export const acessos = {
 export type Area = keyof typeof acessos
 
 export const podeAcessar = (papeis: readonly string[], area: Area) => acessos[area].some((p) => papeis.includes(p))
+
+/** Menu do topo, na ordem em que aparece. Tela nova entra aqui, em `acessos` e em rotas.tsx. */
+const menu: { area: Area; para: string; texto: string }[] = [
+  { area: 'pedidos', para: '/pedidos', texto: 'Pedidos' },
+  { area: 'clientes', para: '/clientes', texto: 'Clientes' },
+  { area: 'fornecedores', para: '/fornecedores', texto: 'Fornecedores' },
+  { area: 'insumos', para: '/insumos', texto: 'Insumos' },
+  { area: 'papeis', para: '/papeis', texto: 'Papéis' },
+  { area: 'modelos', para: '/modelos', texto: 'Modelos' },
+]
+
+export const menuDe = (papeis: readonly string[]) => menu.filter((i) => podeAcessar(papeis, i.area))

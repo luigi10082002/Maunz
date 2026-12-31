@@ -4,7 +4,6 @@ import { Link, useLocation, useNavigate, useParams } from 'react-router'
 import { buscarTodos, chamar, ErroDaApi, type Cliente, type ItemEntrada, type Pedido, type PedidoResumo } from '../api/cliente'
 import { Campo } from '../componentes/Campo'
 import { Espera } from '../componentes/Consulta'
-import { Dialogo } from '../componentes/Dialogo'
 import { Gerais } from '../componentes/Gerais'
 import { ListaCadastro, type Coluna } from '../componentes/ListaCadastro'
 import { useConsulta } from '../componentes/useConsulta'
@@ -12,22 +11,15 @@ import { useEnvio } from '../componentes/useEnvio'
 import { emReais } from '../numeros'
 import { useSessao } from '../sessao'
 import { paraEntrada } from './itens'
-
-const situacoes: Record<string, string> = {
-  rascunho: 'Rascunho',
-  enviado: 'Enviado',
-  aguardando_sinal: 'Aguardando sinal',
-  sinal_pago: 'Sinal pago',
-  em_producao: 'Em produção',
-  pronto: 'Pronto',
-  entregue: 'Entregue',
-  cancelado: 'Cancelado',
-}
+import { Aviso } from '../componentes/Aviso'
+import { DialogoConfirmacao } from '../componentes/DialogoConfirmacao'
+import { SeloSituacao } from '../componentes/SeloSituacao'
+import { classeDoSelo, nomeDaSituacao } from '../componentes/situacoes'
 
 const colunas: Coluna<PedidoResumo>[] = [
   { titulo: 'Número', valor: (p) => `Pedido ${p.numero}` },
   { titulo: 'Cliente', valor: (p) => p.cliente },
-  { titulo: 'Situação', valor: (p) => situacoes[p.situacao] ?? p.situacao },
+  { titulo: 'Situação', valor: (p) => nomeDaSituacao(p.situacao), classe: (p) => classeDoSelo(p.situacao) },
   { titulo: 'Total', valor: (p) => emReais(p.total) },
   { titulo: 'Data', valor: (p) => new Date(p.criadoEm).toLocaleDateString('pt-BR') },
 ]
@@ -191,11 +183,11 @@ function Rascunho({ inicial, recarregar }: { inicial: Pedido; recarregar: () => 
   return (
     <>
       <h1>Pedido {pedido.numero}</h1>
-      <p className="selo">{situacoes[pedido.situacao] ?? pedido.situacao}</p>
+      <SeloSituacao situacao={pedido.situacao} />
       <p>
         Cliente: <strong>{pedido.cliente}</strong>
       </p>
-      {aviso && <p role="status" className="aviso-ok">{aviso}</p>}
+      {aviso && <Aviso tipo="ok">{aviso}</Aviso>}
       {falhas.length > 0 && (
         <div role="alert" className="caixa-erro">
           {falhas.map((m) => (
@@ -258,13 +250,9 @@ function Rascunho({ inicial, recarregar }: { inicial: Pedido; recarregar: () => 
         </>
       )}
 
-      <Dialogo aberto={confirmando} titulo={`Apagar o pedido ${pedido.numero}?`} aoFechar={() => setConfirmando(false)}>
+      <DialogoConfirmacao aberto={confirmando} titulo={`Apagar o pedido ${pedido.numero}?`} confirmar="Apagar" aoConfirmar={apagar} aoFechar={() => setConfirmando(false)}>
         <p>O rascunho e os itens dele serão apagados. Não dá para desfazer.</p>
-        <div className="acoes">
-          <button type="button" className="secundario" autoFocus onClick={() => setConfirmando(false)}>Cancelar</button>
-          <button type="button" className="perigo" onClick={apagar}>Apagar</button>
-        </div>
-      </Dialogo>
+      </DialogoConfirmacao>
     </>
   )
 }

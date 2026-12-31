@@ -1,9 +1,12 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
+import './tema/tokens.css'
 import './index.css'
 import App from './App.tsx'
 import { CAMINHO_DA_JANELA, gerenteDeLogin } from './auth'
+import { restaurarTema } from './tema/aplicarTema'
 
+restaurarTema()
 const raiz = createRoot(document.getElementById('root')!)
 
 if (window.location.pathname === CAMINHO_DA_JANELA) {
