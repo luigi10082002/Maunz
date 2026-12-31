@@ -241,6 +241,9 @@ public sealed class PedidoRotas : IRotas
             var personalizacao = PersonalizacaoDaApi.Gravada(pedida.Personalizacao);
             var mantida = gravado is not null && pedida.Personalizacao?.Fundos is null;
             if (mantida) personalizacao = personalizacao with { Fundos = PersonalizacaoGravada.Ler(gravado!.Personalizacao).Fundos };
+            // O mesmo para os textos: sem "itens" ficam os gravados; lista vazia apaga.
+            var textosMantidos = gravado is not null && pedida.Personalizacao?.Itens is null;
+            if (textosMantidos) personalizacao = personalizacao with { Itens = PersonalizacaoGravada.Ler(gravado!.Personalizacao).Itens };
             if (gravado is not null && await ContinuaForaAsync(catalogos, gravado, pedida, personalizacao, ct))
             {
                 itens.Add(gravado.Repetir(sequencia));
@@ -252,9 +255,13 @@ public sealed class PedidoRotas : IRotas
                 validacao.Errors.Add(new($"itens[{i}].modeloId", "Este modelo não está disponível no catálogo."));
                 continue;
             }
-            // Trocou de modelo: a foto mantida só segue nas faces que o novo aceita.
-            if (mantida && gravado!.ModeloId != pedida.ModeloId)
-                personalizacao = personalizacao.SoNasFaces(face => catalogo.Areas.Any(a => a.Face == face && a.Tipo == TipoArea.Imagem));
+            // Trocou de modelo: o que foi mantido só segue nas faces que o novo aceita.
+            if ((mantida || textosMantidos) && gravado!.ModeloId != pedida.ModeloId)
+            {
+                var aceito = personalizacao.SoNasFaces((face, tipo) => catalogo.Areas.Any(a => a.Face == face && a.Tipo == tipo));
+                if (mantida) personalizacao = personalizacao with { Fundos = aceito.Fundos };
+                if (textosMantidos) personalizacao = personalizacao with { Itens = aceito.Itens };
+            }
             foreach (var erro in await fotos.ConferirAsync(personalizacao, ct)) validacao.Errors.Add(new($"itens[{i}].{erro.Campo}", erro.Mensagem));
             var (item, erros) = MontagemItem.Montar(catalogo, sequencia, (short)pedida.Quantidade!.Value, pedida.Opcoes ?? [],
                 personalizacao.Escrever());
@@ -276,7 +283,7 @@ public sealed class PedidoRotas : IRotas
             && pedida.ModeloId == gravado.ModeloId
             && pedida.Quantidade == gravado.Quantidade
             && (pedida.Opcoes ?? []).ToHashSet().SetEquals(gravado.Opcoes.Select(o => o.OpcaoId).Where(o => !agora.Fixas.Contains(o)))
-            && personalizacao == PersonalizacaoGravada.Ler(gravado.Personalizacao);
+            && personalizacao.SemTextosVazios().MesmoConteudo(PersonalizacaoGravada.Ler(gravado.Personalizacao));
     }
 
     private static async Task<IResult> Apagar(Guid id, MaunzDbContext banco, CancellationToken ct)

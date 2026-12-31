@@ -12,7 +12,25 @@ namespace Maunz.Api.Modulos.Pedidos.Entrega;
 /// </summary>
 public sealed record PedidoEntrada(Guid? ClienteId = null, string? Canal = null, List<ItemEntrada>? Itens = null);
 
-public sealed record PersonalizacaoEntrada(string? QueroAlgoDiferente, FundosEntrada? Fundos = null);
+public sealed record PersonalizacaoEntrada(string? QueroAlgoDiferente, FundosEntrada? Fundos = null, List<TextoEntrada>? Itens = null);
+
+/// <summary>
+/// Um texto da capa (Apêndice B). <c>Fonte</c> é o id da fonte no cadastro; <c>Caixa</c>, o tamanho medido na tela, antes do giro.
+/// Texto vazio é descartado.
+/// </summary>
+public sealed record TextoEntrada(string? Id = null, string? Tipo = null, string? Face = null, string? Conteudo = null, string? Fonte = null,
+    decimal? TamanhoMm = null, CoresEntrada? Cores = null, decimal? Giro = null, PosicaoEntrada? Posicao = null, CaixaEntrada? Caixa = null,
+    EstiloEntrada? Estilo = null, string? Alinhar = null, EspacamentoEntrada? Espacamento = null, string? Efeito = null, decimal? Opacidade = null);
+
+public sealed record CoresEntrada(string? Letra = null, string? Fundo = null);
+
+public sealed record PosicaoEntrada(string? Tipo = null, decimal? XMm = null, decimal? YMm = null, int? Coluna = null, int? Linha = null);
+
+public sealed record CaixaEntrada(decimal? LarguraMm = null, decimal? AlturaMm = null);
+
+public sealed record EstiloEntrada(bool Negrito = false, bool Italico = false, bool Sublinhado = false, bool Maiusculas = false);
+
+public sealed record EspacamentoEntrada(decimal? Letras = null, decimal? Linhas = null);
 
 public sealed record FundosEntrada(FundoEntrada? Frente = null, FundoEntrada? Verso = null);
 
@@ -34,7 +52,8 @@ public static class PersonalizacaoDaApi
     public static PersonalizacaoGravada Gravada(PersonalizacaoEntrada? entrada)
     {
         var fundos = new FundosGravados(Fundo(entrada?.Fundos?.Frente), Fundo(entrada?.Fundos?.Verso));
-        return new(1, Normalizacao.TextoOuNulo(entrada?.QueroAlgoDiferente), fundos == new FundosGravados(null, null) ? null : fundos);
+        return new(1, Normalizacao.TextoOuNulo(entrada?.QueroAlgoDiferente), fundos == new FundosGravados(null, null) ? null : fundos,
+            entrada?.Itens is { Count: > 0 } textos ? textos.Select(Texto).ToList() : null);
     }
 
     public static string Escrever(PersonalizacaoEntrada? entrada) => Gravada(entrada).Escrever();
@@ -42,8 +61,25 @@ public static class PersonalizacaoDaApi
     public static PersonalizacaoEntrada Ler(string json)
     {
         var gravada = PersonalizacaoGravada.Ler(json);
-        return new(gravada.QueroAlgoDiferente, gravada.Fundos is { } f ? new(Fundo(f.Frente), Fundo(f.Verso)) : null);
+        return new(gravada.QueroAlgoDiferente, gravada.Fundos is { } f ? new(Fundo(f.Frente), Fundo(f.Verso)) : null,
+            gravada.Itens?.Select(Texto).ToList());
     }
+
+    /// <summary>O que falta vira o padrão do protótipo; o obrigatório fica vazio, para o domínio recusar.</summary>
+    private static TextoGravado Texto(TextoEntrada t, int indice) => new(
+        t.Id ?? $"texto-{indice + 1}", t.Tipo ?? "texto", t.Face ?? "", t.Conteudo ?? "", t.Fonte ?? "", t.TamanhoMm ?? 0m,
+        new(t.Cores?.Letra, t.Cores?.Fundo), t.Giro ?? 0m,
+        new(t.Posicao?.Tipo ?? "auto", t.Posicao?.XMm, t.Posicao?.YMm, t.Posicao?.Coluna, t.Posicao?.Linha),
+        t.Caixa is { } c ? new(c.LarguraMm ?? 0m, c.AlturaMm ?? 0m) : null,
+        new(t.Estilo?.Negrito ?? false, t.Estilo?.Italico ?? false, t.Estilo?.Sublinhado ?? false, t.Estilo?.Maiusculas ?? false),
+        t.Alinhar ?? "centro", new(t.Espacamento?.Letras ?? 0m, t.Espacamento?.Linhas ?? 1.2m), t.Efeito ?? "nenhum", t.Opacidade ?? 1m);
+
+    private static TextoEntrada Texto(TextoGravado t) => new(t.Id, t.Tipo, t.Face, t.Conteudo, t.Fonte, t.TamanhoMm,
+        new(t.Cores.Letra, t.Cores.Fundo), t.Giro,
+        new(t.Posicao.Tipo, t.Posicao.XMm, t.Posicao.YMm, t.Posicao.Coluna, t.Posicao.Linha),
+        t.Caixa is { } c ? new(c.LarguraMm, c.AlturaMm) : null,
+        new(t.Estilo.Negrito, t.Estilo.Italico, t.Estilo.Sublinhado, t.Estilo.Maiusculas),
+        t.Alinhar, new(t.Espacamento.Letras, t.Espacamento.Linhas), t.Efeito, t.Opacidade);
 
     private static FundoGravado? Fundo(FundoEntrada? f) =>
         f is null ? null : new(f.ArquivoId!.Value, f.Zoom ?? 1m, f.X ?? 0m, f.Y ?? 0m, f.Cobrir ?? true);
@@ -110,6 +146,9 @@ public sealed class ItensValidador : AbstractValidator<ItensEntrada>
         RuleForEach(x => x.Itens).Cascade(CascadeMode.Stop).NotNull().WithMessage("Item vazio.").SetValidator(new ItemValidador());
     }
 
+    /// <summary>Teto para o corpo; o limite por face é o da área do modelo.</summary>
+    private const int MaximoDeTextos = 100;
+
     private sealed class ItemValidador : AbstractValidator<ItemEntrada>
     {
         public ItemValidador()
@@ -117,6 +156,8 @@ public sealed class ItensValidador : AbstractValidator<ItensEntrada>
             RuleFor(x => x.ModeloId).NotEmpty().WithMessage("Escolha o modelo.");
             RuleFor(x => x.Quantidade).NotNull().WithMessage("Informe a quantidade.").InclusiveBetween(1, 9999).WithMessage("A quantidade vai de 1 a 9999.");
             RuleFor(x => x.Personalizacao!.QueroAlgoDiferente).MaximumLength(1000).WithMessage("O texto passa de 1000 letras.").When(x => x.Personalizacao is not null);
+            RuleFor(x => x.Personalizacao!.Itens!).Must(l => l.Count <= MaximoDeTextos && l.All(t => t is not null)).WithMessage($"Cada item leva até {MaximoDeTextos} textos, sem item vazio na lista.")
+                .When(x => x.Personalizacao?.Itens is not null);
             RuleFor(x => x.Personalizacao!.Fundos!.Frente!).SetValidator(new FundoValidador()).When(x => x.Personalizacao?.Fundos?.Frente is not null);
             RuleFor(x => x.Personalizacao!.Fundos!.Verso!).SetValidator(new FundoValidador()).When(x => x.Personalizacao?.Fundos?.Verso is not null);
         }
