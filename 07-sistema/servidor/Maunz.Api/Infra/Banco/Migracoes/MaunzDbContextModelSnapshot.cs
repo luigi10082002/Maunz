@@ -3,6 +3,7 @@ using System;
 using Maunz.Api.Infra.Banco;
 using Maunz.Api.Modulos.Arquivos.Dominio;
 using Maunz.Api.Modulos.Cadastros.Dominio;
+using Maunz.Api.Modulos.Compras.Dominio;
 using Maunz.Api.Modulos.Pedidos.Dominio;
 using Maunz.Api.Modulos.Receber.Dominio;
 using Maunz.Api.Modulos.Usuarios.Dominio;
@@ -41,6 +42,8 @@ namespace Maunz.Api.Infra.Banco.Migracoes
             NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "papel_acesso", "papel_acesso", new[] { "cliente", "papeleiro", "estoque", "financeiro", "admin" });
             NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "permissao_parte", new[] { "fixa", "lista", "livre" });
             NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "permissao_parte", "permissao_parte", new[] { "fixa", "lista", "livre" });
+            NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "status_compra", new[] { "cancelada", "enviada", "rascunho", "recebida", "recebida_parcial" });
+            NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "status_compra", "status_compra", new[] { "rascunho", "enviada", "recebida_parcial", "recebida", "cancelada" });
             NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "status_pedido", new[] { "aguardando_sinal", "cancelado", "em_producao", "entregue", "enviado", "pronto", "rascunho", "sinal_pago" });
             NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "status_pedido", "status_pedido", new[] { "rascunho", "enviado", "aguardando_sinal", "sinal_pago", "em_producao", "pronto", "entregue", "cancelado" });
             NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "status_solicitacao", new[] { "aceita", "aguardando_cliente", "negada", "pendente", "recusada_cliente", "retirada" });
@@ -53,6 +56,8 @@ namespace Maunz.Api.Infra.Banco.Migracoes
             NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "tipo_cobranca", "tipo_cobranca", new[] { "sinal", "saldo" });
             NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "tipo_consumo", new[] { "fixo", "formula" });
             NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "tipo_consumo", "tipo_consumo", new[] { "fixo", "formula" });
+            NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "tipo_movimento", new[] { "entrada_compra" });
+            NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "tipo_movimento", "tipo_movimento", new[] { "entrada_compra" });
             NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "tipo_solicitacao", new[] { "alteracao", "cancelamento" });
             NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "tipo_solicitacao", "tipo_solicitacao", new[] { "alteracao", "cancelamento" });
             NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "unidade_medida", new[] { "folha", "g", "kg", "m", "un" });
@@ -734,6 +739,12 @@ namespace Maunz.Api.Infra.Banco.Migracoes
                         .HasDefaultValue(false)
                         .HasColumnName("preferido");
 
+                    b.Property<decimal>("QuantidadePorEmbalagem")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("numeric(12,3)")
+                        .HasDefaultValue(1m)
+                        .HasColumnName("quantidade_por_embalagem");
+
                     b.Property<decimal?>("UltimoCusto")
                         .HasColumnType("numeric(12,4)")
                         .HasColumnName("ultimo_custo");
@@ -744,6 +755,8 @@ namespace Maunz.Api.Infra.Banco.Migracoes
 
                     b.ToTable("insumo_fornecedor", null, t =>
                         {
+                            t.HasCheckConstraint("ck_insumo_fornecedor_quantidade_por_embalagem", "quantidade_por_embalagem > 0");
+
                             t.HasCheckConstraint("ck_insumo_fornecedor_ultimo_custo", "ultimo_custo >= 0");
                         });
                 });
@@ -1071,6 +1084,278 @@ namespace Maunz.Api.Infra.Banco.Migracoes
                         .IsUnique();
 
                     b.ToTable("parte", (string)null);
+                });
+
+            modelBuilder.Entity("Maunz.Api.Modulos.Compras.Dominio.Compra", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id")
+                        .HasDefaultValueSql("gen_random_uuid()");
+
+                    b.Property<DateTimeOffset>("AtualizadoEm")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("atualizado_em")
+                        .HasDefaultValueSql("now()");
+
+                    b.Property<Guid?>("AtualizadoPor")
+                        .HasColumnType("uuid")
+                        .HasColumnName("atualizado_por");
+
+                    b.Property<DateTimeOffset>("CriadoEm")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("criado_em")
+                        .HasDefaultValueSql("now()");
+
+                    b.Property<Guid?>("CriadoPor")
+                        .HasColumnType("uuid")
+                        .HasColumnName("criado_por");
+
+                    b.Property<DateTimeOffset?>("EnviadaEm")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("enviada_em");
+
+                    b.Property<Guid>("FornecedorId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("fornecedor_id");
+
+                    b.Property<int>("Numero")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasColumnName("numero");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityAlwaysColumn(b.Property<int>("Numero"));
+
+                    b.Property<string>("Observacao")
+                        .HasColumnType("text")
+                        .HasColumnName("observacao");
+
+                    b.Property<DateOnly?>("Previsao")
+                        .HasColumnType("date")
+                        .HasColumnName("previsao");
+
+                    b.Property<StatusCompra>("Status")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("status_compra")
+                        .HasDefaultValue(StatusCompra.Rascunho)
+                        .HasColumnName("status");
+
+                    b.Property<int>("Versao")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(1)
+                        .HasColumnName("versao");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AtualizadoPor");
+
+                    b.HasIndex("CriadoPor");
+
+                    b.HasIndex("FornecedorId")
+                        .HasDatabaseName("compra_fornecedor");
+
+                    b.HasIndex("Numero")
+                        .IsUnique();
+
+                    b.HasIndex("Status", "Previsao")
+                        .HasDatabaseName("compra_status");
+
+                    b.ToTable("compra", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_compra_versao", "versao > 0");
+                        });
+                });
+
+            modelBuilder.Entity("Maunz.Api.Modulos.Compras.Dominio.CompraItem", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id")
+                        .HasDefaultValueSql("gen_random_uuid()");
+
+                    b.Property<Guid>("CompraId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("compra_id");
+
+                    b.Property<decimal>("Embalagens")
+                        .HasColumnType("numeric(12,3)")
+                        .HasColumnName("embalagens");
+
+                    b.Property<Guid>("InsumoId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("insumo_id");
+
+                    b.Property<decimal>("PrecoTotal")
+                        .HasColumnType("numeric(12,2)")
+                        .HasColumnName("preco_total");
+
+                    b.Property<decimal>("QuantidadePorEmbalagem")
+                        .HasColumnType("numeric(12,3)")
+                        .HasColumnName("quantidade_por_embalagem");
+
+                    b.Property<decimal>("QuantidadeTotal")
+                        .HasColumnType("numeric(12,3)")
+                        .HasColumnName("quantidade_total");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("InsumoId");
+
+                    b.HasIndex("CompraId", "InsumoId")
+                        .IsUnique();
+
+                    b.ToTable("compra_item", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_compra_item_embalagens", "embalagens > 0");
+
+                            t.HasCheckConstraint("ck_compra_item_preco_total", "preco_total >= 0");
+
+                            t.HasCheckConstraint("ck_compra_item_quantidade_por_embalagem", "quantidade_por_embalagem > 0");
+
+                            t.HasCheckConstraint("ck_compra_item_quantidade_total", "quantidade_total > 0");
+                        });
+                });
+
+            modelBuilder.Entity("Maunz.Api.Modulos.Compras.Dominio.CompraItemPedido", b =>
+                {
+                    b.Property<Guid>("CompraItemId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("compra_item_id");
+
+                    b.Property<Guid>("PedidoId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("pedido_id");
+
+                    b.Property<decimal>("Quantidade")
+                        .HasColumnType("numeric(12,3)")
+                        .HasColumnName("quantidade");
+
+                    b.HasKey("CompraItemId", "PedidoId");
+
+                    b.HasIndex("PedidoId");
+
+                    b.ToTable("compra_item_pedido", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_compra_item_pedido_quantidade", "quantidade > 0");
+                        });
+                });
+
+            modelBuilder.Entity("Maunz.Api.Modulos.Compras.Dominio.CompraRecebimento", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id")
+                        .HasDefaultValueSql("gen_random_uuid()");
+
+                    b.Property<string>("ChaveIdempotencia")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("chave_idempotencia");
+
+                    b.Property<Guid>("CompraId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("compra_id");
+
+                    b.Property<DateTimeOffset>("CriadoEm")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("criado_em")
+                        .HasDefaultValueSql("now()");
+
+                    b.Property<Guid?>("CriadoPor")
+                        .HasColumnType("uuid")
+                        .HasColumnName("criado_por");
+
+                    b.Property<DateOnly>("RecebidoEm")
+                        .HasColumnType("date")
+                        .HasColumnName("recebido_em");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ChaveIdempotencia")
+                        .IsUnique()
+                        .HasDatabaseName("compra_recebimento_chave_unica");
+
+                    b.HasIndex("CompraId");
+
+                    b.HasIndex("CriadoPor");
+
+                    b.ToTable("compra_recebimento", (string)null);
+                });
+
+            modelBuilder.Entity("Maunz.Api.Modulos.Compras.Dominio.MovimentoEstoque", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id")
+                        .HasDefaultValueSql("gen_random_uuid()");
+
+                    b.Property<Guid?>("CompraItemId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("compra_item_id");
+
+                    b.Property<Guid?>("CompraRecebimentoId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("compra_recebimento_id");
+
+                    b.Property<DateTimeOffset>("CriadoEm")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("criado_em")
+                        .HasDefaultValueSql("now()");
+
+                    b.Property<Guid?>("CriadoPor")
+                        .HasColumnType("uuid")
+                        .HasColumnName("criado_por");
+
+                    b.Property<decimal>("CustoUnitario")
+                        .HasColumnType("numeric(12,4)")
+                        .HasColumnName("custo_unitario");
+
+                    b.Property<Guid>("InsumoId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("insumo_id");
+
+                    b.Property<string>("Observacao")
+                        .HasColumnType("text")
+                        .HasColumnName("observacao");
+
+                    b.Property<decimal>("Quantidade")
+                        .HasColumnType("numeric(12,3)")
+                        .HasColumnName("quantidade");
+
+                    b.Property<TipoMovimento>("Tipo")
+                        .HasColumnType("tipo_movimento")
+                        .HasColumnName("tipo");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CompraItemId");
+
+                    b.HasIndex("CriadoPor");
+
+                    b.HasIndex("CompraRecebimentoId", "CompraItemId")
+                        .IsUnique()
+                        .HasDatabaseName("movimento_estoque_recebimento_item");
+
+                    b.HasIndex("InsumoId", "CriadoEm")
+                        .HasDatabaseName("movimento_estoque_insumo");
+
+                    b.ToTable("movimento_estoque", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_movimento_estoque_custo_unitario", "custo_unitario >= 0");
+
+                            t.HasCheckConstraint("ck_movimento_estoque_quantidade", "quantidade <> 0");
+                        });
                 });
 
             modelBuilder.Entity("Maunz.Api.Modulos.Pedidos.Dominio.Comentario", b =>
@@ -2394,6 +2679,89 @@ namespace Maunz.Api.Infra.Banco.Migracoes
                         .WithMany()
                         .HasForeignKey("ModeloId")
                         .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Maunz.Api.Modulos.Compras.Dominio.Compra", b =>
+                {
+                    b.HasOne("Maunz.Api.Modulos.Usuarios.Dominio.Usuario", null)
+                        .WithMany()
+                        .HasForeignKey("AtualizadoPor");
+
+                    b.HasOne("Maunz.Api.Modulos.Usuarios.Dominio.Usuario", null)
+                        .WithMany()
+                        .HasForeignKey("CriadoPor");
+
+                    b.HasOne("Maunz.Api.Modulos.Cadastros.Dominio.Fornecedor", null)
+                        .WithMany()
+                        .HasForeignKey("FornecedorId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Maunz.Api.Modulos.Compras.Dominio.CompraItem", b =>
+                {
+                    b.HasOne("Maunz.Api.Modulos.Compras.Dominio.Compra", null)
+                        .WithMany()
+                        .HasForeignKey("CompraId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Maunz.Api.Modulos.Cadastros.Dominio.Insumo", null)
+                        .WithMany()
+                        .HasForeignKey("InsumoId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Maunz.Api.Modulos.Compras.Dominio.CompraItemPedido", b =>
+                {
+                    b.HasOne("Maunz.Api.Modulos.Compras.Dominio.CompraItem", null)
+                        .WithMany()
+                        .HasForeignKey("CompraItemId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Maunz.Api.Modulos.Pedidos.Dominio.Pedido", null)
+                        .WithMany()
+                        .HasForeignKey("PedidoId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Maunz.Api.Modulos.Compras.Dominio.CompraRecebimento", b =>
+                {
+                    b.HasOne("Maunz.Api.Modulos.Compras.Dominio.Compra", null)
+                        .WithMany()
+                        .HasForeignKey("CompraId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.HasOne("Maunz.Api.Modulos.Usuarios.Dominio.Usuario", null)
+                        .WithMany()
+                        .HasForeignKey("CriadoPor");
+                });
+
+            modelBuilder.Entity("Maunz.Api.Modulos.Compras.Dominio.MovimentoEstoque", b =>
+                {
+                    b.HasOne("Maunz.Api.Modulos.Compras.Dominio.CompraItem", null)
+                        .WithMany()
+                        .HasForeignKey("CompraItemId")
+                        .OnDelete(DeleteBehavior.NoAction);
+
+                    b.HasOne("Maunz.Api.Modulos.Compras.Dominio.CompraRecebimento", null)
+                        .WithMany()
+                        .HasForeignKey("CompraRecebimentoId")
+                        .OnDelete(DeleteBehavior.NoAction);
+
+                    b.HasOne("Maunz.Api.Modulos.Usuarios.Dominio.Usuario", null)
+                        .WithMany()
+                        .HasForeignKey("CriadoPor");
+
+                    b.HasOne("Maunz.Api.Modulos.Cadastros.Dominio.Insumo", null)
+                        .WithMany()
+                        .HasForeignKey("InsumoId")
+                        .OnDelete(DeleteBehavior.NoAction)
                         .IsRequired();
                 });
 

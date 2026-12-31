@@ -16,6 +16,8 @@ CREATE TYPE tipo_cobranca AS ENUM ('sinal', 'saldo');
 CREATE TYPE causa_devolucao AS ENUM ('desistencia_antes_compra', 'desistencia_depois_compra', 'excedente');
 CREATE TYPE forma_recebimento AS ENUM ('pix', 'dinheiro', 'cartao_debito', 'cartao_credito', 'transferencia', 'outra');
 CREATE TYPE acao_auditoria AS ENUM ('criou', 'alterou', 'excluiu');
+CREATE TYPE status_compra AS ENUM ('rascunho', 'enviada', 'recebida_parcial', 'recebida', 'cancelada');
+CREATE TYPE tipo_movimento AS ENUM ('entrada_compra');
 
 -- Contas e configuração
 
@@ -248,6 +250,7 @@ CREATE TABLE insumo_fornecedor (
   codigo_fornecedor varchar(40),
   ultimo_custo numeric(12,4) CHECK (ultimo_custo >= 0),
   preferido boolean NOT NULL DEFAULT false,
+  quantidade_por_embalagem numeric(12,3) NOT NULL DEFAULT 1 CHECK (quantidade_por_embalagem > 0),
   PRIMARY KEY (insumo_id, fornecedor_id)
 );
 CREATE UNIQUE INDEX insumo_fornecedor_preferido ON insumo_fornecedor (insumo_id) WHERE preferido;
@@ -530,3 +533,70 @@ CREATE INDEX devolucao_pedido ON devolucao (pedido_id);
 CREATE FUNCTION devolucao_somente_insercao() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN IF TG_OP = 'UPDATE' AND current_setting('maunz.anonimizacao', true) = 'on' THEN IF NEW.motivo = 'Removido.' AND to_jsonb(NEW) - 'motivo' = to_jsonb(OLD) - 'motivo' THEN RETURN NEW; END IF; END IF; RAISE EXCEPTION 'A tabela % só aceita inclusão.', TG_TABLE_NAME; END $$;
 CREATE TRIGGER devolucao_imutavel BEFORE UPDATE OR DELETE ON devolucao FOR EACH ROW EXECUTE FUNCTION devolucao_somente_insercao();
 CREATE TRIGGER devolucao_sem_truncate BEFORE TRUNCATE ON devolucao FOR EACH STATEMENT EXECUTE FUNCTION somente_insercao();
+
+-- Compras
+
+CREATE TABLE compra (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  numero integer GENERATED ALWAYS AS IDENTITY UNIQUE,
+  fornecedor_id uuid NOT NULL REFERENCES fornecedor(id),
+  status status_compra NOT NULL DEFAULT 'rascunho',
+  previsao date,
+  observacao text,
+  enviada_em timestamptz,
+  criado_em timestamptz NOT NULL DEFAULT now(),
+  criado_por uuid REFERENCES usuario(id),
+  atualizado_em timestamptz NOT NULL DEFAULT now(),
+  atualizado_por uuid REFERENCES usuario(id),
+  versao integer NOT NULL DEFAULT 1 CHECK (versao > 0)
+);
+CREATE INDEX compra_status ON compra (status, previsao);
+CREATE INDEX compra_fornecedor ON compra (fornecedor_id);
+
+CREATE TABLE compra_item (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  compra_id uuid NOT NULL REFERENCES compra(id) ON DELETE CASCADE,
+  insumo_id uuid NOT NULL REFERENCES insumo(id),
+  embalagens numeric(12,3) NOT NULL CHECK (embalagens > 0),
+  quantidade_por_embalagem numeric(12,3) NOT NULL CHECK (quantidade_por_embalagem > 0),
+  quantidade_total numeric(12,3) NOT NULL CHECK (quantidade_total > 0),
+  preco_total numeric(12,2) NOT NULL CHECK (preco_total >= 0),
+  UNIQUE (compra_id, insumo_id)
+);
+CREATE INDEX compra_item_insumo ON compra_item (insumo_id);
+
+CREATE TABLE compra_item_pedido (
+  compra_item_id uuid NOT NULL REFERENCES compra_item(id) ON DELETE CASCADE,
+  pedido_id uuid NOT NULL REFERENCES pedido(id),
+  quantidade numeric(12,3) NOT NULL CHECK (quantidade > 0),
+  PRIMARY KEY (compra_item_id, pedido_id)
+);
+CREATE INDEX compra_item_pedido_pedido ON compra_item_pedido (pedido_id);
+
+CREATE TABLE compra_recebimento (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  compra_id uuid NOT NULL REFERENCES compra(id),
+  recebido_em date NOT NULL,
+  chave_idempotencia varchar(64) NOT NULL,
+  criado_por uuid REFERENCES usuario(id),
+  criado_em timestamptz NOT NULL DEFAULT now()
+);
+CREATE UNIQUE INDEX compra_recebimento_chave_unica ON compra_recebimento (chave_idempotencia);
+CREATE INDEX compra_recebimento_compra ON compra_recebimento (compra_id);
+
+CREATE TABLE movimento_estoque (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  insumo_id uuid NOT NULL REFERENCES insumo(id),
+  tipo tipo_movimento NOT NULL,
+  quantidade numeric(12,3) NOT NULL CHECK (quantidade <> 0),
+  custo_unitario numeric(12,4) NOT NULL CHECK (custo_unitario >= 0),
+  compra_recebimento_id uuid REFERENCES compra_recebimento(id),
+  compra_item_id uuid REFERENCES compra_item(id),
+  observacao text,
+  criado_por uuid REFERENCES usuario(id),
+  criado_em timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX movimento_estoque_insumo ON movimento_estoque (insumo_id, criado_em);
+CREATE UNIQUE INDEX movimento_estoque_recebimento_item ON movimento_estoque (compra_recebimento_id, compra_item_id);
+CREATE TRIGGER movimento_estoque_imutavel BEFORE UPDATE OR DELETE ON movimento_estoque FOR EACH ROW EXECUTE FUNCTION somente_insercao();
+CREATE TRIGGER movimento_estoque_sem_truncate BEFORE TRUNCATE ON movimento_estoque FOR EACH STATEMENT EXECUTE FUNCTION somente_insercao();

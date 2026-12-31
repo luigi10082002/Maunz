@@ -14,7 +14,7 @@ public sealed record InsumoEntrada(string? Nome, string? Unidade, decimal? Custo
 }
 
 /// <summary>Um fornecedor na lista de um insumo; <c>Preferido</c> marca o principal.</summary>
-public sealed record InsumoFornecedorEntrada(Guid? FornecedorId, string? CodigoFornecedor, decimal? UltimoCusto, bool Preferido);
+public sealed record InsumoFornecedorEntrada(Guid? FornecedorId, string? CodigoFornecedor, decimal? UltimoCusto, bool Preferido, decimal? QuantidadePorEmbalagem = null);
 
 /// <summary>Corpo do PUT: a lista inteira que passa a valer e a versão do insumo que a pessoa viu (ou If-Match).</summary>
 public sealed record InsumoFornecedoresEntrada(List<InsumoFornecedorEntrada>? Fornecedores, int? Versao = null)
@@ -25,7 +25,7 @@ public sealed record InsumoFornecedoresEntrada(List<InsumoFornecedorEntrada>? Fo
     };
 }
 
-public sealed record InsumoFornecedorResposta(Guid FornecedorId, string Nome, string? CodigoFornecedor, decimal? UltimoCusto, bool Preferido);
+public sealed record InsumoFornecedorResposta(Guid FornecedorId, string Nome, string? CodigoFornecedor, decimal? UltimoCusto, bool Preferido, decimal QuantidadePorEmbalagem);
 
 public sealed record InsumoResposta(Guid Id, string Nome, string Unidade, decimal CustoUnitario, decimal EstoqueMinimo, IReadOnlyList<InsumoFornecedorResposta> Fornecedores, int Versao, DateTimeOffset CriadoEm, DateTimeOffset AtualizadoEm)
 {
@@ -74,6 +74,8 @@ public sealed class InsumoFornecedoresValidador : AbstractValidator<InsumoFornec
             f.RuleFor(v => v.CodigoFornecedor).MaximumLength(40);
             f.RuleFor(v => v.UltimoCusto).GreaterThanOrEqualTo(0m).WithMessage("O custo não pode ser negativo.")
                 .PrecisionScale(12, 4, false).WithMessage("O custo aceita até 8 dígitos e 4 casas decimais.");
+            f.RuleFor(v => v.QuantidadePorEmbalagem).GreaterThan(0m).WithMessage("A quantidade por embalagem deve ser maior que zero.")
+                .PrecisionScale(12, 3, false).WithMessage("A quantidade por embalagem aceita até 9 dígitos e 3 casas decimais.");
         });
         });
     }

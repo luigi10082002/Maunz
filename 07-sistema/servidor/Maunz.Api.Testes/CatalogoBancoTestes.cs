@@ -435,7 +435,8 @@ public sealed class CatalogoBancoTestes(BancoFixture banco)
         const string tipos = "SELECT count(*)::int AS \"Value\" FROM pg_type WHERE typname IN ('permissao_parte','face_peca','tipo_area','origem_consumo','tipo_consumo')";
         Task<int> Conta(string sql) => c.Database.SqlQuery<int>(FormattableStringFactory.Create(sql)).SingleAsync();
 
-        await c.Database.ExecuteSqlRawAsync("TRUNCATE ficha_tecnica, modelo, papel, insumo CASCADE");
+        // DELETE e não TRUNCATE CASCADE: o cascade chegaria ao livro de estoque, que só aceita inclusão.
+        await c.Database.ExecuteSqlRawAsync("DELETE FROM ficha_tecnica; DELETE FROM modelo; DELETE FROM papel; DELETE FROM insumo;");
         Assert.Equal((11, 5), (await Conta(tabelas), await Conta(tipos)));
 
         await migrador.MigrateAsync("20261220172307_Cadastros");

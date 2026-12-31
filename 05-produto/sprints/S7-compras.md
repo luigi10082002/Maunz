@@ -50,6 +50,8 @@ Papéis: papeleiro ou estoque (`papeleiro_ou_estoque` já existe).
 ## 5. Pacotes
 
 ### P1 · Banco, domínio e embalagem
+**Feito em 31/12/2026** (documento 1.50; RN123, CA178): migração `Compras`, domínio e embalagem, sem rotas de compra. PUT sem a embalagem mantém a gravada (vínculo novo = 1).
+
 `modulo:compras`, `tipo:tarefa`. Tabelas, `Modulos/Compras`, campo de embalagem no `PUT /insumos/{id}/fornecedores`.
 
 - CA119: Testes: `migracao_aplica_reverte`, `embalagem_zero_422`, `movimento_nao_altera_nem_apaga`, `put_fornecedores_mantem_contrato` (CA63).
@@ -68,6 +70,7 @@ Papéis: papeleiro ou estoque (`papeleiro_ou_estoque` já existe).
 ### P4 · Recebimento e entrada no estoque
 `modulo:compras`, `tipo:historia`. Trava a compra; grava recebimento, movimentos e custos; muda a situação.
 
+- RN124 e CA179 (Proposto): bloquear, com 422 em `unidade`, a troca de unidade do insumo que já tem movimento ou item de compra (o item enviado já está na unidade antiga antes do primeiro movimento). Teste `unidade_com_movimento_422`.
 - CA123: Dada uma compra vinda de um pedido aceito, quando é recebida, então o saldo sobe (critério de pronto da etapa 6). Testes: `fluxo_pedido_a_estoque`, `parcial_e_final`, `idempotente`, `simultaneo_um`, `excedente_confirmado`.
 - CA124: Testes: `custo_atualizado`, `custo_do_pedido_antigo_igual` (CA39).
 - CA42: Dado insumo comprado para o pedido, quando o cliente desiste, então a sugestão de devolução é o valor pago menos o custo comprado. Testes: `alerta_compra_na_solicitacao` (UC10), `sugestao_custo_retido`.

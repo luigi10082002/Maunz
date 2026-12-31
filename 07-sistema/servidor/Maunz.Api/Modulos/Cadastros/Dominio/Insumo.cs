@@ -48,11 +48,14 @@ public sealed class Insumo : RegistroRastreado
 }
 
 /// <summary>Um fornecedor que vende o insumo. Só um por insumo pode ser o preferido.</summary>
-public sealed class InsumoFornecedor(Guid insumoId, Guid fornecedorId, string? codigoFornecedor, decimal? ultimoCusto, bool preferido)
+public sealed class InsumoFornecedor(Guid insumoId, Guid fornecedorId, string? codigoFornecedor, decimal? ultimoCusto, bool preferido, decimal quantidadePorEmbalagem = 1m)
 {
     public Guid InsumoId { get; private set; } = insumoId;
     public Guid FornecedorId { get; private set; } = fornecedorId;
     public string? CodigoFornecedor { get; private set; } = codigoFornecedor;
     public decimal? UltimoCusto { get; private set; } = ultimoCusto;
     public bool Preferido { get; private set; } = preferido;
+
+    /// <summary>Quanto vem em cada embalagem, na unidade do insumo (rolo de 10 m, resma de 500).</summary>
+    public decimal QuantidadePorEmbalagem { get; private set; } = quantidadePorEmbalagem;
 }

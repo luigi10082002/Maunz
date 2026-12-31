@@ -27,6 +27,8 @@ Cada pacote de alterações entra aqui, do mais novo para o mais antigo, com a s
 - Documento 1.48: Sprint 6, P4.
 - S6 P5 (#50): cópia diária cifrada do banco, do banco do Keycloak (que saiu do H2 para o PostgreSQL) e das fotos (serviço `copias`, perfil do Compose), guarda de até 30 dias, restauração em destino vazio e comando `apagar-fotos-vencidas`. Sprint 6 concluída no servidor.
 - Documento 1.49: Sprint 6, P5.
+- S7 P1 (#57): banco e domínio de Compras (compra, itens, pedidos atendidos, recebimento e livro do estoque, só inclusão) e embalagem por fornecedor no `PUT`/`GET` `/insumos/{id}/fornecedores`. Sem rotas de compra.
+- Documento 1.50: Sprint 7, P1.
 
 ## marco-2026-12-25 · Sprint 4, Pedidos
 
