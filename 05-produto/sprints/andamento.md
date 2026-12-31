@@ -5,6 +5,7 @@ Desde 30/12/2026 (ordem do usuário): as sprints seguem sem parar, com commit, p
 ## Revisões de sprint pendentes
 Desde 31/12/2026 a etiqueta e o fechamento do milestone saem junto com o último pacote (CI verde e QA de acordo); a revisão com o usuário fica anotada aqui e vem depois.
 
+- **S9 · Produção:** servidor pronto em 31/12/2026 (P1 a P4, documento 1.57 a 1.60); etiqueta `marco-2026-12-31-s9` e milestone fechado. Falta a revisão com o usuário.
 - **S8 · Estoque:** servidor pronto em 31/12/2026 (P1 a P3, documento 1.54 a 1.56); etiqueta `marco-2026-12-31-s8` e milestone fechado. Falta a revisão com o usuário.
 - **S7 · Compras:** servidor pronto em 31/12/2026 (P1 a P4, documento 1.50 a 1.53); etiqueta `marco-2026-12-31-s7` (sufixo porque a S6 fechou no mesmo dia) e milestone fechado. Falta a revisão com o usuário.
 - **S6 · Privacidade:** servidor pronto em 31/12/2026 (P1 a P5, documento 1.45 a 1.49); etiqueta `marco-2026-12-31` e milestone fechado. Falta a revisão com o usuário.
@@ -69,4 +70,8 @@ Lacunas apontadas pelo QA que não bloquearam o pacote:
 | S9 | P1 · Textos da capa no servidor | #71 | Pronto (PR #75) | c0da0ba |
 | S9 | P2 · Fila de produção | #72 | Pronto (PR #76) | 5e545d8 |
 | S9 | P3 · Baixa dos insumos | #73 | Pronto (PR #77) | a6e9fa7 |
-| S9 | P4 · Ficha de produção em PDF | #74 | Em revisão (PR) | |
+| S9 | P4 · Ficha de produção em PDF | #74 | Pronto (PR #78) | 6e4835d |
+| S10 | P1 · Contas a pagar e despesas | #79 | Em andamento | |
+| S10 | P2 · Pagamento e estorno | #80 | A fazer | |
+| S10 | P3 · Caixa e fluxo | #81 | A fazer | |
+| S10 | P4 · Taxa do cartão (só se a questão 1 for "sim") | #82 | Backlog | |
