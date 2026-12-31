@@ -78,4 +78,4 @@ Painel, relatórios com filtros (AG Grid) e exportação.
 - Painel com número diferente da tela do módulo: uma só função por cálculo e teste cruzado.
 - Consultas pesadas: medir antes de cachear.
 - CSV com dado pessoal: só o necessário e restrito por papel.
-- Prazo cumprido usa a data já remarcada (RN165). **Proposto:** guardar a primeira data prometida (`pedido.entrega_prometida`) no 1º pacote da sprint Front, antes do uso real.
+- Prazo cumprido usa a entrega prevista vigente, já remarcada (RN165). **Definido em 31/12/2026:** não se guarda a primeira data prometida; a data se remarca conforme o sinal pago, o tempo do papeleiro e a compra dos insumos com o sinal.

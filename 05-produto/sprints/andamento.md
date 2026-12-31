@@ -5,7 +5,7 @@ Desde 30/12/2026 (ordem do usuário): as sprints seguem sem parar, com commit, p
 ## Revisões de sprint pendentes
 Desde 31/12/2026 a etiqueta e o fechamento do milestone saem junto com o último pacote (CI verde e QA de acordo); a revisão com o usuário fica anotada aqui e vem depois.
 
-- **S11 · Painel e relatórios:** servidor pronto em 31/12/2026 (P1 a P3, documento 1.64 a 1.66); etiqueta `marco-2026-12-31-s11` e milestone fechado. Falta a revisão com o usuário. Próximo: marco Front (milestone 10), começando pela data prometida original.
+- **S11 · Painel e relatórios:** servidor pronto em 31/12/2026 (P1 a P3, documento 1.64 a 1.66); etiqueta `marco-2026-12-31-s11` e milestone fechado. Falta a revisão com o usuário. Próximo: marco Front (milestone 10).
 - **S10 · Contas a pagar e caixa:** servidor pronto em 31/12/2026 (P1 a P3, documento 1.61 a 1.63); etiqueta `marco-2026-12-31-s10` e milestone fechado; P4 (taxa do cartão) no Backlog até a questão 29. Falta a revisão com o usuário.
 - **S9 · Produção:** servidor pronto em 31/12/2026 (P1 a P4, documento 1.57 a 1.60); etiqueta `marco-2026-12-31-s9` e milestone fechado. Falta a revisão com o usuário.
 - **S8 · Estoque:** servidor pronto em 31/12/2026 (P1 a P3, documento 1.54 a 1.56); etiqueta `marco-2026-12-31-s8` e milestone fechado. Falta a revisão com o usuário.
@@ -30,7 +30,7 @@ Desde 31/12/2026 a etiqueta e o fechamento do milestone saem junto com o último
 - S8 P3: sem teste de chave ausente (422) e de insumo excluído contado. A trava de insumos no recebimento de compra ficou explícita (`ORDER BY id FOR UPDATE`); a corrida apontada pelo QA não foi reproduzida.
 - S8 P2: 503 só declarado na rota de movimento, sem caminho nem teste; Up da migração sem teste com `saida_manual` antiga sem observação (nenhuma rota a criava). Repetir a mesma Idempotency-Key devolve 201 de novo.
 - S8 P1: sem teste dos únicos de `estorna_id`, `chave_idempotencia` e `inventario.chave`, do `contado >= 0` e do Down com movimento de tipo novo (cobrir no P2/P3). Extrato sem papelaria cadastrada dá 500.
-- S11 P3 (arquiteto, Proposto): guardar a data prometida original antes do uso real, no 1º pacote da Front: coluna `pedido.entrega_prometida`; `PreverEntrega` faz `??= data` e `LimparEntrega` zera as duas; o relatório de pedidos ganha o percentual no prazo sobre a original. Sem isso, o "prazo cumprido" do 15.2 mede contra a data já remarcada.
+- S11 P3: a data prometida original não se guarda (Definido pelo usuário em 31/12/2026): a entrega prevista se remarca conforme o sinal, o tempo do papeleiro e a compra dos insumos, e o prazo cumprido mede contra ela.
 - S9 P4: a tela deve enviar x/y resolvidos para os textos em posição automática (a ficha só mostra o centro).
 - S7 P4: o atalho "compra já recebida" (RN81) não tem rota própria; a tela encadeia criar, enviar e receber.
 - S6 P4: definir a CSP do site; o site precisa ler `Retry-After` (429) e mostrar a espera.
@@ -54,6 +54,8 @@ Lacunas apontadas pelo QA que não bloquearam o pacote:
 - S5 P3: duas devoluções com chaves diferentes que somam exatamente o líquido.
 
 ## Defeitos achados de passagem
+
+A lista completa e detalhada dos defeitos, com códigos BUG01 em diante, fica em [bugs.md](bugs.md).
 
 - Dois logins diferentes (contas Keycloak distintas) com o mesmo e-mail dão erro 500 no vínculo da conta (visto pelo dev no S6 P1; não corrigido). Deve virar 409 ou um aviso claro.
 
