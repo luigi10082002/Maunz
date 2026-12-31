@@ -40,6 +40,7 @@ public sealed partial class MaunzDbContext(DbContextOptions<MaunzDbContext> opco
         o.MapEnum<TipoConsumo>("tipo_consumo");
         MapearEnumsPedidos(o);
         MapearEnumsReceber(o);
+        MapearEnumsCompras(o);
         o.MapEnum<TipoArquivo>("tipo_arquivo");
     }
 
@@ -127,6 +128,7 @@ public sealed partial class MaunzDbContext(DbContextOptions<MaunzDbContext> opco
         MapearFichaTecnica(m);
         MapearPedidos(m);
         MapearReceber(m);
+        MapearCompras(m);
         MapearArquivos(m);
         MapearPrivacidade(m);
     }
@@ -203,7 +205,11 @@ public sealed partial class MaunzDbContext(DbContextOptions<MaunzDbContext> opco
 
         m.Entity<InsumoFornecedor>(e =>
         {
-            e.ToTable("insumo_fornecedor", t => t.HasCheckConstraint("ck_insumo_fornecedor_ultimo_custo", "ultimo_custo >= 0"));
+            e.ToTable("insumo_fornecedor", t =>
+            {
+                t.HasCheckConstraint("ck_insumo_fornecedor_ultimo_custo", "ultimo_custo >= 0");
+                t.HasCheckConstraint("ck_insumo_fornecedor_quantidade_por_embalagem", "quantidade_por_embalagem > 0");
+            });
             e.HasKey(x => new { x.InsumoId, x.FornecedorId });
             e.Property(x => x.InsumoId).HasColumnName("insumo_id");
             e.Property(x => x.FornecedorId).HasColumnName("fornecedor_id");
@@ -212,6 +218,7 @@ public sealed partial class MaunzDbContext(DbContextOptions<MaunzDbContext> opco
             e.Property(x => x.CodigoFornecedor).HasColumnName("codigo_fornecedor").HasMaxLength(40);
             e.Property(x => x.UltimoCusto).HasColumnName("ultimo_custo").HasColumnType("numeric(12,4)");
             e.Property(x => x.Preferido).HasColumnName("preferido").HasDefaultValue(false);
+            e.Property(x => x.QuantidadePorEmbalagem).HasColumnName("quantidade_por_embalagem").HasColumnType("numeric(12,3)").HasDefaultValue(1m);
         });
     }
 

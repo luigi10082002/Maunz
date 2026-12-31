@@ -90,3 +90,4 @@ er('er-cadastros', ['cliente', 'fornecedor', 'insumo', 'insumo_fornecedor', 'fic
 er('er-pedido', ['pedido', 'pedido_versao', 'item_versao', 'item_opcao', 'item_consumo', 'item_arquivo'], 'rankdir=LR nodesep=0.3 ranksep=0.8');
 er('er-acomp', ['solicitacao', 'solicitacao_arquivo', 'comentario', 'historico_status'], 'rankdir=LR nodesep=0.3 ranksep=1.1');
 er('er-receber', ['forma_pagamento', 'conta_receber', 'recebimento', 'devolucao'], 'rankdir=LR nodesep=0.3 ranksep=1');
+er('er-compras', ['compra', 'compra_item', 'compra_item_pedido', 'compra_recebimento', 'movimento_estoque'], 'rankdir=LR nodesep=0.3 ranksep=1');

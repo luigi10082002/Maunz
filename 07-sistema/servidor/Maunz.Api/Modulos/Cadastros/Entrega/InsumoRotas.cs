@@ -70,7 +70,7 @@ public sealed class InsumoRotas : IRotas
                             join f in banco.Fornecedores.IgnoreQueryFilters().AsNoTracking() on v.FornecedorId equals f.Id
                             where insumos.Contains(v.InsumoId)
                             orderby f.Nome, f.Id
-                            select new { v.InsumoId, Resposta = new InsumoFornecedorResposta(v.FornecedorId, f.Nome, v.CodigoFornecedor, v.UltimoCusto, v.Preferido) })
+                            select new { v.InsumoId, Resposta = new InsumoFornecedorResposta(v.FornecedorId, f.Nome, v.CodigoFornecedor, v.UltimoCusto, v.Preferido, v.QuantidadePorEmbalagem) })
             .ToListAsync(ct);
         return linhas.ToLookup(l => l.InsumoId, l => l.Resposta);
     }
@@ -181,8 +181,10 @@ public sealed class InsumoRotas : IRotas
                 validacao.Errors.Add(new($"fornecedores[{i}].fornecedorId", "Fornecedor não encontrado ou excluído."));
         if (validacao.Errors.Count > 0) return Respostas.Invalido(validacao);
 
-        var novos = pedidos.Select(f => new InsumoFornecedor(id, f.FornecedorId!.Value, f.CodigoFornecedor, f.UltimoCusto, f.Preferido)).ToList();
         var atuais = await banco.InsumoFornecedores.AsNoTracking().Where(v => v.InsumoId == id).ToListAsync(ct);
+        // Sem a embalagem no corpo, fica a que já estava: quem não conhece o campo não a apaga. Ligação nova começa em 1.
+        var novos = pedidos.Select(f => new InsumoFornecedor(id, f.FornecedorId!.Value, f.CodigoFornecedor, f.UltimoCusto, f.Preferido,
+            f.QuantidadePorEmbalagem ?? atuais.FirstOrDefault(a => a.FornecedorId == f.FornecedorId)?.QuantidadePorEmbalagem ?? 1m)).ToList();
         if (!MesmaLista(atuais, novos))
         {
             // Apaga e regrava na mesma transação; a versão do insumo serve de trava contra dois PUTs ao mesmo tempo.
@@ -205,5 +207,5 @@ public sealed class InsumoRotas : IRotas
 
     private static bool MesmaLista(List<InsumoFornecedor> atuais, List<InsumoFornecedor> novos) =>
         atuais.Count == novos.Count && novos.All(n => atuais.Any(a => a.FornecedorId == n.FornecedorId
-            && a.CodigoFornecedor == n.CodigoFornecedor && a.UltimoCusto == n.UltimoCusto && a.Preferido == n.Preferido));
+            && a.CodigoFornecedor == n.CodigoFornecedor && a.UltimoCusto == n.UltimoCusto && a.Preferido == n.Preferido && a.QuantidadePorEmbalagem == n.QuantidadePorEmbalagem));
 }

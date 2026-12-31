@@ -1350,6 +1350,8 @@ export interface components {
             /** Format: double */
             ultimoCusto: null | number | string;
             preferido: boolean;
+            /** Format: double */
+            quantidadePorEmbalagem?: null | number | string;
         };
         InsumoFornecedoresEntrada: {
             fornecedores: null | components["schemas"]["InsumoFornecedorEntrada"][];
@@ -1364,6 +1366,8 @@ export interface components {
             /** Format: double */
             ultimoCusto: null | number | string;
             preferido: boolean;
+            /** Format: double */
+            quantidadePorEmbalagem: number | string;
         };
         InsumoResposta: {
             /** Format: uuid */
