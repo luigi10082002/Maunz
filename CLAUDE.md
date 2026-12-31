@@ -33,7 +33,7 @@ Definido pelo usuário em 20/12/2026: uma sprint por módulo do ERP (ordem no ca
 - **Início da sprint:** o arquiteto detalha as issues; o usuário aprova.
 - **Cada pacote de alterações** (uma issue ou um grupo pequeno): branch `sprint/sN-modulo`, commits que citam a issue (`#n`) e um *pull request* para `main` com `Closes #n`, usando `.github/pull_request_template.md`. Só entra em `main` com o GitHub Actions verde e o QA de acordo; cumpridas essas duas condições, a sessão principal faz o merge sem pedir de novo (autorizado pelo usuário em 20/12/2026).
 - **Registro:** cada pacote entra no `CHANGELOG.md` e numa nova versão do documento.
-- **Fim da sprint:** revisão com o usuário, etiqueta `marco-AAAA-MM-DD` e milestone fechado.
+- **Fim da sprint:** quando o último pacote entra em `main` (GitHub Actions verde e QA de acordo), a sessão principal cria a etiqueta `marco-AAAA-MM-DD` e fecha o milestone sem pedir de novo (autorizado pelo usuário em 31/12/2026). A revisão com o usuário vem depois, sem bloquear a próxima sprint.
 
 ## Equipe de subagentes
 
