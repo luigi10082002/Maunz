@@ -10,7 +10,9 @@ namespace Maunz.Api.Modulos.Pedidos.Dominio;
 /// </summary>
 public sealed record CatalogoDoModelo(Modelo Modelo, Papel Papel, IReadOnlyList<Parte> Partes, IReadOnlyList<Opcao> Opcoes,
     IReadOnlyList<AreaPersonalizavel> Areas, IReadOnlyList<Incompatibilidade> Incompatibilidades, IReadOnlyList<Dependencia> Dependencias,
-    IReadOnlyList<FichaTecnicaItem> FichaVigente);
+    IReadOnlyList<FichaTecnicaItem> FichaVigente, IReadOnlyList<FonteDaArea>? Fontes = null);
+
+public sealed record FonteDaArea(Guid AreaId, Guid FonteId);
 
 /// <summary>Medidas, papel, preço e limites copiados para o item.</summary>
 public sealed record CopiaModelo(string Nome, string TipoPeca, string Encadernacao, decimal PrecoBase, MedidasModelo Medidas, CopiaPapel Papel, IReadOnlyList<CopiaArea> Areas);
@@ -37,17 +39,20 @@ public static class MontagemItem
         erros.AddRange(CombinacoesModelo.ValidarEscolhas(escolhas.Select(e => e.Opcao.Id).ToHashSet(),
             [.. catalogo.Incompatibilidades.Select(i => new IncompatibilidadeProposta(i.OpcaoAId, i.OpcaoBId, i.Mensagem))],
             [.. catalogo.Dependencias.Select(d => new DependenciaProposta(d.OpcaoId, d.RequerOpcaoId))]));
-        ConferirFundos(catalogo, PersonalizacaoGravada.Ler(personalizacao), erros);
+        var lida = PersonalizacaoGravada.Ler(personalizacao);
+        ConferirFundos(catalogo, lida, erros);
+        var comElastico = TemElastico(catalogo.FichaVigente, escolhas.Select(e => e.Opcao.Id).ToHashSet());
+        TextosDaCapa.Conferir(catalogo, lida.Itens ?? [], comElastico, erros);
         if (erros.Count > 0) return (null, erros);
 
         var modelo = catalogo.Modelo;
         var papel = PapelEscolhido(catalogo, escolhas);
         var contexto = new ContextoFormula(modelo.AlturaCapaMm, modelo.Folhas, papel.EspessuraFolhaMm, modelo.EspessuraCapaMm);
-        decimal? corte = TemElastico(catalogo.FichaVigente, escolhas.Select(e => e.Opcao.Id).ToHashSet())
+        decimal? corte = comElastico
             ? Math.Round(CorteElastico.Mm(contexto), 1, MidpointRounding.AwayFromZero)
             : null;
 
-        return (new ItemVersao(modelo.Id, sequencia, quantidade, JsonSerializer.Serialize(Copiar(catalogo, papel), Json), personalizacao,
+        return (new ItemVersao(modelo.Id, sequencia, quantidade, JsonSerializer.Serialize(Copiar(catalogo, papel), Json), lida.SemTextosVazios().Escrever(),
             Math.Round(CorteElastico.GrossuraMm(contexto), 2, MidpointRounding.AwayFromZero), corte,
             Precos.Unitario(modelo.PrecoBase, escolhas.Select(e => e.Opcao.Acrescimo)),
             escolhas.Select(e => new ItemOpcao(e.Parte.Codigo, e.Opcao.Id, e.Opcao.Nome, e.Opcao.Acrescimo))), erros);

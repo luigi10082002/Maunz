@@ -84,3 +84,5 @@ Cada pacote de alterações entra aqui, do mais novo para o mais antigo, com a s
 - Documento 1.55: Sprint 8, P2.
 - S8 P3 (#67): inventário no servidor (`POST` e `GET /api/v1/estoque/inventarios`): a contagem ajusta só as diferenças e é recusada inteira (409) se o saldo mudou. Sprint 8 concluída no servidor.
 - Documento 1.56: Sprint 8, P3.
+- S9 P1 (#71): textos da capa guardados e conferidos no servidor (`PUT /api/v1/pedidos/{id}/itens`): área segura, limites, fontes e cores; sem a lista os textos ficam, e lista vazia apaga. Sem mudança de tabela.
+- Documento 1.57: Sprint 9, P1.

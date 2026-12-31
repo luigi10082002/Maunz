@@ -1250,6 +1250,12 @@ export interface components {
             /** Format: date-time */
             criadoEm: string;
         };
+        CaixaEntrada: {
+            /** Format: double */
+            larguraMm?: null | number | string;
+            /** Format: double */
+            alturaMm?: null | number | string;
+        };
         CancelamentoEntrada: {
             motivo: null | string;
             /** Format: int32 */
@@ -1468,6 +1474,10 @@ export interface components {
             /** Format: int32 */
             versao?: null | number | string;
         };
+        CoresEntrada: {
+            letra?: null | string;
+            fundo?: null | string;
+        };
         DependenciaEntrada: {
             /** Format: uuid */
             opcaoId: null | string;
@@ -1518,6 +1528,22 @@ export interface components {
             /** Format: double */
             acrescimo: number | string;
             fixa: boolean;
+        };
+        EspacamentoEntrada: {
+            /** Format: double */
+            letras?: null | number | string;
+            /** Format: double */
+            linhas?: null | number | string;
+        };
+        EstiloEntrada: {
+            /** @default false */
+            negrito: boolean;
+            /** @default false */
+            italico: boolean;
+            /** @default false */
+            sublinhado: boolean;
+            /** @default false */
+            maiusculas: boolean;
         };
         EstornoDeMovimentoEntrada: {
             motivo: null | string;
@@ -2286,6 +2312,18 @@ export interface components {
         PersonalizacaoEntrada: {
             queroAlgoDiferente: null | string;
             fundos?: null | components["schemas"]["FundosEntrada"];
+            itens?: null | components["schemas"]["TextoEntrada"][];
+        };
+        PosicaoEntrada: {
+            tipo?: null | string;
+            /** Format: double */
+            xMm?: null | number | string;
+            /** Format: double */
+            yMm?: null | number | string;
+            /** Format: int32 */
+            coluna?: null | number | string;
+            /** Format: int32 */
+            linha?: null | number | string;
         };
         PrevisaoResposta: {
             /** Format: uuid */
@@ -2422,6 +2460,26 @@ export interface components {
             aceitoEm: null | string;
             /** Format: int16 */
             versaoAceita: null | number | string;
+        };
+        TextoEntrada: {
+            id?: null | string;
+            tipo?: null | string;
+            face?: null | string;
+            conteudo?: null | string;
+            fonte?: null | string;
+            /** Format: double */
+            tamanhoMm?: null | number | string;
+            cores?: null | components["schemas"]["CoresEntrada"];
+            /** Format: double */
+            giro?: null | number | string;
+            posicao?: null | components["schemas"]["PosicaoEntrada"];
+            caixa?: null | components["schemas"]["CaixaEntrada"];
+            estilo?: null | components["schemas"]["EstiloEntrada"];
+            alinhar?: null | string;
+            espacamento?: null | components["schemas"]["EspacamentoEntrada"];
+            efeito?: null | string;
+            /** Format: double */
+            opacidade?: null | number | string;
         };
         UsuarioNaListaResposta: {
             /** Format: uuid */

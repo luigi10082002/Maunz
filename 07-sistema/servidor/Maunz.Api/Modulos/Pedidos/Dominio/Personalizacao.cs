@@ -20,7 +20,8 @@ public sealed record FundosGravados(
 public sealed record PersonalizacaoGravada(
     [property: JsonPropertyName("versao_formato")] int VersaoFormato,
     [property: JsonPropertyName("quero_algo_diferente"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? QueroAlgoDiferente,
-    [property: JsonPropertyName("fundos"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] FundosGravados? Fundos = null)
+    [property: JsonPropertyName("fundos"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] FundosGravados? Fundos = null,
+    [property: JsonPropertyName("itens"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] IReadOnlyList<TextoGravado>? Itens = null)
 {
     public static PersonalizacaoGravada Ler(string json) => JsonSerializer.Deserialize<PersonalizacaoGravada>(json)!;
 
@@ -33,13 +34,25 @@ public sealed record PersonalizacaoGravada(
         if (Fundos?.Verso is { } verso) yield return (FacePeca.Verso, verso);
     }
 
-    /// <summary>Só as fotos das faces aceitas.</summary>
-    public PersonalizacaoGravada SoNasFaces(Func<FacePeca, bool> aceita)
+    /// <summary>Só as fotos e os textos das faces aceitas.</summary>
+    public PersonalizacaoGravada SoNasFaces(Func<FacePeca, TipoArea, bool> aceita)
     {
-        var frente = aceita(FacePeca.Frente) ? Fundos?.Frente : null;
-        var verso = aceita(FacePeca.Verso) ? Fundos?.Verso : null;
-        return this with { Fundos = frente is null && verso is null ? null : new(frente, verso) };
+        var frente = aceita(FacePeca.Frente, TipoArea.Imagem) ? Fundos?.Frente : null;
+        var verso = aceita(FacePeca.Verso, TipoArea.Imagem) ? Fundos?.Verso : null;
+        var textos = Itens?.Where(t => TextoGravado.LerFace(t.Face) is { } face && aceita(face, TipoArea.Texto)).ToList();
+        return this with { Fundos = frente is null && verso is null ? null : new(frente, verso), Itens = textos is { Count: > 0 } ? textos : null };
     }
+
+    /// <summary>Sem os textos vazios, que não são guardados.</summary>
+    public PersonalizacaoGravada SemTextosVazios()
+    {
+        var textos = Itens?.Where(t => !t.Vazio).ToList();
+        return this with { Itens = textos is { Count: > 0 } ? textos : null };
+    }
+
+    /// <summary>A igualdade do registro compara a lista de textos por referência.</summary>
+    public bool MesmoConteudo(PersonalizacaoGravada outra) =>
+        this with { Itens = null } == outra with { Itens = null } && (Itens ?? []).SequenceEqual(outra.Itens ?? []);
 
     public IEnumerable<Guid> ArquivoIds() => PorFace().Select(f => f.Fundo.ArquivoId).Distinct();
 }

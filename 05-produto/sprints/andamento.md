@@ -5,12 +5,14 @@ Desde 30/12/2026 (ordem do usuário): as sprints seguem sem parar, com commit, p
 ## Revisões de sprint pendentes
 Desde 31/12/2026 a etiqueta e o fechamento do milestone saem junto com o último pacote (CI verde e QA de acordo); a revisão com o usuário fica anotada aqui e vem depois.
 
+- **S8 · Estoque:** servidor pronto em 31/12/2026 (P1 a P3, documento 1.54 a 1.56); etiqueta `marco-2026-12-31-s8` e milestone fechado. Falta a revisão com o usuário.
 - **S7 · Compras:** servidor pronto em 31/12/2026 (P1 a P4, documento 1.50 a 1.53); etiqueta `marco-2026-12-31-s7` (sufixo porque a S6 fechou no mesmo dia) e milestone fechado. Falta a revisão com o usuário.
 - **S6 · Privacidade:** servidor pronto em 31/12/2026 (P1 a P5, documento 1.45 a 1.49); etiqueta `marco-2026-12-31` e milestone fechado. Falta a revisão com o usuário.
 - **S5 · Contas a receber:** revisada e aprovada pelo usuário em 30/12/2026; etiqueta `marco-2026-12-30` e milestone fechado.
 
 ## Para a sprint de front
 
+- S9 P1: sem teste de `caixa` ausente e de giro, opacidade e espaçamentos fora da faixa; as faixas de opacidade (0,1 a 1), espaço entre letras (-0,05 a 0,6) e entre linhas (0,8 a 2,4) não vêm do protótipo: conferir na sprint de front com o editor de textos.
 - S8 P3: sem teste de chave ausente (422) e de insumo excluído contado. A trava de insumos no recebimento de compra ficou explícita (`ORDER BY id FOR UPDATE`); a corrida apontada pelo QA não foi reproduzida.
 - S8 P2: 503 só declarado na rota de movimento, sem caminho nem teste; Up da migração sem teste com `saida_manual` antiga sem observação (nenhuma rota a criava). Repetir a mesma Idempotency-Key devolve 201 de novo.
 - S8 P1: sem teste dos únicos de `estorna_id`, `chave_idempotencia` e `inventario.chave`, do `contado >= 0` e do Down com movimento de tipo novo (cobrir no P2/P3). Extrato sem papelaria cadastrada dá 500.
@@ -59,4 +61,8 @@ Lacunas apontadas pelo QA que não bloquearam o pacote:
 | S7 | P4 · Recebimento e entrada no estoque | #60 | Pronto (PR #64) | f498c43 |
 | S8 | P1 · Saldo, extrato e estoque baixo | #65 | Pronto (PR #68) | 9e9eb73 |
 | S8 | P2 · Saídas, perdas, sobras e estorno | #66 | Pronto (PR #69) | 279af3f |
-| S8 | P3 · Inventário | #67 | Em revisão (PR) | |
+| S8 | P3 · Inventário | #67 | Pronto (PR #70) | f2782ee |
+| S9 | P1 · Textos da capa no servidor | #71 | Em revisão (PR) | |
+| S9 | P2 · Fila de produção | #72 | A fazer | |
+| S9 | P3 · Baixa dos insumos | #73 | A fazer | |
+| S9 | P4 · Ficha de produção em PDF | #74 | A fazer | |

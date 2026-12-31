@@ -35,6 +35,10 @@ public sealed class CatalogoDosItens(MaunzDbContext banco)
         var ficha = await banco.FichaItens.AsNoTracking()
             .Where(i => banco.Fichas.Any(f => f.Id == i.FichaId && f.ModeloId == modeloId && f.Vigente))
             .ToListAsync(ct);
-        return new(modelo, papel, partes, opcoes, areas, incompatibilidades, dependencias, ficha);
+        var areaIds = areas.Select(a => a.Id).ToList();
+        var fontes = await banco.AreaFontes.AsNoTracking().Where(a => areaIds.Contains(a.AreaId))
+            .Select(a => new FonteDaArea(a.AreaId, a.FonteId))
+            .ToListAsync(ct);
+        return new(modelo, papel, partes, opcoes, areas, incompatibilidades, dependencias, ficha, fontes);
     }
 }

@@ -10,7 +10,7 @@ Um pedido vai do aceite à entrega pelo sistema, com fila, ficha e baixa dos ins
 **Fora:** arquivo de impressão com sangria (RF32, "Depois", etapa 11), agenda de máquinas, custo de mão de obra, telas.
 
 **Já existe:** `grossura_mm`, `corte_elastico_mm` e `item_consumo` gravados; a rota de situação vem na S5.
-**Lacuna:** o servidor só aceita `fundos` e `quero_algo_diferente` na personalização; **os textos da capa (Apêndice B) não são guardados**. Sem isso a ficha sai incompleta.
+**Lacuna (fechada no P1):** o servidor só aceitava `fundos` e `quero_algo_diferente` na personalização; **os textos da capa (Apêndice B) não são guardados**. Sem isso a ficha sai incompleta.
 
 ## 2. Itens do documento
 
@@ -47,6 +47,8 @@ Papel: papeleiro.
 ## 5. Pacotes
 
 ### P1 · Textos da capa no servidor
+**Feito em 31/12/2026** (#71, documento 1.57; só servidor). RN137 a RN139 e CA196 a CA198, propostos. A fonte é o id do cadastro; a caixa de cada texto vem da tela (`caixa {larguraMm, alturaMm}`), porque o servidor não mede texto.
+
 `modulo:producao`, `tipo:historia`. Levar regras de `textos.js` para C# puro: área segura, limite por face, caracteres, fontes e cores permitidas. Pode ser antecipado para antes do editor de textos da sprint Front.
 
 - CA89: Testes: `textos_salvos_voltam_iguais`, `sem_textos_no_put_mantem`.
