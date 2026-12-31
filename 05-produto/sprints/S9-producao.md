@@ -72,6 +72,8 @@ Papel: papeleiro.
 - CA134: fluxo completo do aceite à entrega (pronto da etapa 8). Teste: `fluxo_completo`.
 
 ### P4 · Ficha de produção em PDF
+**Feito em 31/12/2026** (#74, documento 1.60; só servidor, sem migração). RN144, RN145, CA202 e CA203, propostos. A ratificar: sem nome do cliente; versão = número da versão vigente; reimpressão em pedido entregue; posição automática indicativa. Falta medir o tempo (RNF05). **Sprint 9 concluída no servidor**; telas no marco Front.
+
 `modulo:producao`, `tipo:historia`. QuestPDF: medidas, grossura, wire-o, corte do elástico, adicionais, opções, textos (posição em mm, fonte, cor), miniatura 2D das faces e fotos de tela, número e versão do pedido. O servidor não gera imagem 3D.
 
 - CA01, CA27, CA29: Testes: `ficha_contem_grossura_corte_wireo` (ler o texto do PDF).

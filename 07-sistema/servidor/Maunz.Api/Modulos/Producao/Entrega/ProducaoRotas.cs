@@ -3,6 +3,8 @@ using Maunz.Api.Infra;
 using Maunz.Api.Infra.Banco;
 using Maunz.Api.Infra.Entrega;
 using Maunz.Api.Infra.Rastro;
+using Maunz.Api.Modulos.Arquivos.Aplicacao;
+using Maunz.Api.Modulos.Producao.Aplicacao;
 using Maunz.Api.Modulos.Cadastros.Entrega;
 using Maunz.Api.Modulos.Pedidos.Dominio;
 using Maunz.Api.Modulos.Pedidos.Entrega;
@@ -40,6 +42,68 @@ public sealed class ProducaoRotas : IRotas
             .ProducesProblem(StatusCodes.Status404NotFound)
             .ProducesProblem(StatusCodes.Status409Conflict)
             .ProducesValidationProblem(StatusCodes.Status422UnprocessableEntity);
+
+        rotas.MapPost("/api/v1/pedidos/{id:guid}/ficha", Ficha)
+            .RequireAuthorization("papeleiro")
+            .AddEndpointFilter<UsuarioAtualFiltro>()
+            .WithTags("Produção")
+            .WithName("FichaDeProducao")
+            .WithSummary("PDF da ficha de produção, gerado na hora e não guardado (RN89). Só com o sinal pago em diante.")
+            .Produces<Stream>(StatusCodes.Status200OK, "application/pdf")
+            .ProducesProblem(StatusCodes.Status401Unauthorized)
+            .ProducesProblem(StatusCodes.Status403Forbidden)
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status409Conflict)
+            .ProducesProblem(StatusCodes.Status503ServiceUnavailable);
+    }
+
+    /// <summary>
+    /// "Fechado" para a ficha é o sinal pago em diante, como na fila (RN141): antes dele a peça não pode ser produzida.
+    /// Entregue continua valendo, para reimprimir ou refazer.
+    /// </summary>
+    private static readonly StatusPedido[] ComFicha = [.. Pedido.NaFila, StatusPedido.Entregue];
+
+    private static async Task<IResult> Ficha(Guid id, MaunzDbContext banco, Armazenamento armazenamento, HttpContext http,
+        ILogger<ProducaoRotas> log, CancellationToken ct)
+    {
+        var pedido = await banco.Pedidos.AsNoTracking().SingleOrDefaultAsync(p => p.Id == id, ct);
+        if (pedido is null) return PedidoRotas.NaoEncontrado();
+        if (!ComFicha.Contains(pedido.Status)) return PedidoFluxoRotas.Recusado("A ficha sai depois do sinal pago.");
+
+        var versao = await banco.PedidoVersoes.AsNoTracking().Include(v => v.Itens).ThenInclude(i => i.Opcoes).AsSplitQuery()
+            .SingleAsync(v => v.Id == pedido.VersaoVigenteId, ct);
+        var personalizacoes = versao.Itens.ToDictionary(i => i.Id, i => PersonalizacaoGravada.Ler(i.Personalizacao));
+        var modelos = versao.Itens.Select(i => i.ModeloId).Distinct().ToList();
+        var partes = await banco.Partes.AsNoTracking().Where(p => modelos.Contains(p.ModeloId))
+            .ToDictionaryAsync(p => (p.ModeloId, p.Codigo), p => p.Nome, ct);
+        var idsDasFontes = personalizacoes.Values.SelectMany(p => p.Itens ?? [])
+            .Select(t => Guid.TryParse(t.Fonte, out var fonte) ? fonte : Guid.Empty).Distinct().ToList();
+        var fontes = await banco.Fontes.AsNoTracking().Where(f => idsDasFontes.Contains(f.Id))
+            .ToDictionaryAsync(f => f.Id.ToString(), f => f.Nome, StringComparer.OrdinalIgnoreCase, ct);
+        var idsDasFotos = personalizacoes.Values.SelectMany(p => p.ArquivoIds()).Distinct().ToList();
+        var guardadas = await banco.Arquivos.AsNoTracking().Where(a => idsDasFotos.Contains(a.Id) && a.ExcluidoEm == null)
+            .Select(a => new { a.Id, a.Chave }).ToListAsync(ct);
+
+        var fotos = new Dictionary<Guid, byte[]>();
+        try
+        {
+            foreach (var foto in guardadas)
+            {
+                // Registrada e sem objeto (cópia restaurada, por exemplo): sai como a apagada, com aviso.
+                using var objeto = await armazenamento.AbrirAsync(foto.Chave, ct);
+                if (objeto is not null) fotos[foto.Id] = await FichaDeProducao.MiniaturaAsync(objeto.ResponseStream, ct);
+            }
+        }
+        catch (Exception erro) when (!ct.IsCancellationRequested)
+        {
+            log.LogError(erro, "Não foi possível ler as fotos da ficha do pedido {Pedido}.", id);
+            http.Response.Headers.RetryAfter = "5";
+            return Results.Problem(title: "Não foi possível ler as fotos agora. Tente de novo em instantes.",
+                statusCode: StatusCodes.Status503ServiceUnavailable);
+        }
+
+        var pdf = FichaDeProducao.Gerar(new(pedido.Numero, versao.Numero, [.. versao.Itens.OrderBy(i => i.Sequencia)], partes, fontes, fotos));
+        return Results.File(pdf, "application/pdf", $"ficha-pedido-{pedido.Numero}-v{versao.Numero}.pdf");
     }
 
     private static async Task<IResult> Fila(MaunzDbContext banco, TimeProvider relogio, CancellationToken ct, string? status = null,

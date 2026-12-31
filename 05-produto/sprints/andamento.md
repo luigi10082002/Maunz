@@ -12,12 +12,14 @@ Desde 31/12/2026 a etiqueta e o fechamento do milestone saem junto com o último
 
 ## Para a sprint de front
 
+- S9 P4: a miniatura só é conferida pela contagem de imagens; sem teste de 404 em pedido inexistente nem de fonte não cadastrada; tempo da ficha com fotos (RNF05) não medido. Licença do QuestPDF a confirmar antes de distribuir (questão 5 da S9).
 - S9 P3: sem teste de concorrência real da trava dos insumos na baixa; repetir a mudança para "Em produção" responde antes de conferir a versão (vem da S5).
 - S9 P2: sem teste no banco do CHECK de prioridade (10), do único `movimento_estoque_baixa_unica` e do CHECK inverso (item sem `saida_producao`); sem teste de ordem com entrega prevista nula nem de paginação inválida. Cobrir no P3.
 - S9 P1: sem teste de `caixa` ausente e de giro, opacidade e espaçamentos fora da faixa; as faixas de opacidade (0,1 a 1), espaço entre letras (-0,05 a 0,6) e entre linhas (0,8 a 2,4) não vêm do protótipo: conferir na sprint de front com o editor de textos.
 - S8 P3: sem teste de chave ausente (422) e de insumo excluído contado. A trava de insumos no recebimento de compra ficou explícita (`ORDER BY id FOR UPDATE`); a corrida apontada pelo QA não foi reproduzida.
 - S8 P2: 503 só declarado na rota de movimento, sem caminho nem teste; Up da migração sem teste com `saida_manual` antiga sem observação (nenhuma rota a criava). Repetir a mesma Idempotency-Key devolve 201 de novo.
 - S8 P1: sem teste dos únicos de `estorna_id`, `chave_idempotencia` e `inventario.chave`, do `contado >= 0` e do Down com movimento de tipo novo (cobrir no P2/P3). Extrato sem papelaria cadastrada dá 500.
+- S9 P4: a tela deve enviar x/y resolvidos para os textos em posição automática (a ficha só mostra o centro).
 - S7 P4: o atalho "compra já recebida" (RN81) não tem rota própria; a tela encadeia criar, enviar e receber.
 - S6 P4: definir a CSP do site; o site precisa ler `Retry-After` (429) e mostrar a espera.
 
@@ -66,5 +68,5 @@ Lacunas apontadas pelo QA que não bloquearam o pacote:
 | S8 | P3 · Inventário | #67 | Pronto (PR #70) | f2782ee |
 | S9 | P1 · Textos da capa no servidor | #71 | Pronto (PR #75) | c0da0ba |
 | S9 | P2 · Fila de produção | #72 | Pronto (PR #76) | 5e545d8 |
-| S9 | P3 · Baixa dos insumos | #73 | Em revisão (PR) | |
-| S9 | P4 · Ficha de produção em PDF | #74 | A fazer | |
+| S9 | P3 · Baixa dos insumos | #73 | Pronto (PR #77) | a6e9fa7 |
+| S9 | P4 · Ficha de produção em PDF | #74 | Em revisão (PR) | |

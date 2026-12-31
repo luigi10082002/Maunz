@@ -116,6 +116,19 @@ public static class TextosDaCapa
         if (t.Espacamento.Linhas is < 0.8m or > 2.4m) erro("espacamento.linhas", "O espaço entre linhas vai de 0,8 a 2,4.");
     }
 
+    /// <summary>A área de texto do catálogo, menos a faixa do elástico: bordas em mm a partir do canto superior esquerdo da face.</summary>
+    public static (double X0, double X1, double Y0, double Y1) AreaSegura(FacePeca face, decimal xMm, decimal yMm, decimal larguraMm,
+        decimal alturaMm, decimal larguraCapaMm, bool comElastico)
+    {
+        double x0 = (double)xMm, x1 = x0 + (double)larguraMm, y0 = (double)yMm, y1 = y0 + (double)alturaMm;
+        if (comElastico)
+        {
+            if (face == FacePeca.Frente) x1 = Math.Min(x1, (double)(larguraCapaMm - MargemDoElasticoMm));
+            else x0 = Math.Max(x0, (double)MargemDoElasticoMm);
+        }
+        return (x0, x1, y0, y1);
+    }
+
     /// <summary>A caixa girada precisa caber na área segura: a do catálogo, menos a faixa do elástico.</summary>
     private static void ConferirPosicao(Modelo modelo, AreaPersonalizavel area, TextoGravado t, bool comElastico, Action<string, string> erro)
     {
@@ -131,12 +144,7 @@ public static class TextosDaCapa
         if (p.Tipo == "livre" && !area.PosicaoLivre) { erro("posicao", "Neste modelo o texto não pode ser movido livremente."); return; }
         if (t.Caixa is not { LarguraMm: > 0m, AlturaMm: > 0m } caixa) { erro("caixa", "Informe a largura e a altura do texto."); return; }
 
-        double x0 = (double)area.XMm, x1 = x0 + (double)area.LarguraMm, y0 = (double)area.YMm, y1 = y0 + (double)area.AlturaMm;
-        if (comElastico)
-        {
-            if (area.Face == FacePeca.Frente) x1 = Math.Min(x1, (double)(modelo.LarguraCapaMm - MargemDoElasticoMm));
-            else x0 = Math.Max(x0, (double)MargemDoElasticoMm);
-        }
+        var (x0, x1, y0, y1) = AreaSegura(area.Face, area.XMm, area.YMm, area.LarguraMm, area.AlturaMm, modelo.LarguraCapaMm, comElastico);
         var rad = (double)t.Giro * Math.PI / 180;
         double cos = Math.Abs(Math.Cos(rad)), sen = Math.Abs(Math.Sin(rad)), w = (double)caixa.LarguraMm, h = (double)caixa.AlturaMm;
         double meiaLargura = (w * cos + h * sen) / 2, meiaAltura = (w * sen + h * cos) / 2;
