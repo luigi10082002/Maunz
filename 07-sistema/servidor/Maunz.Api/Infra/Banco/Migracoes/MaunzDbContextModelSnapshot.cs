@@ -1338,6 +1338,10 @@ namespace Maunz.Api.Infra.Banco.Migracoes
                         .HasColumnType("uuid")
                         .HasColumnName("inventario_id");
 
+                    b.Property<Guid?>("ItemId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("item_id");
+
                     b.Property<string>("Observacao")
                         .HasColumnType("text")
                         .HasColumnName("observacao");
@@ -1374,6 +1378,11 @@ namespace Maunz.Api.Infra.Banco.Migracoes
                     b.HasIndex("InsumoId", "CriadoEm")
                         .HasDatabaseName("movimento_estoque_insumo");
 
+                    b.HasIndex("ItemId", "InsumoId")
+                        .IsUnique()
+                        .HasDatabaseName("movimento_estoque_baixa_unica")
+                        .HasFilter("item_id IS NOT NULL AND estorna_id IS NULL");
+
                     b.HasIndex(new[] { "InsumoId" }, "movimento_estoque_saldo");
 
                     NpgsqlIndexBuilderExtensions.IncludeProperties(b.HasIndex(new[] { "InsumoId" }, "movimento_estoque_saldo"), new[] { "Quantidade" });
@@ -1383,6 +1392,8 @@ namespace Maunz.Api.Infra.Banco.Migracoes
                             t.HasCheckConstraint("ck_movimento_estoque_custo_unitario", "custo_unitario >= 0");
 
                             t.HasCheckConstraint("ck_movimento_estoque_estorno", "(tipo::text = 'estorno') = (estorna_id IS NOT NULL)");
+
+                            t.HasCheckConstraint("ck_movimento_estoque_item", "(tipo::text = 'saida_producao') = (item_id IS NOT NULL)");
 
                             t.HasCheckConstraint("ck_movimento_estoque_motivo", "tipo::text NOT IN ('saida_manual', 'perda', 'ajuste', 'estorno') OR btrim(coalesce(observacao, '')) <> ''");
 
@@ -1824,6 +1835,12 @@ namespace Maunz.Api.Infra.Banco.Migracoes
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityAlwaysColumn(b.Property<int>("Numero"));
 
+                    b.Property<short>("Prioridade")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("smallint")
+                        .HasDefaultValue((short)0)
+                        .HasColumnName("prioridade");
+
                     b.Property<StatusPedido>("Status")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("status_pedido")
@@ -1865,8 +1882,15 @@ namespace Maunz.Api.Infra.Banco.Migracoes
                     b.HasIndex("Status", "AtualizadoEm")
                         .HasDatabaseName("pedido_status");
 
+                    b.HasIndex("Status", "Prioridade", "EntregaPrevista")
+                        .IsDescending(false, true, false)
+                        .HasDatabaseName("pedido_fila")
+                        .HasFilter("status IN ('sinal_pago', 'em_producao', 'pronto')");
+
                     b.ToTable("pedido", null, t =>
                         {
+                            t.HasCheckConstraint("ck_pedido_prioridade", "prioridade BETWEEN 0 AND 9");
+
                             t.HasCheckConstraint("ck_pedido_versao", "versao > 0");
                         });
                 });
@@ -2873,6 +2897,11 @@ namespace Maunz.Api.Infra.Banco.Migracoes
                     b.HasOne("Maunz.Api.Modulos.Estoque.Dominio.Inventario", null)
                         .WithMany()
                         .HasForeignKey("InventarioId")
+                        .OnDelete(DeleteBehavior.NoAction);
+
+                    b.HasOne("Maunz.Api.Modulos.Pedidos.Dominio.ItemVersao", null)
+                        .WithMany()
+                        .HasForeignKey("ItemId")
                         .OnDelete(DeleteBehavior.NoAction);
                 });
 

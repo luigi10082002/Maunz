@@ -225,10 +225,20 @@ await falha('apagar movimento', `delete from movimento_estoque`);
 await falha('esvaziar o livro de estoque', `truncate movimento_estoque`);
 // Estoque: sinal por tipo, motivo, estorno único e contagem
 const me = (tipo, q, obs = 'null', extra = '', val = '') => `insert into movimento_estoque(insumo_id,tipo,quantidade,custo_unitario,observacao${extra}) select id,'${tipo}',${q},0,${obs}${val} from insumo where nome='Elástico 7 mm'`;
-for (const [tipo, certo] of [['saida_manual', -1], ['perda', -1], ['sobra', 1], ['saida_producao', -1]]) {
+for (const [tipo, certo] of [['saida_manual', -1], ['perda', -1], ['sobra', 1]]) {
   await ok(`movimento ${tipo}`, me(tipo, certo, "'motivo'"));
   await falha(`${tipo} com o sinal trocado`, me(tipo, -certo, "'motivo'"));
 }
+// Baixa de produção: exige o item e acontece uma vez (RN86)
+const baixa = (q) => me('saida_producao', q, 'null', ',item_id', ',(select id from item_versao limit 1)');
+await falha('baixa com o sinal trocado', baixa(1));
+await falha('baixa sem o item', me('saida_producao', -1));
+await falha('item em movimento que não é baixa', me('sobra', 1, 'null', ',item_id', ',(select id from item_versao limit 1)'));
+await ok('baixa do item', baixa(-1));
+await falha('baixa repetida do mesmo item e insumo', baixa(-1));
+await ok('prioridade 9 na fila', `update pedido set prioridade=9 where numero=1`);
+await falha('prioridade 10', `update pedido set prioridade=10 where numero=1`);
+await falha('prioridade negativa', `update pedido set prioridade=-1 where numero=1`);
 await falha('entrada de compra negativa', me('entrada_compra', -1));
 await ok('ajuste para mais', me('ajuste', 1, "'contagem'"));
 await ok('ajuste para menos', me('ajuste', -1, "'contagem'"));

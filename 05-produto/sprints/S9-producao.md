@@ -56,6 +56,8 @@ Papel: papeleiro.
 - CA130: `fonte_nao_permitida_422`, `caracteres_acima_422`, `texto_vazio_descartado`, `versao_aceita_imutavel`, `alteracao_repete_textos`.
 
 ### P2 · Fila de produção
+**Feito em 31/12/2026** (#72, documento 1.58; só servidor). RN140, RN141 e CA199, propostos. A migração `Producao` já traz todo o modelo da seção 3; o CHECK do item vale nos dois sentidos (só a baixa tem `item_id`). Estornar a baixa não libera baixar de novo o mesmo item: tratar no P3.
+
 `modulo:producao`, `tipo:historia`.
 
 - CA131: Dados pedidos com sinal pago, quando se abre a fila, então vêm por prioridade e entrega, com atraso marcado. Testes: `ordem`, `sem_aguardando_sinal`, `atrasado_no_fuso`, `prioridade_409`, `estoque_403`.

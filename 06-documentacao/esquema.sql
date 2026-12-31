@@ -313,6 +313,7 @@ CREATE TABLE pedido (
   versao_vigente_id uuid,
   status status_pedido NOT NULL DEFAULT 'rascunho',
   entrega_prevista date,
+  prioridade smallint NOT NULL DEFAULT 0 CHECK (prioridade BETWEEN 0 AND 9),
   fechado_em timestamptz,
   entregue_em timestamptz,
   termos_aceitos_em timestamptz,
@@ -325,6 +326,7 @@ CREATE TABLE pedido (
 );
 CREATE INDEX pedido_cliente ON pedido (cliente_id, criado_em DESC);
 CREATE INDEX pedido_status ON pedido (status, atualizado_em);
+CREATE INDEX pedido_fila ON pedido (status, prioridade DESC, entrega_prevista) WHERE status IN ('sinal_pago', 'em_producao', 'pronto');
 
 CREATE TABLE pedido_versao (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -613,15 +615,18 @@ CREATE TABLE movimento_estoque (
   estorna_id uuid REFERENCES movimento_estoque(id),
   inventario_id uuid REFERENCES inventario(id),
   chave_idempotencia varchar(64) UNIQUE,
+  item_id uuid REFERENCES item_versao(id),
   observacao text,
   criado_por uuid REFERENCES usuario(id),
   criado_em timestamptz NOT NULL DEFAULT now(),
   CHECK (CASE WHEN tipo::text IN ('entrada_compra', 'sobra') THEN quantidade > 0 WHEN tipo::text IN ('saida_manual', 'perda', 'saida_producao') THEN quantidade < 0 ELSE true END),
   CHECK (tipo::text NOT IN ('saida_manual', 'perda', 'ajuste', 'estorno') OR btrim(coalesce(observacao, '')) <> ''),
-  CHECK ((tipo::text = 'estorno') = (estorna_id IS NOT NULL))
+  CHECK ((tipo::text = 'estorno') = (estorna_id IS NOT NULL)),
+  CHECK ((tipo::text = 'saida_producao') = (item_id IS NOT NULL))
 );
 CREATE UNIQUE INDEX movimento_estoque_estorno_unico ON movimento_estoque (estorna_id) WHERE estorna_id IS NOT NULL;
 CREATE INDEX movimento_estoque_saldo ON movimento_estoque (insumo_id) INCLUDE (quantidade);
+CREATE UNIQUE INDEX movimento_estoque_baixa_unica ON movimento_estoque (item_id, insumo_id) WHERE item_id IS NOT NULL AND estorna_id IS NULL;
 CREATE INDEX movimento_estoque_insumo ON movimento_estoque (insumo_id, criado_em);
 CREATE UNIQUE INDEX movimento_estoque_recebimento_item ON movimento_estoque (compra_recebimento_id, compra_item_id);
 CREATE TRIGGER movimento_estoque_imutavel BEFORE UPDATE OR DELETE ON movimento_estoque FOR EACH ROW EXECUTE FUNCTION somente_insercao();

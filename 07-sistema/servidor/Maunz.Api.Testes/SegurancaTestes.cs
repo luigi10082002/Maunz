@@ -80,6 +80,8 @@ public sealed class SegurancaTestes(BancoFixture banco)
         ["POST /api/v1/estoque/movimentos/{id}/estorno"] = [P, E],
         ["POST /api/v1/estoque/inventarios"] = [P, E],
         ["GET /api/v1/estoque/inventarios/{id}"] = [P, E],
+        ["GET /api/v1/producao"] = [P],
+        ["PATCH /api/v1/pedidos/{id}/prioridade"] = [P],
         ["GET /api/v1/compras/necessidades"] = [P, E],
         ["GET /api/v1/compras"] = [P, E],
         ["POST /api/v1/compras"] = [P, E],
