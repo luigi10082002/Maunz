@@ -53,6 +53,8 @@ Sem tabela nova. Possíveis índices, criados só com `EXPLAIN`: `pedido(fechado
 - CA142: Testes: `vendas_do_mes_no_fuso`, `cancelado_fora`, `custo_do_aceite` (não muda com custo novo), `estorno_nao_altera_venda`.
 
 ### P3 · Relatórios de pedidos e consumo, CSV e indicadores
+**Feito no servidor em 31/12/2026** (documento 1.66; RN164 a RN167 e CA221 a CA223 propostos; sem migração). Sprint 11 concluída no servidor.
+
 `modulo:relatorios`, `tipo:historia`. Inclui alterações por pedido e prazo cumprido (15.2).
 
 - CA143: Testes: `csv_utf8_com_separador_ptbr`, `csv_neutraliza_formula` (célula iniciada por `=`, `+`, `-`, `@`), `periodo_invalido_422`.
@@ -76,3 +78,4 @@ Painel, relatórios com filtros (AG Grid) e exportação.
 - Painel com número diferente da tela do módulo: uma só função por cálculo e teste cruzado.
 - Consultas pesadas: medir antes de cachear.
 - CSV com dado pessoal: só o necessário e restrito por papel.
+- Prazo cumprido usa a data já remarcada (RN165). **Proposto:** guardar a primeira data prometida (`pedido.entrega_prometida`) no 1º pacote da sprint Front, antes do uso real.

@@ -283,8 +283,42 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Vendas, custo e margem do período (de=AAAA-MM-DD&ate=AAAA-MM-DD, até 366 dias), agrupar=dia (padrão), semana, mes ou modelo. */
+        /** Vendas, custo e margem do período (de=AAAA-MM-DD&ate=AAAA-MM-DD, até 366 dias), agrupar=dia (padrão), semana, mes ou modelo; formato=csv baixa as linhas. */
         get: operations["ConsultarVendas"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/relatorios/pedidos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Pedidos criados no período (de=AAAA-MM-DD&ate=AAAA-MM-DD, até 366 dias), com alterações e prazo; formato=csv baixa as linhas. */
+        get: operations["ConsultarPedidosDoPeriodo"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/relatorios/consumo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Consumo e perdas de insumos do período (de=AAAA-MM-DD&ate=AAAA-MM-DD, até 366 dias); formato=csv baixa as linhas. */
+        get: operations["ConsultarConsumo"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1725,6 +1759,19 @@ export interface components {
             /** Format: int32 */
             versao?: null | number | string;
         };
+        ConsumoResposta: {
+            /** Format: date */
+            de: string;
+            /** Format: date */
+            ate: string;
+            /** Format: double */
+            custoProducao: number | string;
+            /** Format: double */
+            custoPerda: number | string;
+            /** Format: double */
+            custo: number | string;
+            linhas: components["schemas"]["LinhaDeConsumoResposta"][];
+        };
         ContaPagarCancelamentoEntrada: {
             /** Format: int32 */
             versao?: null | number | string;
@@ -2197,6 +2244,40 @@ export interface components {
             categoriaId: null | string;
             /** Format: uuid */
             estornaId: null | string;
+        };
+        LinhaDeConsumoResposta: {
+            /** Format: uuid */
+            insumoId: string;
+            insumo: string;
+            unidade: string;
+            /** Format: double */
+            producao: number | string;
+            /** Format: double */
+            perda: number | string;
+            /** Format: double */
+            custoProducao: number | string;
+            /** Format: double */
+            custoPerda: number | string;
+            /** Format: double */
+            custo: number | string;
+        };
+        LinhaDePedidoResposta: {
+            /** Format: uuid */
+            pedidoId: string;
+            /** Format: int32 */
+            numero: number | string;
+            situacao: string;
+            /** Format: date */
+            criadoEm: string;
+            /** Format: double */
+            total: null | number | string;
+            /** Format: int32 */
+            alteracoes: number | string;
+            /** Format: date */
+            dataPrometida: null | string;
+            /** Format: date */
+            entregueEm: null | string;
+            noPrazo: null | boolean;
         };
         LinhaDeVendasResposta: {
             /** Format: date */
@@ -2779,6 +2860,20 @@ export interface components {
             aAvaliar: number | string;
             /** Format: int32 */
             solicitacoesAbertas: number | string;
+        };
+        PedidosDoPeriodoResposta: {
+            /** Format: date */
+            de: string;
+            /** Format: date */
+            ate: string;
+            situacao: null | string;
+            /** Format: int32 */
+            quantidade: number | string;
+            /** Format: double */
+            mediaDeAlteracoes: null | number | string;
+            /** Format: double */
+            percentualNoPrazo: null | number | string;
+            linhas: components["schemas"]["LinhaDePedidoResposta"][];
         };
         PedidosNaSituacaoResposta: {
             situacao: string;
@@ -4049,6 +4144,7 @@ export interface operations {
                 de?: string;
                 ate?: string;
                 agrupar?: string;
+                formato?: string;
             };
             header?: never;
             path?: never;
@@ -4063,6 +4159,109 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["VendasResposta"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
+                };
+            };
+        };
+    };
+    ConsultarPedidosDoPeriodo: {
+        parameters: {
+            query?: {
+                de?: string;
+                ate?: string;
+                situacao?: string;
+                formato?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PedidosDoPeriodoResposta"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
+                };
+            };
+        };
+    };
+    ConsultarConsumo: {
+        parameters: {
+            query?: {
+                de?: string;
+                ate?: string;
+                formato?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsumoResposta"];
                 };
             };
             /** @description Unauthorized */

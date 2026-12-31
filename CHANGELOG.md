@@ -37,6 +37,8 @@ Cada pacote de alterações entra aqui, do mais novo para o mais antigo, com a s
 - Documento 1.53: Sprint 7, P4.
 - S8 P1 (#65): saldo por insumo com estoque baixo (`GET /api/v1/estoque`) e extrato (`GET /api/v1/estoque/{insumoId}/movimentos`) no servidor. A migração `Estoque` já traz o modelo da sprint (tipos de movimento, estorno, chave e inventário).
 - Documento 1.54: Sprint 8, P1.
+- S11 P3 (#88): relatórios de pedidos do período (alterações e prazo) e de consumo de insumos, e exportação em CSV dos três relatórios (situação em português). Sprint 11 concluída no servidor.
+- Documento 1.66: Sprint 11, P3.
 
 ## marco-2026-12-25 · Sprint 4, Pedidos
 

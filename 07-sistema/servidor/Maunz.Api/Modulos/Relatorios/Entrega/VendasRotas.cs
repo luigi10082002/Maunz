@@ -1,5 +1,4 @@
 using System.Data;
-using System.Globalization;
 using System.Linq.Expressions;
 using Maunz.Api.Infra;
 using Maunz.Api.Infra.Banco;
@@ -27,7 +26,6 @@ public sealed record VendasResposta(DateOnly De, DateOnly Ate, string Agrupar, i
 /// </summary>
 public sealed class VendasRotas : IRotas
 {
-    private const int MaximoDeDias = 366;
     private const string AjusteDePreco = "Ajuste de preço";
     private static readonly string[] Agrupamentos = ["dia", "semana", "mes", "modelo"];
 
@@ -45,7 +43,7 @@ public sealed class VendasRotas : IRotas
             .AddEndpointFilter<UsuarioAtualFiltro>()
             .WithTags("Relatórios")
             .WithName("ConsultarVendas")
-            .WithSummary($"Vendas, custo e margem do período (de=AAAA-MM-DD&ate=AAAA-MM-DD, até {MaximoDeDias} dias), agrupar=dia (padrão), semana, mes ou modelo.")
+            .WithSummary($"Vendas, custo e margem do período (de=AAAA-MM-DD&ate=AAAA-MM-DD, até {Periodo.MaximoDeDias} dias), agrupar=dia (padrão), semana, mes ou modelo; formato=csv baixa as linhas.")
             .Produces<VendasResposta>()
             .ProducesProblem(StatusCodes.Status401Unauthorized)
             .ProducesProblem(StatusCodes.Status403Forbidden)
@@ -66,12 +64,10 @@ public sealed class VendasRotas : IRotas
         join v in banco.PedidoVersoes on p.VersaoVigenteId equals (Guid?)v.Id
         select v;
 
-    private static async Task<IResult> Obter(MaunzDbContext banco, CancellationToken ct, string? de = null, string? ate = null, string? agrupar = null)
+    private static async Task<IResult> Obter(MaunzDbContext banco, CancellationToken ct, string? de = null, string? ate = null, string? agrupar = null,
+        string? formato = null)
     {
-        if (LerDia(de) is not { } primeiro) return PedidoFluxoRotas.Campo("de", "Informe a data como AAAA-MM-DD.");
-        if (LerDia(ate) is not { } ultimo) return PedidoFluxoRotas.Campo("ate", "Informe a data como AAAA-MM-DD.");
-        if (ultimo < primeiro) return PedidoFluxoRotas.Campo("ate", "O fim é antes do começo.");
-        if (ultimo.DayNumber - primeiro.DayNumber >= MaximoDeDias) return PedidoFluxoRotas.Campo("ate", $"O período passa de {MaximoDeDias} dias.");
+        if (Periodo.Ler(de, ate, formato, out var primeiro, out var ultimo) is { } invalido) return invalido;
         agrupar ??= Agrupamentos[0];
         if (!Agrupamentos.Contains(agrupar)) return PedidoFluxoRotas.Campo("agrupar", $"Use {string.Join(", ", Agrupamentos)}.");
 
@@ -79,13 +75,13 @@ public sealed class VendasRotas : IRotas
         await using var transacao = await banco.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, ct);
         var vendas = await LerAsync(banco, primeiro, ultimo, ct);
         var linhas = agrupar == "modelo" ? await PorModeloAsync(banco, vendas, ct) : PorTempo(vendas, agrupar);
+        if (formato == "csv")
+            return Csv.Arquivo("vendas", primeiro, ultimo, [agrupar == "modelo" ? "Modelo" : "Período", "Pedidos", "Peças", "Total", "Custo", "Margem"],
+                linhas.Select(l => new object?[] { (object?)l.Modelo ?? l.Periodo, l.Pedidos, l.Pecas, l.Total, l.Custo, l.Margem }));
+
         var (total, custo) = (vendas.Sum(v => v.Total), vendas.Sum(v => v.Custo));
         return Results.Ok(new VendasResposta(primeiro, ultimo, agrupar, vendas.Count, vendas.Sum(v => v.Quantidade), total, custo, total - custo, linhas));
     }
-
-    private static DateOnly? LerDia(string? texto) =>
-        DateOnly.TryParseExact(texto?.Trim(), "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var dia)
-            && dia.Year is >= 1900 and <= 9000 ? dia : null;
 
     private static async Task<List<Venda>> LerAsync(MaunzDbContext banco, DateOnly primeiro, DateOnly ultimo, CancellationToken ct)
     {
