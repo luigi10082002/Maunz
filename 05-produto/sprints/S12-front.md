@@ -97,6 +97,8 @@ Todo pacote: branch `sprint/s12-front`, PR próprio, testes no celular e no comp
 - CA226: Dada uma resposta 429 ou 503 com `Retry-After`, quando a ação falha, então a tela mostra a espera, mantém o digitado e não repete sozinha. Testes: `espera_429_mostrada`, `digitado_preservado`.
 - CA227: Dado o site compilado, quando se usa login, 3D, fotos e grade, então nada é bloqueado pela CSP e não há `unsafe-eval` nem origem de terceiros. Testes: `csp_sem_violacao`, `esquema_sem_rotas_de_teste`.
 
+**Feito (31/12/2026, versão 1.70).** Decisões propostas: CSP com `style-src 'unsafe-inline'` (o AG Grid cria `<style>`); 429 e 503 mostram a espera, sem repetir sozinhos; sem service worker; o gerador de tipos retira as rotas `/teste/` e o CI compara o `esquema.d.ts`; o CI roda o Playwright no `vite preview`, com limites de taxa em 1000; `csp_sem_violacao` é pulado no `npm run dev`. A CSP com fotos é conferida no P7.
+
 ### P3 · Tema configurável da papelaria
 `modulo:front`, `tipo:historia`. ADR S12-1: migração `papelaria.tema jsonb` (versão e `xmin`), `GET /api/v1/tema` público, `PUT` do papeleiro, logotipo PNG, JPEG ou WebP regravado (sem SVG), tela "Aparência" com importação, prévia e restaurar.
 

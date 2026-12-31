@@ -15,11 +15,12 @@ Desde 31/12/2026 a etiqueta e o fechamento do milestone saem junto com o último
 
 ## Para a sprint de front
 
+- S12 P2: o job de e2e do CI depende do Chrome já instalado no `ubuntu-latest`; 429 testado só no celular e 503 só no Vitest; aviso de bloco JS acima de 500 kB no build; RNF03 não medido; `theme_color` do manifesto fixo (rever no P3); CSP com fotos no P7.
 - S12 P1: `e2e/tema.spec.ts` (CA225 no navegador) foi criado depois da rodada do QA e ainda não rodou verde; roda no job de Playwright do CI (P2). 3D e diálogo de excluir não testados no navegador nesta rodada. A conferir: Tab em /modelos e /papeis a 360 px cai num elemento que engloba o menu. O BUG01 apareceu no ambiente de dev (Keycloak reimportado) e foi contornado no banco de dev; a correção fica no P11.
 - S11 P3: CSV sem teste do prefixo de tab e CR nem de margem negativa; `csv_sem_dado_pessoal` só procura nome e telefone. No consumo, o estorno de uma perda a tira do período original. `painel_volume` falhou na máquina local (mediana 644 a 1007 ms, também no código já em `main`): lentidão do WSL, o CI decide. A suíte completa leva cerca de 55 min aqui.
 - S11 P3: o % no prazo ignora o atrasado ainda não entregue (tende a otimista); estornar uma perda muda um período já visto.
 - S11 P2: o custo de cada item é arredondado em centavos antes de somar (decisão do dev ratificada pelo arquiteto, para as linhas fecharem com o total); o QA apontou perda de sub-centavos frente ao `custo_unitario` numeric(12,4). Mantido; rever se a papelaria comparar com o consumo. Faltam testes de custo fracionário, de `agrupar=semana` começando no domingo, de `de`=`ate` e de `agrupar=modelo` com cancelado.
-- S11 P1: migração `Painel` sem teste de reversão; `painel_volume` não imprime a mediana medida; p95 do RNF05 não medido (só a mediana de 5). O `esquema.d.ts` gerado pelos testes traz a rota de teste `/teste/papeleiro`: tirar antes de commitar.
+- S11 P1: migração `Painel` sem teste de reversão; `painel_volume` não imprime a mediana medida; p95 do RNF05 não medido (só a mediana de 5).
 - S10 P3: falta teste do fluxo com cobrança vencida contando hoje e do período de 366 dias aceito.
 - S10 P3: o estorno de lançamento avulso leva a data do original, então muda o saldo de um mês já conferido; o lançamento estornado some da API e o motivo fica só no banco. Rever com a papelaria quando houver fechamento de mês.
 - S10 P2: auditoria de pagamento e estorno sem teste; sem teste de estorno em conta cancelada nem de repetição com chave em conta cancelada. "Vencida" sai como `vencida: true` ao lado da situação (o filtro `?situacao=vencida` existe); conferir no front. A suíte do QA (614/614) rodou antes do ajuste do estorno repetido (200); depois dele, Pagar 15/15.
@@ -34,7 +35,6 @@ Desde 31/12/2026 a etiqueta e o fechamento do milestone saem junto com o último
 - S11 P3: a data prometida original não se guarda (Definido pelo usuário em 31/12/2026): a entrega prevista se remarca conforme o sinal, o tempo do papeleiro e a compra dos insumos, e o prazo cumprido mede contra ela.
 - S9 P4: a tela deve enviar x/y resolvidos para os textos em posição automática (a ficha só mostra o centro).
 - S7 P4: o atalho "compra já recebida" (RN81) não tem rota própria; a tela encadeia criar, enviar e receber.
-- S6 P4: definir a CSP do site; o site precisa ler `Retry-After` (429) e mostrar a espera.
 
 ## Dívidas de teste
 
@@ -92,8 +92,8 @@ A lista completa e detalhada dos defeitos, com códigos BUG01 em diante, fica em
 | S11 | P1 · Painel | #86 | Pronto (PR #89) | 412d2fa |
 | S11 | P2 · Vendas, custo e margem | #87 | Pronto (PR #90) | 42d1f7e |
 | S11 | P3 · Relatórios de pedidos e consumo, CSV e indicadores | #88 | Pronto (PR #91) | d2d5c37 |
-| S12 | P1 | #93 | Em revisão (PR) | |
-| S12 | P2 | #94 | A fazer | |
+| S12 | P1 | #93 | Pronto (PR #115) | ce5c03e |
+| S12 | P2 | #94 | Em revisão (PR) | |
 | S12 | P3 | #95 | A fazer | |
 | S12 | P4 | #96 | A fazer | |
 | S12 | P5 | #97 | A fazer | |

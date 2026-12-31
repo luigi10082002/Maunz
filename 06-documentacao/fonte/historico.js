@@ -70,4 +70,5 @@ module.exports = [
   ['1.67', '31/12/2026', 'Decisão do usuário: o prazo cumprido do relatório de pedidos mede contra a entrega prevista vigente, que se remarca conforme o andamento do pedido; a proposta de guardar a primeira data prometida foi descartada.'],
   ['1.68', '31/12/2026', 'Planejamento da sprint Front · Tema da papelaria no capítulo 15: 22 pacotes, com CA224 a CA250 reservados (propostos).'],
   ['1.69', '31/12/2026', 'Sprint 12, P1: base das telas, tema neutro e menu por papel, com testes de componente (CA224 e CA225, propostos).'],
+  ['1.70', '31/12/2026', 'Sprint 12, P2: CSP do site, aviso de espera, manifesto do site e testes de fluxo no GitHub Actions (CA226 e CA227, propostos).'],
 ];

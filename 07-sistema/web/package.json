@@ -9,7 +9,7 @@
     "lint": "oxlint",
     "test": "vitest run",
     "preview": "vite preview",
-    "gerar-tipos": "openapi-typescript ${VITE_API_URL:-http://localhost:5080}/openapi/v1.json -o src/api/esquema.d.ts",
+    "gerar-tipos": "node gerar-tipos.mjs",
     "e2e": "playwright test"
   },
   "dependencies": {
