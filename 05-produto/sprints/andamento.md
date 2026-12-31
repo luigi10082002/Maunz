@@ -14,6 +14,7 @@ Desde 31/12/2026 a etiqueta e o fechamento do milestone saem junto com o último
 
 ## Para a sprint de front
 
+- S11 P2: o custo de cada item é arredondado em centavos antes de somar (decisão do dev ratificada pelo arquiteto, para as linhas fecharem com o total); o QA apontou perda de sub-centavos frente ao `custo_unitario` numeric(12,4). Mantido; rever se a papelaria comparar com o consumo. Faltam testes de custo fracionário, de `agrupar=semana` começando no domingo, de `de`=`ate` e de `agrupar=modelo` com cancelado.
 - S11 P1: migração `Painel` sem teste de reversão; `painel_volume` não imprime a mediana medida; p95 do RNF05 não medido (só a mediana de 5). O `esquema.d.ts` gerado pelos testes traz a rota de teste `/teste/papeleiro`: tirar antes de commitar.
 - S10 P3: falta teste do fluxo com cobrança vencida contando hoje e do período de 366 dias aceito.
 - S10 P3: o estorno de lançamento avulso leva a data do original, então muda o saldo de um mês já conferido; o lançamento estornado some da API e o motivo fica só no banco. Rever com a papelaria quando houver fechamento de mês.
@@ -81,6 +82,6 @@ Lacunas apontadas pelo QA que não bloquearam o pacote:
 | S10 | P2 · Pagamento e estorno | #80 | Pronto (PR #84) | 1776c3b |
 | S10 | P3 · Caixa e fluxo | #81 | Pronto (PR #85) | 1db1f73 |
 | S10 | P4 · Taxa do cartão (só se a questão 1 for "sim") | #82 | Backlog (fora do milestone, aguarda a questão 29) | |
-| S11 | P1 · Painel | #86 | Em revisão (PR) | |
-| S11 | P2 · Vendas, custo e margem | #87 | A fazer | |
+| S11 | P1 · Painel | #86 | Pronto (PR #89) | 412d2fa |
+| S11 | P2 · Vendas, custo e margem | #87 | Em revisão (PR) | |
 | S11 | P3 · Relatórios de pedidos e consumo, CSV e indicadores | #88 | A fazer | |

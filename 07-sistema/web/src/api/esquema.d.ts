@@ -276,6 +276,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/relatorios/vendas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Vendas, custo e margem do período (de=AAAA-MM-DD&ate=AAAA-MM-DD, até 366 dias), agrupar=dia (padrão), semana, mes ou modelo. */
+        get: operations["ConsultarVendas"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/clientes/{id}/copia": {
         parameters: {
             query?: never;
@@ -2181,6 +2198,23 @@ export interface components {
             /** Format: uuid */
             estornaId: null | string;
         };
+        LinhaDeVendasResposta: {
+            /** Format: date */
+            periodo: null | string;
+            /** Format: uuid */
+            modeloId: null | string;
+            modelo: null | string;
+            /** Format: int32 */
+            pedidos: number | string;
+            /** Format: int32 */
+            pecas: number | string;
+            /** Format: double */
+            total: number | string;
+            /** Format: double */
+            custo: number | string;
+            /** Format: double */
+            margem: number | string;
+        };
         LinkTemporario: {
             url: string;
             /** Format: date-time */
@@ -2962,6 +2996,24 @@ export interface components {
             entregues: number | string;
             /** Format: double */
             totalEntregue: number | string;
+        };
+        VendasResposta: {
+            /** Format: date */
+            de: string;
+            /** Format: date */
+            ate: string;
+            agrupar: string;
+            /** Format: int32 */
+            pedidos: number | string;
+            /** Format: int32 */
+            pecas: number | string;
+            /** Format: double */
+            total: number | string;
+            /** Format: double */
+            custo: number | string;
+            /** Format: double */
+            margem: number | string;
+            linhas: components["schemas"]["LinhaDeVendasResposta"][];
         };
     };
     responses: never;
@@ -3987,6 +4039,57 @@ export interface operations {
                 };
                 content: {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    ConsultarVendas: {
+        parameters: {
+            query?: {
+                de?: string;
+                ate?: string;
+                agrupar?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VendasResposta"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
                 };
             };
         };

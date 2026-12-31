@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Globalization;
 using System.Net;
 using System.Net.Http.Json;
 using Maunz.Api.Infra.Entrega;
@@ -16,12 +17,13 @@ using Xunit.Abstractions;
 
 namespace Maunz.Api.Testes;
 
-/// <summary>Painel (CA140 e CA141).</summary>
+/// <summary>Painel (CA140 e CA141) e relatório de vendas (CA142).</summary>
 [Collection(BancoColecao.Nome)]
 public sealed class PainelTestes(BancoFixture banco, ITestOutputHelper saida) : IAsyncLifetime
 {
     private const string Pedidos = "/api/v1/pedidos";
     private const string Painel = "/api/v1/painel";
+    private const string Vendas = "/api/v1/relatorios/vendas";
     private static readonly DateOnly Vinte = new(2027, 1, 20);
 
     private ApiFactory _api = null!;
@@ -79,13 +81,13 @@ public sealed class PainelTestes(BancoFixture banco, ITestOutputHelper saida) : 
         return await _papeleiro.SendAsync(pedido);
     }
 
-    private async Task PagarSinalAsync(Guid pedido)
+    private async Task<Guid> PagarSinalAsync(Guid pedido)
     {
         await LerAsync<TermosResposta>(await _papeleiro.PostAsJsonAsync($"{Pedidos}/{pedido}/termos/aceite", new AceiteDosTermosEntrada(1)));
         var cobrancas = (await _papeleiro.GetFromJsonAsync<CobrancasDoPedidoResposta>($"{Pedidos}/{pedido}/cobrancas"))!;
         var sinal = cobrancas.Cobrancas.Single(c => c.Tipo == "sinal");
-        await LerAsync<RecebimentoRegistradoResposta>(await ComChaveAsync($"/api/v1/cobrancas/{sinal.Id}/recebimentos",
-            new RecebimentoEntrada(sinal.Valor, "pix", null, Vinte, ConfirmarDiferenca: true)), HttpStatusCode.Created);
+        return (await LerAsync<RecebimentoRegistradoResposta>(await ComChaveAsync($"/api/v1/cobrancas/{sinal.Id}/recebimentos",
+            new RecebimentoEntrada(sinal.Valor, "pix", null, Vinte, ConfirmarDiferenca: true)), HttpStatusCode.Created)).Recebimento.Id;
     }
 
     /// <summary>Datas que as rotas não deixam escolher: entrega e aceite.</summary>
@@ -247,5 +249,156 @@ public sealed class PainelTestes(BancoFixture banco, ITestOutputHelper saida) : 
         tempos.Sort();
         saida.WriteLine($"painel com 5000 pedidos: {string.Join(", ", tempos)} ms");
         Assert.True(tempos[2] <= 500, $"{string.Join(", ", tempos)} ms");
+    }
+
+    private Task<VendasResposta> VendasAsync(string consulta = "de=2027-01-01&ate=2027-01-31") =>
+        _papeleiro.GetFromJsonAsync<VendasResposta>($"{Vendas}?{consulta}")!;
+
+    /// <summary>Cada peça consome 2 un de um insumo de R$ 3,50: R$ 7,00 de custo.</summary>
+    private async Task<(CenarioDePedido Cenario, Guid Insumo)> ComFichaAsync()
+    {
+        var cenario = await CenarioDePedido.SemearAsync(_api);
+        var insumo = await LerAsync<InsumoResposta>(await _papeleiro.PostAsJsonAsync("/api/v1/insumos", new InsumoEntrada("Arame", "un", 3.5m, 0m)),
+            HttpStatusCode.Created);
+        await _api.NoBancoAsync(async b =>
+        {
+            var ficha = await b.Fichas.SingleAsync(f => f.ModeloId == cenario.Modelo);
+            b.Add(new FichaTecnicaItem(Guid.NewGuid(), ficha.Id, insumo.Id, OrigemConsumo.Base, null, TipoConsumo.Fixo, 2m, null));
+            return await b.SaveChangesAsync();
+        });
+        return (cenario, insumo.Id);
+    }
+
+    private Task FecharEmAsync(Guid pedido, string instante) =>
+        SqlAsync($"UPDATE pedido SET fechado_em = {DateTimeOffset.Parse(instante, CultureInfo.InvariantCulture)} WHERE id = {pedido}");
+
+    [Fact]
+    public async Task vendas_do_mes_no_fuso()
+    {
+        var (cenario, _) = await ComFichaAsync();
+        var cliente = await ClienteAsync();
+        // 02:00 UTC do dia 1º ainda é o último dia do mês anterior na papelaria.
+        await FecharEmAsync(await AceitoAsync(cenario, cliente), "2027-01-01T02:00:00Z");
+        await FecharEmAsync(await AceitoAsync(cenario, cliente, 2), "2027-01-01T03:00:00Z");
+        await FecharEmAsync(await AceitoAsync(cenario, cliente), "2027-02-01T02:00:00Z");
+        await FecharEmAsync(await AceitoAsync(cenario, cliente), "2027-02-01T03:00:00Z");
+
+        var vendas = await VendasAsync();
+        Assert.Equal((2, 3, 240m, 21m, 219m), (vendas.Pedidos, vendas.Pecas, vendas.Total, vendas.Custo, vendas.Margem));
+        Assert.Equal(
+        [
+            new LinhaDeVendasResposta(new(2027, 1, 1), null, null, 1, 2, 160m, 14m, 146m),
+            new LinhaDeVendasResposta(new(2027, 1, 31), null, null, 1, 1, 80m, 7m, 73m),
+        ], vendas.Linhas);
+        // A semana começa na segunda: 01/01/2027 é sexta, e 31/01, domingo.
+        var semanas = (await VendasAsync("de=2027-01-01&ate=2027-01-31&agrupar=semana")).Linhas;
+        Assert.Equal([new DateOnly(2026, 12, 28), new(2027, 1, 25)], semanas.Select(l => l.Periodo!.Value));
+        var meses = (await VendasAsync("de=2026-12-01&ate=2027-02-28&agrupar=mes")).Linhas;
+        Assert.Equal([(new DateOnly(2026, 12, 1), 80m), (new(2027, 1, 1), 240m), (new(2027, 2, 1), 80m)], meses.Select(l => (l.Periodo!.Value, l.Total)));
+
+        // Por modelo, o ajuste de preço vem à parte, e a soma continua o total.
+        var pedido = await EnviadoAsync(cenario, cliente);
+        pedido = await LerAsync<PedidoResposta>(await _papeleiro.PostAsJsonAsync($"{Pedidos}/{pedido.Id}/devolucao",
+            new DevolucaoEntrada("Desconto", pedido.Versao, -5m)));
+        pedido = await LerAsync<PedidoResposta>(await _papeleiro.PostAsJsonAsync($"{Pedidos}/{pedido.Id}/envio",
+            new EnvioEntrada(true, pedido.Total, pedido.Versao)));
+        await LerAsync<PedidoResposta>(await _papeleiro.PostAsJsonAsync($"{Pedidos}/{pedido.Id}/aceite", new AceiteEntrada(10, pedido.Versao)));
+        await FecharEmAsync(pedido.Id, "2027-01-10T12:00:00Z");
+        var porModelo = await VendasAsync("de=2027-01-01&ate=2027-01-31&agrupar=modelo");
+        Assert.Equal(
+        [
+            new LinhaDeVendasResposta(null, cenario.Modelo, "A5", 3, 4, 320m, 28m, 292m),
+            new LinhaDeVendasResposta(null, null, "Ajuste de preço", 1, 0, -5m, 0m, -5m),
+        ], porModelo.Linhas);
+        Assert.Equal((3, 315m), (porModelo.Pedidos, porModelo.Total));
+    }
+
+    [Fact]
+    public async Task cancelado_fora()
+    {
+        var (cenario, _) = await ComFichaAsync();
+        var cliente = await ClienteAsync();
+        await AceitoAsync(cenario, cliente);
+        var cancelado = await AceitoAsync(cenario, cliente, 2);
+        var versao = (await _papeleiro.GetFromJsonAsync<PedidoResposta>($"{Pedidos}/{cancelado}"))!.Versao;
+        await LerAsync<CancelamentoResposta>(await _papeleiro.PostAsJsonAsync($"{Pedidos}/{cancelado}/cancelamento",
+            new CancelamentoEntrada("Desistiu", versao, Direto: true)));
+        await EnviadoAsync(cenario, cliente); // sem aceite, ainda não é venda
+
+        var vendas = await VendasAsync();
+        Assert.Equal((1, 1, 80m, 7m), (vendas.Pedidos, vendas.Pecas, vendas.Total, vendas.Custo));
+    }
+
+    [Fact]
+    public async Task custo_do_aceite()
+    {
+        var (cenario, insumo) = await ComFichaAsync();
+        var cliente = await ClienteAsync();
+        await AceitoAsync(cenario, cliente);
+        await SqlAsync($"UPDATE insumo SET custo_unitario = 10 WHERE id = {insumo}");
+
+        var vendas = await VendasAsync();
+        Assert.Equal((7m, 73m), (vendas.Custo, vendas.Margem));
+        // O aceite seguinte já grava o custo novo.
+        await AceitoAsync(cenario, cliente);
+        Assert.Equal(27m, (await VendasAsync()).Custo);
+    }
+
+    [Fact]
+    public async Task estorno_nao_altera_venda()
+    {
+        var (cenario, _) = await ComFichaAsync();
+        var recebimento = await PagarSinalAsync(await AceitoAsync(cenario, await ClienteAsync()));
+        var antes = await VendasAsync();
+
+        await LerAsync<RecebimentoRegistradoResposta>(await _papeleiro.PostAsJsonAsync($"/api/v1/recebimentos/{recebimento}/estorno",
+            new EstornoEntrada("Lançado errado")));
+
+        var depois = await VendasAsync();
+        Assert.Equal((antes.Pedidos, antes.Total, antes.Custo, antes.Margem), (depois.Pedidos, depois.Total, depois.Custo, depois.Margem));
+        Assert.Equal(80m, depois.Total);
+    }
+
+    [Fact]
+    public async Task vendas_bate_com_o_painel()
+    {
+        var (cenario, _) = await ComFichaAsync();
+        var cliente = await ClienteAsync();
+        await AceitoAsync(cenario, cliente);
+        await AceitoAsync(cenario, cliente, 3);
+        await FecharEmAsync(await AceitoAsync(cenario, cliente), "2026-12-15T12:00:00Z");
+
+        var painel = (await PainelAsync()).Vendas!;
+        Assert.Equal(2, painel.Quantidade);
+        foreach (var agrupar in new[] { "dia", "semana", "mes", "modelo" })
+        {
+            var vendas = await VendasAsync($"de=2027-01-01&ate=2027-01-31&agrupar={agrupar}");
+            Assert.Equal((painel.Quantidade, painel.Total), (vendas.Pedidos, vendas.Total));
+            Assert.Equal((vendas.Total, vendas.Custo, vendas.Margem),
+                (vendas.Linhas.Sum(l => l.Total), vendas.Linhas.Sum(l => l.Custo), vendas.Linhas.Sum(l => l.Margem)));
+        }
+    }
+
+    [Theory]
+    [InlineData("", "de")]
+    [InlineData("de=2027-01-01", "ate")]
+    [InlineData("de=01/01/2027&ate=2027-01-31", "de")]
+    [InlineData("de=2027-01-31&ate=2027-01-01", "ate")]
+    [InlineData("de=2027-01-01&ate=2028-01-02", "ate")]
+    [InlineData("de=2027-01-01&ate=2027-01-31&agrupar=ano", "agrupar")]
+    public async Task periodo_invalido_422(string consulta, string campo)
+    {
+        var resposta = await _papeleiro.GetAsync($"{Vendas}?{consulta}");
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, resposta.StatusCode);
+        Assert.Contains($"\"{campo}\"", await resposta.Content.ReadAsStringAsync());
+        // 366 dias cabem.
+        Assert.Empty((await VendasAsync("de=2027-01-01&ate=2028-01-01")).Linhas);
+    }
+
+    [Fact]
+    public async Task estoque_403()
+    {
+        Assert.Equal(HttpStatusCode.Forbidden, (await Com("estoque").GetAsync($"{Vendas}?de=2027-01-01&ate=2027-01-31")).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await Com("financeiro").GetAsync($"{Vendas}?de=2027-01-01&ate=2027-01-31")).StatusCode);
     }
 }
