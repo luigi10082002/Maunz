@@ -617,7 +617,8 @@ CREATE TABLE movimento_estoque (
   criado_por uuid REFERENCES usuario(id),
   criado_em timestamptz NOT NULL DEFAULT now(),
   CHECK (CASE WHEN tipo::text IN ('entrada_compra', 'sobra') THEN quantidade > 0 WHEN tipo::text IN ('saida_manual', 'perda', 'saida_producao') THEN quantidade < 0 ELSE true END),
-  CHECK (tipo::text NOT IN ('perda', 'ajuste', 'estorno') OR btrim(coalesce(observacao, '')) <> '')
+  CHECK (tipo::text NOT IN ('saida_manual', 'perda', 'ajuste', 'estorno') OR btrim(coalesce(observacao, '')) <> ''),
+  CHECK ((tipo::text = 'estorno') = (estorna_id IS NOT NULL))
 );
 CREATE UNIQUE INDEX movimento_estoque_estorno_unico ON movimento_estoque (estorna_id) WHERE estorna_id IS NOT NULL;
 CREATE INDEX movimento_estoque_saldo ON movimento_estoque (insumo_id) INCLUDE (quantidade);

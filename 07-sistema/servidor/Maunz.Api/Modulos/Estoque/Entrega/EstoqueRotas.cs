@@ -5,6 +5,7 @@ using Maunz.Api.Infra.Rastro;
 using Maunz.Api.Modulos.Cadastros.Entrega;
 using Maunz.Api.Modulos.Compras.Dominio;
 using Maunz.Api.Modulos.Pedidos.Entrega;
+using Maunz.Api.Modulos.Usuarios.Dominio;
 using Maunz.Api.Modulos.Usuarios.Entrega;
 using Microsoft.EntityFrameworkCore;
 
@@ -79,7 +80,8 @@ public sealed class EstoqueRotas : IRotas
             consulta = consulta.Where(m => m.Tipo == escolhido);
         }
         // Só a data é o dia da papelaria (RNF11).
-        var zona = TimeZoneInfo.FindSystemTimeZoneById(await banco.Papelarias.Select(p => p.Fuso).SingleAsync(ct));
+        var fuso = await banco.Papelarias.Select(p => p.Fuso).SingleOrDefaultAsync(ct) ?? Papelaria.FusoPadrao;
+        var zona = TimeZoneInfo.FindSystemTimeZoneById(fuso);
         if (!AdminRotas.LerData(de, zona, fimDoDia: false, out var inicio)) return PedidoFluxoRotas.Campo("de", "Data inválida (ISO 8601).");
         if (!AdminRotas.LerData(ate, zona, fimDoDia: true, out var fim)) return PedidoFluxoRotas.Campo("ate", "Data inválida (ISO 8601).");
         if (inicio > fim) return PedidoFluxoRotas.Campo("ate", "O fim é antes do começo.");
@@ -88,8 +90,15 @@ public sealed class EstoqueRotas : IRotas
 
         var (numero, porPagina) = Respostas.Limites(pagina, tamanho);
         var total = await consulta.CountAsync(ct);
-        var linhas = await consulta.OrderByDescending(m => m.CriadoEm).ThenByDescending(m => m.Id)
-            .Skip((numero - 1) * porPagina).Take(porPagina)
+        var linhas = await LerAsync(banco, consulta.OrderByDescending(m => m.CriadoEm).ThenByDescending(m => m.Id)
+            .Skip((numero - 1) * porPagina).Take(porPagina), ct);
+        return Results.Ok(new ListaPaginada<MovimentoResposta>(linhas, total, numero, porPagina));
+    }
+
+    /// <summary>Os movimentos como o extrato os mostra, com quem lançou e a compra de origem.</summary>
+    internal static async Task<List<MovimentoResposta>> LerAsync(MaunzDbContext banco, IQueryable<MovimentoEstoque> movimentos, CancellationToken ct)
+    {
+        var linhas = await movimentos
             .Select(m => new
             {
                 Movimento = m,
@@ -100,10 +109,8 @@ public sealed class EstoqueRotas : IRotas
                           select new { c.Id, c.Numero }).FirstOrDefault(),
             })
             .ToListAsync(ct);
-        return Results.Ok(new ListaPaginada<MovimentoResposta>(
-            [.. linhas.Select(l => new MovimentoResposta(l.Movimento.Id, PedidoRotas.Texto(l.Movimento.Tipo), l.Movimento.Quantidade,
-                l.Movimento.CustoUnitario, l.Movimento.Observacao, l.Movimento.CriadoEm, l.Usuario, l.Compra?.Id, l.Compra?.Numero,
-                l.Movimento.EstornaId, l.Movimento.InventarioId))],
-            total, numero, porPagina));
+        return [.. linhas.Select(l => new MovimentoResposta(l.Movimento.Id, PedidoRotas.Texto(l.Movimento.Tipo), l.Movimento.Quantidade,
+            l.Movimento.CustoUnitario, l.Movimento.Observacao, l.Movimento.CriadoEm, l.Usuario, l.Compra?.Id, l.Compra?.Numero,
+            l.Movimento.EstornaId, l.Movimento.InventarioId))];
     }
 }

@@ -1382,7 +1382,9 @@ namespace Maunz.Api.Infra.Banco.Migracoes
                         {
                             t.HasCheckConstraint("ck_movimento_estoque_custo_unitario", "custo_unitario >= 0");
 
-                            t.HasCheckConstraint("ck_movimento_estoque_motivo", "tipo::text NOT IN ('perda', 'ajuste', 'estorno') OR btrim(coalesce(observacao, '')) <> ''");
+                            t.HasCheckConstraint("ck_movimento_estoque_estorno", "(tipo::text = 'estorno') = (estorna_id IS NOT NULL)");
+
+                            t.HasCheckConstraint("ck_movimento_estoque_motivo", "tipo::text NOT IN ('saida_manual', 'perda', 'ajuste', 'estorno') OR btrim(coalesce(observacao, '')) <> ''");
 
                             t.HasCheckConstraint("ck_movimento_estoque_quantidade", "quantidade <> 0");
 

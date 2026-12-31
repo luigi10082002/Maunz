@@ -232,7 +232,11 @@ for (const [tipo, certo] of [['saida_manual', -1], ['perda', -1], ['sobra', 1], 
 await falha('entrada de compra negativa', me('entrada_compra', -1));
 await ok('ajuste para mais', me('ajuste', 1, "'contagem'"));
 await ok('ajuste para menos', me('ajuste', -1, "'contagem'"));
-for (const tipo of ['perda', 'ajuste', 'estorno']) await falha(`${tipo} sem motivo`, me(tipo, -1, "'  '"));
+for (const tipo of ['saida_manual', 'perda', 'ajuste']) await falha(`${tipo} sem motivo`, me(tipo, -1, "'  '"));
+await ok('sobra sem motivo', me('sobra', 1));
+await falha('estorno sem motivo', me('estorno', 1, "'  '", ',estorna_id', ",(select id from movimento_estoque where tipo='perda')"));
+await falha('estorno sem o movimento estornado', me('estorno', 1, "'x'"));
+await falha('perda apontando um estorno', me('perda', -1, "'x'", ',estorna_id', ",(select id from movimento_estoque where tipo='perda' limit 1)"));
 const est = me('estorno', 1, "'lançado errado'", ',estorna_id', ",(select id from movimento_estoque where tipo='perda')");
 await ok('estorno de um movimento', est);
 await falha('mesmo movimento estornado duas vezes', est);

@@ -61,6 +61,8 @@ Papéis: papeleiro ou estoque.
 - CA127: Testes: `saida_maior_que_saldo_422`, `duas_saidas_simultaneas`, `perda_sem_motivo_422`, `idempotente`.
 - CA128: Testes: `estorno_devolve_saldo`, `estorno_duas_vezes_409`, `entrada_de_compra_nao_estorna_por_aqui` (questão 3).
 
+**P2 feito (31/12/2026, documento 1.55), Proposto:** RN133, RN134, CA191 e CA192. Entrada de compra, baixa de produção, estorno e estorno que negativaria o saldo dão 409; custo atual do insumo (no estorno, o do original); excluído aceita saída, perda e sobra. Migração `EstornoDeEstoque` (CHECK de estorno e motivo na saída manual). O P3 usa a mesma trava por insumo.
+
 ### P3 · Inventário
 `modulo:estoque`, `tipo:historia`. Recebe o contado e o saldo visto, e grava só as diferenças como `ajuste`.
 
