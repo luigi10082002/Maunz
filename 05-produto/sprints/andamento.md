@@ -91,3 +91,25 @@ A lista completa e detalhada dos defeitos, com códigos BUG01 em diante, fica em
 | S11 | P1 · Painel | #86 | Pronto (PR #89) | 412d2fa |
 | S11 | P2 · Vendas, custo e margem | #87 | Pronto (PR #90) | 42d1f7e |
 | S11 | P3 · Relatórios de pedidos e consumo, CSV e indicadores | #88 | Pronto (PR #91) | d2d5c37 |
+| S12 | P1 | #93 | Em andamento | |
+| S12 | P2 | #94 | A fazer | |
+| S12 | P3 | #95 | A fazer | |
+| S12 | P4 | #96 | A fazer | |
+| S12 | P5 | #97 | A fazer | |
+| S12 | P6 | #98 | A fazer | |
+| S12 | P7 | #99 | A fazer | |
+| S12 | P8 | #100 | A fazer | |
+| S12 | P9 | #101 | A fazer | |
+| S12 | P10 | #102 | A fazer | |
+| S12 | P11 | #103 | A fazer | |
+| S12 | P12 | #104 | A fazer | |
+| S12 | P13 | #105 | A fazer | |
+| S12 | P14 | #106 | A fazer | |
+| S12 | P15 | #107 | A fazer | |
+| S12 | P16 | #108 | A fazer | |
+| S12 | P17 | #109 | A fazer | |
+| S12 | P18 | #110 | A fazer | |
+| S12 | P19 | #111 | A fazer | |
+| S12 | P20 | #112 | A fazer | |
+| S12 | P21 | #113 | A fazer | |
+| S12 | P22 | #114 | A fazer | |
