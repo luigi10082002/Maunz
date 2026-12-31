@@ -16,6 +16,9 @@ public sealed class BancoFixture : IAsyncLifetime
         .WithCommand("-c", "fsync=off", "-c", "synchronous_commit=off", "-c", "full_page_writes=off")
         .Build();
 
+    /// <summary>O endereço do servidor visto de outro contêiner.</summary>
+    public string EnderecoInterno => _container.IpAddress;
+
     private const string Modelo = "teste_modelo";
     private readonly SemaphoreSlim _trava = new(1, 1); // CREATE DATABASE ... TEMPLATE não aceita outra conexão no modelo nem cópias ao mesmo tempo
 

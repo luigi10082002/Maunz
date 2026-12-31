@@ -22,6 +22,9 @@ public sealed class MinioFixture : IAsyncLifetime
 
     public string Endereco => $"http://{_container.Hostname}:{_container.GetMappedPublicPort(9000)}";
 
+    /// <summary>O endereço visto de outro contêiner.</summary>
+    public string EnderecoInterno => $"http://{_container.IpAddress}:9000";
+
     public Dictionary<string, string?> Configuracao(int validadeSegundos) => new()
     {
         ["Armazenamento:Endereco"] = Endereco,
@@ -34,10 +37,12 @@ public sealed class MinioFixture : IAsyncLifetime
     public async Task InitializeAsync()
     {
         await _container.StartAsync();
-        using var cliente = new AmazonS3Client(new BasicAWSCredentials(Usuario, Senha),
-            new AmazonS3Config { ServiceURL = Endereco, AuthenticationRegion = "us-east-1", ForcePathStyle = true });
+        using var cliente = Cliente();
         await cliente.PutBucketAsync(Bucket);
     }
+
+    public AmazonS3Client Cliente() => new(new BasicAWSCredentials(Usuario, Senha),
+        new AmazonS3Config { ServiceURL = Endereco, AuthenticationRegion = "us-east-1", ForcePathStyle = true });
 
     public Task DisposeAsync() => _container.DisposeAsync().AsTask();
 }

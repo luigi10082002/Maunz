@@ -25,6 +25,8 @@ Cada pacote de alterações entra aqui, do mais novo para o mais antigo, com a s
 - Documento 1.47: Sprint 6, P3.
 - S6 P4 (#49): segurança e auditoria no servidor: rotas do admin (`/api/v1/usuarios` e `/api/v1/auditoria`), limites por pessoa com 429 e `Retry-After` (seção `Limites`), auditoria de cada download da cópia, cabeçalhos de segurança, log sem e-mail, CPF e telefone, e matriz de acesso testada. Fora de desenvolvimento, a API não sobe sem `Autenticacao:ExigirHttps` e `Autenticacao:Audiencia`.
 - Documento 1.48: Sprint 6, P4.
+- S6 P5 (#50): cópia diária cifrada do banco, do banco do Keycloak (que saiu do H2 para o PostgreSQL) e das fotos (serviço `copias`, perfil do Compose), guarda de até 30 dias, restauração em destino vazio e comando `apagar-fotos-vencidas`. Sprint 6 concluída no servidor.
+- Documento 1.49: Sprint 6, P5.
 
 ## marco-2026-12-25 · Sprint 4, Pedidos
 

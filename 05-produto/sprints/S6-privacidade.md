@@ -80,6 +80,8 @@ Definido (RN65): a exclusão pedida pelo cliente fica pendente até o papeleiro 
 - CA117: `auditoria_filtra`, `auditoria_so_admin`, `log_sem_email_nem_texto`.
 
 ### P5 · Cópia de segurança e restauração
+**Feito no servidor (documento 1.49). Sprint 6 concluída no servidor.** Propostos: RN121, RN122 e CA175 a CA177; CA118 testado em `CopiasTestes.cs`. A cópia leva também o banco do Keycloak, agora no PostgreSQL. Antes de usar com dados reais: destino fora da máquina.
+
 `modulo:privacidade`, `tipo:tarefa`. Scripts Docker de `pg_dump` e espelho do armazenamento, 30 dias de guarda (RNF08, RNF09), cifrados, e roteiro de restauração. Após restaurar, rodar a rotina de exclusão de novo.
 
 - CA118: Testes: `backup_restaura_em_banco_vazio` (no CI), `copia_com_mais_de_30_dias_removida`, `exclusoes_reaplicadas`.
@@ -98,7 +100,7 @@ Minha conta (cópia e exclusão), fila de pedidos de dados, anonimizar cliente, 
 2. **Definido em 26/12/2026:** a exclusão de dados pedida pelo cliente precisa ser confirmada pelo papeleiro (RN65).
 3. **Definido em 26/12/2026:** a cópia leva os comentários da papelaria, não a anotação interna do cadastro (RN76). A orientação jurídica ainda deve confirmar.
 4. **Definido em 26/12/2026:** adiar a rotina; nenhum vence antes de 2031. (Pergunta: Passados os 5 anos (RN51), apagar de fato os financeiros?)
-5. **Em aberto:** Onde ficam as cópias de segurança e quem as confere?
+5. **Em aberto** (questão 44 do documento): Onde ficam as cópias de segurança e quem as confere?
 6. **Em aberto:** Base legal para fotos de crianças e autorização do responsável (13.3).
 
 ## 9. Riscos
