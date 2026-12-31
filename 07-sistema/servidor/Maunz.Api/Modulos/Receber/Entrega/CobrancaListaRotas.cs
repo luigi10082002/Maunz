@@ -71,8 +71,8 @@ public sealed class CobrancaListaRotas : IRotas
         if (ate is not null) consulta = consulta.Where(l => l.Conta.Vencimento <= ate);
         consulta = situacao switch
         {
-            Aberta => consulta.Where(l => l.Conta.CanceladaEm == null && l.Liquido < l.Alvo && (l.Conta.Vencimento == null || l.Conta.Vencimento >= hoje)),
-            Vencida => consulta.Where(l => l.Conta.CanceladaEm == null && l.Liquido < l.Alvo && l.Conta.Vencimento < hoje),
+            Aberta => EmAberto(consulta).Where(l => l.Conta.Vencimento == null || l.Conta.Vencimento >= hoje),
+            Vencida => EmAberto(consulta).Where(l => l.Conta.Vencimento < hoje),
             Paga => consulta.Where(l => l.Conta.CanceladaEm == null && l.Liquido >= l.Alvo),
             Cancelada => consulta.Where(l => l.Conta.CanceladaEm != null),
             _ => consulta,
@@ -105,6 +105,10 @@ public sealed class CobrancaListaRotas : IRotas
                                - banco.Devolucoes.Where(d => d.PedidoId == pedido.Id).Sum(d => d.Valor),
                        };
     }
+
+    /// <summary>Não cancelada e ainda não coberta: as abertas e as vencidas (também usada no caixa e no painel).</summary>
+    internal static IQueryable<Linha> EmAberto(IQueryable<Linha> cobrancas) =>
+        cobrancas.Where(l => l.Conta.CanceladaEm == null && l.Liquido < l.Alvo);
 
     internal static decimal Falta(Linha l) => Math.Min(l.Conta.Valor, l.Alvo - l.Liquido);
 

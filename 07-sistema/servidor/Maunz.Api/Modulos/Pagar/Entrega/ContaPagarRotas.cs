@@ -68,18 +68,14 @@ public sealed class ContaPagarRotas : IRotas
         if (ate is { } fim) consulta = consulta.Where(c => c.Vencimento <= fim);
         if (fornecedorId is { } fornecedor) consulta = consulta.Where(c => c.FornecedorId == fornecedor);
 
-        var comPago = consulta.Select(c => new
-        {
-            Conta = c,
-            Pago = banco.Pagamentos.Where(p => p.ContaId == c.Id && p.EstornadoEm == null).Sum(p => p.Valor),
-        });
+        var comPago = ComPago(banco, consulta);
         comPago = situacao switch
         {
-            "aberta" => comPago.Where(x => x.Conta.CanceladaEm == null && x.Pago < x.Conta.Valor),
+            "aberta" => EmAberto(comPago),
             "parcial" => comPago.Where(x => x.Conta.CanceladaEm == null && x.Pago > 0 && x.Pago < x.Conta.Valor),
             "paga" => comPago.Where(x => x.Conta.CanceladaEm == null && x.Pago >= x.Conta.Valor),
             "cancelada" => comPago.Where(x => x.Conta.CanceladaEm != null),
-            "vencida" => comPago.Where(x => x.Conta.CanceladaEm == null && x.Pago < x.Conta.Valor && x.Conta.Vencimento < hoje),
+            "vencida" => EmAberto(comPago).Where(x => x.Conta.Vencimento < hoje),
             _ => comPago,
         };
 
@@ -88,6 +84,23 @@ public sealed class ContaPagarRotas : IRotas
             .Skip((numero - 1) * itensPorPagina).Take(itensPorPagina).Select(x => x.Conta.Id).ToListAsync(ct);
         return Results.Ok(new ListaPaginada<ContaPagarResposta>(await CarregarAsync(banco, ids, hoje, ct), total, numero, itensPorPagina));
     }
+
+    internal sealed class ContaComPago
+    {
+        public required ContaPagar Conta { get; init; }
+        public decimal Pago { get; init; }
+    }
+
+    internal static IQueryable<ContaComPago> ComPago(MaunzDbContext banco, IQueryable<ContaPagar> contas) =>
+        contas.Select(c => new ContaComPago
+        {
+            Conta = c,
+            Pago = banco.Pagamentos.Where(p => p.ContaId == c.Id && p.EstornadoEm == null).Sum(p => p.Valor),
+        });
+
+    /// <summary>Não cancelada e ainda não quitada, o que inclui a parcial (também usada no caixa e no painel).</summary>
+    internal static IQueryable<ContaComPago> EmAberto(IQueryable<ContaComPago> contas) =>
+        contas.Where(x => x.Conta.CanceladaEm == null && x.Pago < x.Conta.Valor);
 
     private static async Task<IResult> Criar(ContaPagarEntrada corpo, IValidator<ContaPagarEntrada> validador, MaunzDbContext banco,
         TimeProvider relogio, CancellationToken ct)

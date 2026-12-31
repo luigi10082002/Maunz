@@ -183,16 +183,11 @@ public sealed class CaixaRotas : IRotas
         if (fim.DayNumber - hoje.DayNumber >= MaximoDeDias) return Campo("ate", $"O período passa de {MaximoDeDias} dias.");
 
         var atual = await Todos(banco).Where(m => m.Data <= hoje).SumAsync(m => m.Valor, ct);
-        var cobrancas = await CobrancaListaRotas.Consulta(banco)
-            .Where(l => l.Conta.CanceladaEm == null && l.Liquido < l.Alvo && (l.Conta.Vencimento == null || l.Conta.Vencimento <= fim))
+        var cobrancas = await CobrancaListaRotas.EmAberto(CobrancaListaRotas.Consulta(banco))
+            .Where(l => l.Conta.Vencimento == null || l.Conta.Vencimento <= fim)
             .ToListAsync(ct);
-        var contas = await banco.ContasPagar.AsNoTracking().Where(c => c.CanceladaEm == null && c.Vencimento <= fim)
-            .Select(c => new
-            {
-                c.Vencimento,
-                Aberto = c.Valor - banco.Pagamentos.Where(p => p.ContaId == c.Id && p.EstornadoEm == null).Sum(p => p.Valor),
-            })
-            .Where(c => c.Aberto > 0)
+        var contas = await EmAberto(ComPago(banco, banco.ContasPagar.AsNoTracking().Where(c => c.Vencimento <= fim)))
+            .Select(x => new { x.Conta.Vencimento, Aberto = x.Conta.Valor - x.Pago })
             .ToListAsync(ct);
 
         DateOnly Dia(DateOnly vencimento) => vencimento < hoje ? hoje : vencimento;

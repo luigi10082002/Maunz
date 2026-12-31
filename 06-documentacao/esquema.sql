@@ -493,6 +493,7 @@ CREATE TABLE conta_receber (
 );
 CREATE UNIQUE INDEX conta_receber_tipo_unica ON conta_receber (pedido_id, tipo) WHERE cancelada_em IS NULL;
 CREATE INDEX conta_receber_vencimento ON conta_receber (vencimento) WHERE cancelada_em IS NULL;
+CREATE INDEX conta_receber_pedido ON conta_receber (pedido_id);
 
 CREATE TABLE recebimento (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),

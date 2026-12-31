@@ -114,6 +114,7 @@ public sealed class SegurancaTestes(BancoFixture banco)
         ["POST /api/v1/papeis"] = [P],
         ["GET /api/v1/papeis/{id}"] = [P],
         ["PATCH /api/v1/papeis/{id}"] = [P],
+        ["GET /api/v1/painel"] = [P, E, F],
         ["GET /api/v1/papelaria"] = [P],
         ["PATCH /api/v1/papelaria"] = [P],
         ["GET /api/v1/pedidos"] = [C, P],
