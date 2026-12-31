@@ -90,3 +90,5 @@ Cada pacote de alterações entra aqui, do mais novo para o mais antigo, com a s
 - Documento 1.58: Sprint 9, P2.
 - S9 P3 (#73): ao iniciar a produção, baixa dos insumos (uma saída por item e insumo, ao custo atual) na mesma transação, com alertas de saldo negativo e item sem consumo; o pedido baixado sai da lista de compras. Sem migração. Pedidos já em produção ou prontos na implantação se acertam por inventário.
 - Documento 1.59: Sprint 9, P3.
+- S9 P4 (#74): ficha de produção em PDF (`POST /api/v1/pedidos/{id}/ficha`, só papeleiro), com QuestPDF 2026.9.2 (licença Community); gerada na hora e não guardada. Sprint 9 concluída no servidor.
+- Documento 1.60: Sprint 9, P4.
