@@ -55,6 +55,8 @@ Papéis: financeiro ou papeleiro (`papeleiro_ou_financeiro`, da S5).
 - CA137: compra recebida gera conta uma só vez, também em recebimento parcial. Testes: `conta_da_compra`, `sem_duplicar`, `compra_cancelada_cancela_aberta`.
 
 ### P2 · Pagamento e estorno
+**Feito em 31/12/2026** (documento 1.62; RN151, RN152 e CA208 a CA211, propostos).
+
 `modulo:financeiro`, `tipo:historia`.
 
 - CA138: Testes: `pagamento_parcial_e_total`, `idempotente`, `acima_do_aberto_422`, `estorno_reabre`, `banco_recusa_delete`.

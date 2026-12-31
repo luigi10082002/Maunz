@@ -60,6 +60,8 @@ public sealed class SegurancaTestes(BancoFixture banco)
         ["POST /api/v1/contas-pagar"] = [P, F],
         ["PATCH /api/v1/contas-pagar/{id}"] = [P, F],
         ["POST /api/v1/contas-pagar/{id}/cancelamento"] = [P, F],
+        ["POST /api/v1/contas-pagar/{id}/pagamentos"] = [P, F],
+        ["POST /api/v1/pagamentos/{id}/estorno"] = [P, F],
         ["GET /api/v1/cobrancas"] = [P, F],
         ["POST /api/v1/cobrancas/{id}/recebimentos"] = [P, F],
         ["GET /api/v1/eu"] = Papeis,

@@ -13,6 +13,7 @@ Desde 31/12/2026 a etiqueta e o fechamento do milestone saem junto com o último
 
 ## Para a sprint de front
 
+- S10 P2: auditoria de pagamento e estorno sem teste; sem teste de estorno em conta cancelada nem de repetição com chave em conta cancelada. "Vencida" sai como `vencida: true` ao lado da situação (o filtro `?situacao=vencida` existe); conferir no front. A suíte do QA (614/614) rodou antes do ajuste do estorno repetido (200); depois dele, Pagar 15/15.
 - S10 P1: paginação e filtro `fornecedorId` de `/contas-pagar` sem teste; UPDATE em `lancamento_caixa` sem teste (só DELETE). Conta gerada pela compra pode ser editada por PATCH (vencimento e valor), como o arquiteto ratificou.
 - S9 P4: a miniatura só é conferida pela contagem de imagens; sem teste de 404 em pedido inexistente nem de fonte não cadastrada; tempo da ficha com fotos (RNF05) não medido. Licença do QuestPDF a confirmar antes de distribuir (questão 5 da S9).
 - S9 P3: sem teste de concorrência real da trava dos insumos na baixa; repetir a mudança para "Em produção" responde antes de conferir a versão (vem da S5).
@@ -72,7 +73,7 @@ Lacunas apontadas pelo QA que não bloquearam o pacote:
 | S9 | P2 · Fila de produção | #72 | Pronto (PR #76) | 5e545d8 |
 | S9 | P3 · Baixa dos insumos | #73 | Pronto (PR #77) | a6e9fa7 |
 | S9 | P4 · Ficha de produção em PDF | #74 | Pronto (PR #78) | 6e4835d |
-| S10 | P1 · Contas a pagar e despesas | #79 | Em revisão (PR) | |
-| S10 | P2 · Pagamento e estorno | #80 | A fazer | |
+| S10 | P1 · Contas a pagar e despesas | #79 | Pronto (PR #83) | 183d70c |
+| S10 | P2 · Pagamento e estorno | #80 | Em revisão (PR) | |
 | S10 | P3 · Caixa e fluxo | #81 | A fazer | |
 | S10 | P4 · Taxa do cartão (só se a questão 1 for "sim") | #82 | Backlog | |

@@ -11,7 +11,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Maunz.Api.Modulos.Pagar.Entrega;
 
-/// <summary>Contas a pagar e despesas. Editar e cancelar só sem pagamento, com a linha travada.</summary>
+/// <summary>Contas a pagar e despesas. Editar e cancelar só sem pagamento ativo (o estorno de todos libera de novo), com a linha travada.</summary>
 public sealed class ContaPagarRotas : IRotas
 {
     private static readonly string[] Situacoes = ["aberta", "parcial", "paga", "cancelada", "vencida"];
@@ -154,7 +154,7 @@ public sealed class ContaPagarRotas : IRotas
         return await RespostaAsync(banco, id, relogio, ct);
     }
 
-    private static async Task<ContaPagar?> TravarAsync(MaunzDbContext banco, Guid id, CancellationToken ct)
+    internal static async Task<ContaPagar?> TravarAsync(MaunzDbContext banco, Guid id, CancellationToken ct)
     {
         await banco.Database.ExecuteSqlAsync($"SELECT 1 FROM conta_pagar WHERE id = {id} FOR UPDATE", ct);
         return await banco.ContasPagar.SingleOrDefaultAsync(c => c.Id == id, ct);
@@ -174,14 +174,14 @@ public sealed class ContaPagarRotas : IRotas
             validacao.Errors.Add(new("fornecedorId", "Fornecedor não encontrado."));
     }
 
-    private static async Task<DateOnly> HojeAsync(MaunzDbContext banco, TimeProvider relogio, CancellationToken ct) =>
+    internal static async Task<DateOnly> HojeAsync(MaunzDbContext banco, TimeProvider relogio, CancellationToken ct) =>
         (await banco.Papelarias.AsNoTracking().SingleAsync(ct)).Hoje(relogio.GetUtcNow());
 
     private static async Task<IResult> RespostaAsync(MaunzDbContext banco, Guid id, TimeProvider relogio, CancellationToken ct) =>
         Results.Ok((await CarregarAsync(banco, [id], await HojeAsync(banco, relogio, ct), ct))[0]);
 
     /// <summary>As contas pedidas, por vencimento. Fornecedor excluído continua legível.</summary>
-    private static async Task<List<ContaPagarResposta>> CarregarAsync(MaunzDbContext banco, List<Guid> ids, DateOnly hoje, CancellationToken ct)
+    internal static async Task<List<ContaPagarResposta>> CarregarAsync(MaunzDbContext banco, List<Guid> ids, DateOnly hoje, CancellationToken ct)
     {
         var linhas = await banco.ContasPagar.AsNoTracking().Where(c => ids.Contains(c.Id))
             .OrderBy(c => c.Vencimento).ThenBy(c => c.Id)
@@ -192,17 +192,19 @@ public sealed class ContaPagarRotas : IRotas
                 Categoria = banco.CategoriasDespesa.Where(k => k.Id == c.CategoriaId).Select(k => k.Nome).First(),
                 Pago = banco.Pagamentos.Where(p => p.ContaId == c.Id && p.EstornadoEm == null).Sum(p => p.Valor),
             }).ToListAsync(ct);
+        var pagamentos = (await banco.Pagamentos.AsNoTracking().Where(p => ids.Contains(p.ContaId))
+            .OrderBy(p => p.CriadoEm).ThenBy(p => p.Id).ToListAsync(ct)).ToLookup(p => p.ContaId);
         return linhas.Select(x =>
         {
             var c = x.Conta;
             var situacao = c.CanceladaEm is not null ? "cancelada" : x.Pago >= c.Valor ? "paga" : x.Pago > 0 ? "parcial" : "aberta";
             return new ContaPagarResposta(c.Id, c.FornecedorId, x.Fornecedor, c.CompraId, c.CategoriaId, x.Categoria, c.Descricao, c.Parcela,
                 c.TotalParcelas, c.Valor, x.Pago, c.Vencimento, situacao, situacao is "aberta" or "parcial" && c.Vencimento < hoje,
-                c.CanceladaEm, c.Versao);
+                c.CanceladaEm, c.Versao, [.. pagamentos[c.Id].Select(PagamentoResposta.De)]);
         }).ToList();
     }
 
-    private static IResult NaoEncontrada() => Results.Problem(title: "Conta não encontrada.", statusCode: StatusCodes.Status404NotFound);
+    internal static IResult NaoEncontrada() => Results.Problem(title: "Conta não encontrada.", statusCode: StatusCodes.Status404NotFound);
 
-    private static IResult Recusada(string motivo) => Results.Problem(title: motivo, statusCode: StatusCodes.Status409Conflict);
+    internal static IResult Recusada(string motivo) => Results.Problem(title: motivo, statusCode: StatusCodes.Status409Conflict);
 }
