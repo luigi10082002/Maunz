@@ -95,7 +95,7 @@ public sealed class ModelosTestes(BancoFixture banco) : IAsyncLifetime
         var visto = JsonSerializer.Deserialize<ModeloResposta>(detalhe, JsonSerializerOptions.Web)!;
 
         Assert.Equal(new PapelDoModelo(_papel, "Sulfite 90 g", 90, 0.1m), visto.Papel);
-        Assert.Equal([new FonteResposta(fonte, "manuscrita")], visto.Fontes);
+        Assert.Equal([new FonteResposta(fonte, "manuscrita", "/fontes/capa/manuscrita.woff2")], visto.Fontes);
         foreach (var json in new[] { lista, detalhe })
             foreach (var interno in new[] { "custo", "ficha", "insumo", "fornecedor", "arquivo", "licenca" })
                 Assert.DoesNotContain(interno, json, StringComparison.OrdinalIgnoreCase);

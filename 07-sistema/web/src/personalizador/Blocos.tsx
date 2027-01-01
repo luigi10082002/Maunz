@@ -3,15 +3,17 @@ import type { Modelo } from '../api/cliente'
 import { emReais } from '../numeros'
 import { medidas, montarPeca } from './peca'
 import { preco, selecionadas, type Escolhas } from './regras'
+import type { Bloco } from './textos'
 import { Visor } from './Visor'
 
 type Props = { modelo: Modelo; escolhas: Escolhas }
 
 const pecaDe = (modelo: Modelo, escolhas: Escolhas) => montarPeca(modelo, Number(modelo.papel.espessuraFolhaMm), selecionadas(modelo, escolhas))
 
-export function Previa({ modelo, escolhas }: Props) {
+export function Previa({ modelo, escolhas, textos }: Props & { textos?: Bloco[] }) {
   const tem = selecionadas(modelo, escolhas)
-  return <Visor peca={pecaDe(modelo, escolhas)} descricao={`Prévia de ${modelo.nome}. ${tem.map((s) => `${s.parte.nome}: ${s.opcao.nome}`).join('; ')}.`} />
+  const escritos = textos?.length ? ` Textos: ${textos.map((b) => b.conteudo).join('; ')}.` : ''
+  return <Visor peca={{ ...pecaDe(modelo, escolhas), textos }} descricao={`Prévia de ${modelo.nome}. ${tem.map((s) => `${s.parte.nome}: ${s.opcao.nome}`).join('; ')}.${escritos}`} />
 }
 
 /** Medidas que saem das escolhas; a ficha usa as que o servidor calcula. */

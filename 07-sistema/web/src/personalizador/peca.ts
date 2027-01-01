@@ -1,5 +1,6 @@
 // A peça montada a partir do modelo e das opções. Medidas em milímetros; nada aqui depende do 3D.
 import type { Modelo } from '../api/cliente'
+import type { Bloco } from './textos'
 
 export type Opcao = Modelo['partes'][number]['opcoes'][number]
 
@@ -64,6 +65,8 @@ export type Peca = {
   tassel: string | null
   ponteiras: string | null
   letra: string | null
+  /** Textos já postos em cada face. */
+  textos?: Bloco[]
 }
 
 const DOURADO = '#e2bf63'

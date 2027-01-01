@@ -1,20 +1,24 @@
 import { useEffect, useState } from 'react'
 import { useForm, useWatch } from 'react-hook-form'
 import { Link, useNavigate, useParams } from 'react-router'
-import { buscarTodos, chamar, type ItemEntrada, type Modelo, type ModeloResumo, type Pedido } from '../api/cliente'
+import { buscarTodos, chamar, ErroDaApi, type ItemEntrada, type Modelo, type ModeloResumo, type Pedido } from '../api/cliente'
 import { Campo } from '../componentes/Campo'
 import { Espera } from '../componentes/Consulta'
 import { Gerais } from '../componentes/Gerais'
 import { useConsulta } from '../componentes/useConsulta'
 import { useEnvio } from '../componentes/useEnvio'
 import { emReais, lerNumero } from '../numeros'
+import { EditorTextos } from '../personalizador/EditorTextos'
+import { montarPeca } from '../personalizador/peca'
 import { Medidas, Preco, Previa } from '../personalizador/Blocos'
 import { Opcoes } from '../personalizador/Opcoes'
-import { escolhasIniciais, marcar, problemas, type Escolhas } from '../personalizador/regras'
+import { escolhasIniciais, marcar, problemas, selecionadas, type Escolhas } from '../personalizador/regras'
+import { daApi, errosDosTextos, type ErroDeTexto, type Texto } from '../personalizador/textos'
+import { conjuntoDe, textosParaApi, useTextos } from '../personalizador/usarTextos'
 import { paraEntrada, type Item } from './itens'
 
 /** A montagem ainda não salva fica no aparelho, para voltar se a conexão ou a página cair (CA14). */
-type Montagem = { modeloId: string; quantidade: string; diferente: string; escolhas: Escolhas | null }
+type Montagem = { modeloId: string; quantidade: string; diferente: string; escolhas: Escolhas | null; textos?: Texto[] | null }
 
 function lerGuardada(chave: string): Montagem | null {
   try {
@@ -58,6 +62,11 @@ function Editor({ pedido, item, recarregar }: { pedido: Pedido; item?: Item; rec
   const [modeloId, quantidade, diferente] = useWatch({ control: form.control, name: ['modeloId', 'quantidade', 'diferente'] })
   const [escolhas, setEscolhas] = useState<Escolhas | null>(guardada?.escolhas ?? null)
   const [aviso, setAviso] = useState('')
+  // Nulo enquanto ninguém mexeu: valem os textos gravados no item.
+  const [textosMexidos, setTextos] = useState<Texto[] | null>(guardada?.textos ?? null)
+  const [errosDeTexto, setErrosDeTexto] = useState<ErroDeTexto[]>([])
+  const [gravados] = useState(() => daApi(item?.personalizacao.itens))
+  const textos = textosMexidos ?? gravados
   const [mexeu, setMexeu] = useState(guardada !== null)
   const modelos = useConsulta('modelos publicados', async (t, sinal) => (item ? [] : (await buscarTodos<ModeloResumo>(t, '/api/v1/modelos', sinal)).filter((m) => m.publicado)))
   const catalogo = useConsulta(`modelo ${modeloId}`, async (t, sinal) => {
@@ -73,10 +82,11 @@ function Editor({ pedido, item, recarregar }: { pedido: Pedido; item?: Item; rec
     return parte ? [[parte.id, o.opcaoId]] : []
   }))
   const atuais = modelo ? escolhasIniciais(modelo, escolhas ?? doItem) : null
+  const { blocos, falhou } = useTextos(modelo, atuais, textos)
 
   useEffect(() => {
-    if (mexeu || form.formState.isDirty) localStorage.setItem(chave, JSON.stringify({ modeloId, quantidade, diferente, escolhas }))
-  }, [mexeu, form.formState.isDirty, chave, modeloId, quantidade, diferente, escolhas])
+    if (mexeu || form.formState.isDirty) localStorage.setItem(chave, JSON.stringify({ modeloId, quantidade, diferente, escolhas, textos: textosMexidos }))
+  }, [mexeu, form.formState.isDirty, chave, modeloId, quantidade, diferente, escolhas, textosMexidos])
 
   const comecarDeNovo = () => {
     localStorage.removeItem(chave)
@@ -98,8 +108,24 @@ function Editor({ pedido, item, recarregar }: { pedido: Pedido; item?: Item; rec
       return novo
     },
     async (token, novo) => {
+      setErrosDeTexto([])
+      let ids: string[] = []
+      // A caixa e o centro de cada texto são medidos de novo com as escolhas de agora.
+      if (modelo && atuais && (textosMexidos || textos.length > 0)) {
+        const enviados = await textosParaApi(modelo, atuais, textos)
+        ids = enviados.ids
+        novo.personalizacao = { ...novo.personalizacao, itens: enviados.itens }
+      }
       const itens = item ? pedido.itens.map((i) => (i.id === item.id ? novo : paraEntrada(i))) : [...pedido.itens.map(paraEntrada), novo]
-      await chamar<Pedido>(token, 'PUT', `/api/v1/pedidos/${pedido.id}/itens`, { versao: pedido.versao, itens })
+      try {
+        await chamar<Pedido>(token, 'PUT', `/api/v1/pedidos/${pedido.id}/itens`, { versao: pedido.versao, itens })
+      } catch (erro) {
+        const dosTextos = erro instanceof ErroDaApi ? errosDosTextos(erro.erros, ids, item ? pedido.itens.indexOf(item) : pedido.itens.length) : []
+        setErrosDeTexto(dosTextos)
+        // Os dos textos aparecem no editor; os demais seguem o caminho de sempre.
+        if (dosTextos.length > 0) throw new ErroDaApi(422, 'Confira os textos da capa.')
+        throw erro
+      }
       localStorage.removeItem(chave)
       const foco = item ? pedido.itens.indexOf(item) : pedido.itens.length
       void navegar(`/pedidos/${pedido.id}`, { state: { aviso: item ? 'Item salvo.' : 'Item adicionado.', foco } })
@@ -111,7 +137,7 @@ function Editor({ pedido, item, recarregar }: { pedido: Pedido; item?: Item; rec
     <form onSubmit={(e) => void enviar(e)} noValidate className="personalizador">
       {modelo && atuais && (
         <section className="previa" aria-label="Prévia">
-          <Previa modelo={modelo} escolhas={atuais} />
+          <Previa modelo={modelo} escolhas={atuais} textos={blocos} />
         </section>
       )}
       <div className="escolhas">
@@ -137,7 +163,7 @@ function Editor({ pedido, item, recarregar }: { pedido: Pedido; item?: Item; rec
             {modelos.dados && modelos.dados.length > 0 && (
               <Campo
                 campo={{ nome: 'modeloId', rotulo: 'Modelo', tipo: 'lista', obrigatorio: true, opcoes: [{ valor: '', texto: 'Escolha o modelo' }, ...modelos.dados.map((m) => ({ valor: m.id, texto: `${m.nome} - ${emReais(m.precoBase)}` }))] }}
-                registro={form.register('modeloId', { onChange: () => setEscolhas(null) })}
+                registro={form.register('modeloId', { onChange: () => { setEscolhas(null); setTextos(null); setErrosDeTexto([]) } })}
                 erro={erros.modeloId}
               />
             )}
@@ -162,8 +188,20 @@ function Editor({ pedido, item, recarregar }: { pedido: Pedido; item?: Item; rec
             ))}
           </>
         )}
-        {/* Sempre na página, para o leitor de tela anunciar o que mudar. */}
-        <div role="status" className={aviso ? 'aviso-escolha' : undefined}>{aviso}</div>
+        {/* Sempre na página, para o leitor de tela anunciar o que mudar; sem role="status", que não fica vazio (#29). */}
+        <div aria-live="polite" className={aviso ? 'aviso-escolha' : undefined}>{aviso}</div>
+        {modelo && atuais && (
+          <>
+            <h2>Textos da capa</h2>
+            <EditorTextos
+              conjunto={conjuntoDe(modelo, atuais, textos)}
+              peca={montarPeca(modelo, Number(modelo.papel.espessuraFolhaMm), selecionadas(modelo, atuais))}
+              erros={errosDeTexto}
+              aoMudar={(novos) => { setTextos(novos); setErrosDeTexto([]); setMexeu(true) }}
+            />
+          </>
+        )}
+        {falhou && <p role="alert" className="caixa-erro">Não deu para carregar as letras dos textos. Recarregue a página.</p>}
         <Campo campo={{ nome: 'quantidade', rotulo: 'Quantidade', obrigatorio: true, inputMode: 'numeric', maxLength: 4 }} registro={form.register('quantidade')} erro={erros.quantidade} />
         <Campo campo={{ nome: 'diferente', rotulo: 'Quero algo diferente', tipo: 'area', maxLength: 1000, dica: 'O que a pessoa pediu e não está nas opções.' }} registro={form.register('diferente')} />
         {modelo && atuais && <Medidas modelo={modelo} escolhas={atuais} />}

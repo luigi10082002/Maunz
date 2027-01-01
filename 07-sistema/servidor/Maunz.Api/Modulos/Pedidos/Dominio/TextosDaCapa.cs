@@ -30,7 +30,10 @@ public sealed record TextoGravado(
 /// <summary><c>Letra</c> nula é cor automática; <c>Fundo</c> nulo, sem fundo.</summary>
 public sealed record CoresGravadas([property: JsonPropertyName("letra")] string? Letra, [property: JsonPropertyName("fundo")] string? Fundo);
 
-/// <summary><c>auto</c>; <c>grade</c> (coluna e linha de 0 a 2); ou <c>livre</c> (centro em mm, a partir do canto superior esquerdo da face).</summary>
+/// <summary>
+/// <c>auto</c>; <c>grade</c> (coluna e linha de 0 a 2); ou <c>livre</c>. <c>x_mm</c> e <c>y_mm</c> são o centro, a partir do canto
+/// superior esquerdo da face: obrigatórios na livre; nas outras, onde a tela pôs o texto, para a ficha.
+/// </summary>
 public sealed record PosicaoGravada(
     [property: JsonPropertyName("tipo")] string Tipo,
     [property: JsonPropertyName("x_mm"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] decimal? XMm = null,
@@ -150,9 +153,9 @@ public static class TextosDaCapa
         double meiaLargura = (w * cos + h * sen) / 2, meiaAltura = (w * sen + h * cos) / 2;
 
         if (2 * meiaLargura > x1 - x0 + FolgaMm || 2 * meiaAltura > y1 - y0 + FolgaMm) erro("caixa", "O texto é maior que a área segura.");
-        else if (p.Tipo == "livre")
+        else if (p is { XMm: { } xMm, YMm: { } yMm })
         {
-            double x = (double)p.XMm!.Value, y = (double)p.YMm!.Value;
+            double x = (double)xMm, y = (double)yMm;
             if (x - meiaLargura < x0 - FolgaMm || x + meiaLargura > x1 + FolgaMm || y - meiaAltura < y0 - FolgaMm || y + meiaAltura > y1 + FolgaMm)
                 erro("posicao", "O texto sai da área segura.");
         }

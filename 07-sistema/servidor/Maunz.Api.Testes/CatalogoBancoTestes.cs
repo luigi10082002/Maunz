@@ -273,7 +273,7 @@ public sealed class CatalogoBancoTestes(BancoFixture banco)
 
         await NovaArea(c, Parte);
         var area = await c.Areas.Select(a => a.Id).SingleAsync();
-        var fonte = await c.Fontes.Select(f => f.Id).SingleAsync();
+        var fonte = await c.Fontes.Where(f => f.Nome == "Lato").Select(f => f.Id).SingleAsync();
         await Sql(c, $"INSERT INTO area_fonte (area_id, fonte_id) VALUES ({area}, {fonte})");
         await Recusa(ViolaUnico, Sql(c, $"INSERT INTO area_fonte (area_id, fonte_id) VALUES ({area}, {fonte})"));
     }

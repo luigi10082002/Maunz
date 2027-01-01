@@ -62,7 +62,7 @@ test('montagem_sem_login_vira_pedido', async ({ page, browser }) => {
   await expect(cena(page)).toHaveAttribute('data-pronto', 'true')
   await page.getByRole('radio', { name: /Mostarda/ }).check()
   await page.getByRole('tab', { name: 'Textos' }).click()
-  await expect(page.getByRole('tabpanel')).toContainText('em breve')
+  await expect(page.getByRole('tabpanel')).toContainText('Este modelo não aceita texto na capa.')
   await page.getByRole('tab', { name: 'Extras' }).click()
   await page.getByRole('radio', { name: /Azul-escuro/ }).check()
   await expect(principal(page)).toHaveText('Continuar: Resumo')

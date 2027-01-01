@@ -34,7 +34,9 @@ export function bloqueio(m: Modelo, escolhas: Escolhas, parte: Parte, opcaoId: s
   if (incompativel) {
     const outra = incompativel.opcaoAId === opcaoId ? incompativel.opcaoBId : incompativel.opcaoAId
     const nome = m.partes.flatMap((p) => p.opcoes).find((o) => o.id === outra)!.nome
-    return `Indisponível com ${nome}: ${incompativel.mensagem}`
+    // Sem repetir o nome quando a mensagem do cadastro já o diz (#29).
+    const diz = incompativel.mensagem.toLocaleLowerCase('pt-BR').includes(nome.toLocaleLowerCase('pt-BR'))
+    return diz ? `Indisponível: ${incompativel.mensagem}` : `Indisponível com ${nome}: ${incompativel.mensagem}`
   }
   const falta = m.dependencias.filter((d) => d.opcaoId === opcaoId && !outras.has(d.requerOpcaoId))
   if (falta.length > 0) return `Indisponível: precisa de ${falta.map((d) => nomeCompleto(m, d.requerOpcaoId)).join(' e ')}.`

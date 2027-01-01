@@ -1,4 +1,5 @@
 // Arte da capa (estampa) e do miolo, desenhada em canvas.
+import { desenharBlocos } from './desenhoDeTextos'
 import type { Peca } from './peca'
 
 const PX = 6 // unidades de desenho das estampas por milímetro
@@ -112,6 +113,12 @@ export function desenharCapa(canvas: HTMLCanvasElement, p: Peca, pxPorMm: number
   c.fillStyle = p.cor
   c.fillRect(0, 0, p.largura * 2 * PX, p.altura * PX)
   ;(desenhos[p.estampa] ?? desenhos.lisa)(c, p.largura * 2 * PX, p.altura * PX, p)
+  // Verso à esquerda, frente à direita, em milímetros.
+  for (const [face, inicio] of [['verso', 0], ['frente', p.largura]] as const) {
+    const daFace = p.textos?.filter((b) => b.texto.face === face) ?? []
+    c.setTransform(pxPorMm, 0, 0, pxPorMm, inicio * pxPorMm, 0)
+    desenharBlocos(c, daFace, p.largura, p.altura, p.cor)
+  }
   if (p.pb) semCor(c)
 }
 
