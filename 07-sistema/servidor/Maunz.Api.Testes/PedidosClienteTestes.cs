@@ -1,3 +1,4 @@
+using Maunz.Api.Modulos.Usuarios.Entrega;
 using System.Net;
 using System.Net.Http.Json;
 using Maunz.Api.Infra.Entrega;
@@ -51,6 +52,14 @@ public sealed class PedidosClienteTestes(BancoFixture banco) : IAsyncLifetime
 
     private Task<List<string>> AvisosAsync(string tipo) => _api.NoBancoAsync(b =>
         (from n in b.Notificacoes join u in b.Usuarios on n.UsuarioId equals u.Id where n.Tipo == tipo select u.Email).ToListAsync());
+
+    [Fact]
+    public async Task Guarda_das_fotos_e_publica()
+    {
+        await _api.NoBancoAsync(b => b.Database.ExecuteSqlRawAsync("UPDATE papelaria SET dias_retencao_foto = 45"));
+        var guarda = await _api.CreateClient().GetFromJsonAsync<GuardaDasFotosResposta>("/api/v1/papelaria/fotos");
+        Assert.Equal((short)45, guarda!.DiasRetencaoFoto);
+    }
 
     [Fact]
     public async Task Primeiro_acesso_cria_um_cadastro_so()

@@ -4,6 +4,8 @@ Lista para corrigir ao final do desenvolvimento, um por um. Cada defeito tem um 
 
 **Como corrigir cada um:** abrir uma *issue* `tipo:bug` com o código no título, escrever primeiro o teste que reproduz o defeito (ele deve falhar), corrigir, rodar a suíte inteira e registrar no `CHANGELOG.md` e numa nova versão do documento.
 
+**Quando (Definido pelo usuário em 01/01/2027):** logo depois do último pacote da sprint de front (S12 P22), um defeito de cada vez: uma *issue*, uma branch, um PR e a validação do QA por defeito, na ordem de prioridade (alta, média, baixa).
+
 **Prioridade**
 - **Alta:** dado errado, dado pessoal exposto ou erro 500 que a pessoa encontra no uso normal.
 - **Média:** comportamento inconsistente ou falha em situação rara, com contorno.
@@ -290,6 +292,18 @@ Situação em 31/12/2026: nenhum dos defeitos abaixo foi corrigido.
 - **Impacto:** só quem chamar a API direto, ou outra tela futura, encontra o problema.
 - **Correção recomendada:** no PATCH, 422 em `textoTermos` vazio quando já havia texto salvo; sem texto anterior, não criar versão. É a mesma regra da tela (CA230), agora no servidor. Liga-se à questão 34.
 - **Teste a acrescentar:** `apagar_termos_salvos_422`.
+
+---
+
+### BUG27 · `GET /papelaria/fotos` dá 500 sem papelaria cadastrada
+
+- **Prioridade:** baixa.
+- **Onde:** a rota pública `GET /api/v1/papelaria/fotos` (S12 P7), que usa `SingleAsync`.
+- **Achado:** pelo QA, no S12 P7, lendo o código.
+- **Sintoma:** numa instalação nova, antes de a papelaria ser cadastrada, a rota devolve 500 em vez de um valor padrão.
+- **Impacto:** só numa instalação nova, antes da primeira configuração; o personalizador não mostra o prazo de guarda.
+- **Correção recomendada:** `SingleOrDefaultAsync`, devolvendo o prazo padrão quando não houver papelaria, ou 404 tratado na tela.
+- **Teste a acrescentar:** `fotos_sem_papelaria_nao_da_500`.
 
 ---
 

@@ -21,6 +21,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/papelaria/fotos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Por quantos dias depois da entrega as fotos ficam guardadas; nulo é sem prazo definido. */
+        get: operations["ObterGuardaDasFotos"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/pedidos/{id}/cobrancas": {
         parameters: {
             query?: never;
@@ -2103,6 +2120,10 @@ export interface components {
             frente?: null | components["schemas"]["FundoEntrada"];
             verso?: null | components["schemas"]["FundoEntrada"];
         };
+        GuardaDasFotosResposta: {
+            /** Format: int16 */
+            diasRetencaoFoto: null | number | string;
+        };
         HttpValidationProblemDetails: {
             type?: null | string;
             title?: null | string;
@@ -3208,6 +3229,26 @@ export interface operations {
                 };
                 content: {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    ObterGuardaDasFotos: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GuardaDasFotosResposta"];
                 };
             };
         };

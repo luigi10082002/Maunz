@@ -136,6 +136,8 @@ Todo pacote: branch `sprint/s12-front`, PR próprio, testes no celular e no comp
 - CA234: Dada uma foto ampliada, quando a resolução no tamanho impresso fica em 199,9 ou 200 dpi, então o aviso da tela concorda com a recusa do servidor. Testes: `dpi_bordas_199_9_e_200`, `dpi_com_zoom`.
 - CA235: Dada uma foto a enviar, quando é escolhida, então o prazo de guarda aparece antes do envio e o limite (429) mostra a espera. Testes: `aviso_de_prazo`, `envio_429`.
 
+**Feito (01/01/2027, versão 1.75).** Decisões propostas (RN173, RN174): enviar exige conta; rascunho com foto borrada grava e o envio é recusado; zoom até 3 na tela (10 no servidor); foto na maior área de imagem de cada face; sair apaga as montagens com foto; a equipe envia em Pedidos. Rota pública `GET /api/v1/papelaria/fotos`. Fecha #34.
+
 ### P8 · Resumo, envio e Meus pedidos
 `modulo:pedidos`, `tipo:historia`. Resumo do servidor, conferência, envio, lista com próximo passo e filtro por situação (complemento de servidor).
 

@@ -1,5 +1,6 @@
 // A peça montada a partir do modelo e das opções. Medidas em milímetros; nada aqui depende do 3D.
 import type { Modelo } from '../api/cliente'
+import type { FundoNaArte } from './fotos'
 import type { Bloco } from './textos'
 
 export type Opcao = Modelo['partes'][number]['opcoes'][number]
@@ -67,6 +68,8 @@ export type Peca = {
   letra: string | null
   /** Textos já postos em cada face. */
   textos?: Bloco[]
+  /** Fotos de fundo já postas. */
+  fundos?: FundoNaArte[]
 }
 
 const DOURADO = '#e2bf63'

@@ -1,6 +1,7 @@
 // O que o personalizador do cliente e o do papeleiro mostram igual: a prévia, as medidas e o preço.
 import type { Modelo } from '../api/cliente'
 import { emReais } from '../numeros'
+import type { FundoNaArte } from './fotos'
 import { medidas, montarPeca } from './peca'
 import { preco, selecionadas, type Escolhas } from './regras'
 import type { Bloco } from './textos'
@@ -10,10 +11,11 @@ type Props = { modelo: Modelo; escolhas: Escolhas }
 
 const pecaDe = (modelo: Modelo, escolhas: Escolhas) => montarPeca(modelo, Number(modelo.papel.espessuraFolhaMm), selecionadas(modelo, escolhas))
 
-export function Previa({ modelo, escolhas, textos }: Props & { textos?: Bloco[] }) {
+export function Previa({ modelo, escolhas, textos, fundos }: Props & { textos?: Bloco[]; fundos?: FundoNaArte[] }) {
   const tem = selecionadas(modelo, escolhas)
   const escritos = textos?.length ? ` Textos: ${textos.map((b) => b.conteudo).join('; ')}.` : ''
-  return <Visor peca={{ ...pecaDe(modelo, escolhas), textos }} descricao={`Prévia de ${modelo.nome}. ${tem.map((s) => `${s.parte.nome}: ${s.opcao.nome}`).join('; ')}.${escritos}`} />
+  const fotos = fundos?.length ? ` Foto de fundo: ${fundos.map((f) => f.face).join(' e ')}.` : ''
+  return <Visor peca={{ ...pecaDe(modelo, escolhas), textos, fundos }} descricao={`Prévia de ${modelo.nome}. ${tem.map((s) => `${s.parte.nome}: ${s.opcao.nome}`).join('; ')}.${escritos}${fotos}`} />
 }
 
 /** Medidas que saem das escolhas; a ficha usa as que o servidor calcula. */

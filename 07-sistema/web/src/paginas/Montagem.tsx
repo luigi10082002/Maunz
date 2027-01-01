@@ -9,6 +9,9 @@ import { emReais } from '../numeros'
 import { Medidas, Preco, Previa } from '../personalizador/Blocos'
 import { apagarMontagem, gravarRascunho, guardarMontagem, lerMontagem, type Montagem as Dados } from '../personalizador/montagem'
 import { EditorTextos } from '../personalizador/EditorTextos'
+import { FotoDeFundo, PrazoDasFotos } from '../personalizador/FotoDeFundo'
+import { areasDeImagem, SEM_FUNDOS } from '../personalizador/fotos'
+import { useFotos } from '../personalizador/usarFotos'
 import { montarPeca } from '../personalizador/peca'
 import { Opcoes } from '../personalizador/Opcoes'
 import { escolhasIniciais, marcar, partesDoCliente, preco, problemas, selecionadas, type Parte } from '../personalizador/regras'
@@ -74,6 +77,9 @@ function Montar({ modelo }: { modelo: Modelo }) {
   const ehCliente = sessao?.eu.papeis.includes('cliente') ?? false
   const textos = montagem.textos ?? SEM_TEXTOS
   const { blocos, falhou } = useTextos(modelo, escolhas, textos)
+  const areasDaFoto = areasDeImagem(modelo)
+  const fundos = montagem.fundos ?? SEM_FUNDOS
+  const { naArte, erros: errosDeFoto } = useFotos(modelo, fundos, ehCliente ? sessao?.token : undefined)
 
   useEffect(() => guardarMontagem(modelo.id, montagem), [modelo.id, montagem])
 
@@ -119,7 +125,7 @@ function Montar({ modelo }: { modelo: Modelo }) {
         quantidade,
         opcoes: Object.values(escolhas).filter(Boolean),
         // Sem nunca ter mexido nos textos, a lista não vai: o servidor mantém a gravada (RN139).
-        personalizacao: { queroAlgoDiferente: montagem.diferente.trim() || null, ...(montagem.textos && { itens: enviados.itens }) },
+        personalizacao: { queroAlgoDiferente: montagem.diferente.trim() || null, ...(montagem.textos && { itens: enviados.itens }), ...(montagem.fundos && { fundos: montagem.fundos }) },
       }
       const { pedido, itemId } = await gravarRascunho(await sessao.token(), montagem, item, (i) => (indice = i))
       setMontagem((m) => ({ ...m, pedidoId: pedido.id, itemId }))
@@ -161,7 +167,7 @@ function Montar({ modelo }: { modelo: Modelo }) {
   return (
     <div className="personalizador montagem">
       <section className="previa" aria-label="Prévia">
-        <Previa modelo={modelo} escolhas={escolhas} textos={blocos} />
+        <Previa modelo={modelo} escolhas={escolhas} textos={blocos} fundos={naArte} />
         <div className="etapas" role="tablist" aria-label="Etapas" onKeyDown={teclaNasAbas}>
           {ETAPAS.map((e, i) => (
             <button
@@ -189,6 +195,7 @@ function Montar({ modelo }: { modelo: Modelo }) {
                 modelo={modelo}
                 escolhas={escolhas}
                 mostrar={(p) => etapaDaParte(p) === etapa.id}
+                fotoNasDuas={!!(fundos.frente && fundos.verso)}
                 aoRecusar={setAviso}
                 aoMarcar={(parteId, opcaoId) => {
                   const depois = marcar(modelo, escolhas, parteId, opcaoId)
@@ -199,11 +206,23 @@ function Montar({ modelo }: { modelo: Modelo }) {
               {!temPartes && <p>Este modelo não tem o que escolher nesta etapa.</p>}
             </>
           )}
-          {etapa.id === 'capa' && <p className="dica">Foto de fundo: em breve.</p>}
+          {etapa.id === 'capa' && areasDaFoto.length > 0 && (
+            <>
+              {!sessao && (
+                <>
+                  <h2>Foto de fundo</h2>
+                  <PrazoDasFotos />
+                  <Botao variante="secundario" onClick={() => { guardarMontagem(modelo.id, montagem); void entrar() }}>Entrar para enviar foto</Botao>
+                </>
+              )}
+              {sessao && !ehCliente && <p className="dica">Só a conta de cliente envia foto por aqui. A equipe envia em Pedidos.</p>}
+              {sessao && ehCliente && <FotoDeFundo areas={areasDaFoto} fundos={fundos} erros={errosDeFoto} token={sessao.token} aoMudar={(novos) => mudar({ fundos: novos })} />}
+            </>
+          )}
           {etapa.id === 'textos' && (
             <EditorTextos
               conjunto={conjuntoDe(modelo, escolhas, textos)}
-              peca={montarPeca(modelo, Number(modelo.papel.espessuraFolhaMm), selecionadas(modelo, escolhas))}
+              peca={{ ...montarPeca(modelo, Number(modelo.papel.espessuraFolhaMm), selecionadas(modelo, escolhas)), fundos: naArte }}
               erros={errosDeTexto}
               aoMudar={(novos: Texto[]) => mudar({ textos: novos })}
             />

@@ -15,6 +15,15 @@ public sealed class PapelariaRotas : IRotas
 {
     public void Mapear(IEndpointRouteBuilder rotas)
     {
+        // Pública: o prazo aparece antes de o cliente enviar a foto, e vale antes do login (CA235).
+        rotas.MapGet("/api/v1/papelaria/fotos", async (MaunzDbContext banco, CancellationToken ct) =>
+                Results.Ok(new GuardaDasFotosResposta(await banco.Papelarias.Select(p => p.DiasRetencaoFoto).SingleAsync(ct))))
+            .AllowAnonymous()
+            .WithTags("Papelaria")
+            .WithName("ObterGuardaDasFotos")
+            .WithSummary("Por quantos dias depois da entrega as fotos ficam guardadas; nulo é sem prazo definido.")
+            .Produces<GuardaDasFotosResposta>();
+
         var grupo = rotas.MapGroup("/api/v1/papelaria")
             .WithTags("Papelaria")
             .RequireAuthorization("papeleiro")

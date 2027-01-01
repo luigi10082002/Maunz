@@ -18,6 +18,8 @@ public sealed record PapelariaEntrada(string? Nome, string? Telefone, decimal? P
     };
 }
 
+public sealed record GuardaDasFotosResposta(short? DiasRetencaoFoto);
+
 public sealed record PapelariaResposta(string Nome, string? Telefone, decimal PercentualSinal, short? DiasRetencaoFoto,
     short AnosRetencaoFinanceiro, short DiasLembreteSinal, short VersaoTermos, string TextoConfirmacao, string Fuso, uint Versao,
     string TextoTermos)

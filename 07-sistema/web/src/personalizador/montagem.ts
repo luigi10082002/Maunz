@@ -2,6 +2,7 @@
 import { chamar, ErroDaApi, type ItemEntrada, type Pedido } from '../api/cliente'
 import { paraEntrada } from '../paginas/itens'
 import type { Escolhas } from './regras'
+import type { Fundos } from './fotos'
 import type { Texto } from './textos'
 
 export type Montagem = {
@@ -9,6 +10,7 @@ export type Montagem = {
   diferente: string
   escolhas: Escolhas | null
   textos?: Texto[]
+  fundos?: Fundos
   etapa: number
   /** O rascunho em que ela já foi gravada, para salvar de novo sem criar outro. */
   pedidoId?: string
@@ -39,7 +41,7 @@ export const apagarMontagem = (modeloId: string) => localStorage.removeItem(PREF
 /** Ao sair da conta: o que já está num rascunho não fica no aparelho para a próxima pessoa. */
 export function apagarMontagensSalvas() {
   Object.keys(localStorage)
-    .filter((chave) => chave.startsWith(PREFIXO) && localStorage.getItem(chave)?.includes('"pedidoId"'))
+    .filter((chave) => chave.startsWith(PREFIXO) && /"(pedidoId|arquivoId)"/.test(localStorage.getItem(chave) ?? ''))
     .forEach((chave) => localStorage.removeItem(chave))
 }
 

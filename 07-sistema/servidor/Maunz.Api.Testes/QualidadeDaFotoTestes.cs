@@ -17,4 +17,19 @@ public sealed class QualidadeDaFotoTestes
         Assert.Equal(borrada, QualidadeDaFoto.Borrada(largura, altura, 254m, 254m, zoom));
         Assert.Equal((decimal)dpi, QualidadeDaFoto.Dpi(largura, altura, 254m, 254m, zoom));
     }
+
+    /// <summary>CA234: os mesmos números do teste da tela (<c>web/src/fotos.test.tsx</c>).</summary>
+    [Fact]
+    public void dpi_bordas_199_9_e_200()
+    {
+        Assert.True(QualidadeDaFoto.Borrada(1999, 1999, 254m, 254m, 1m));
+        Assert.False(QualidadeDaFoto.Borrada(2000, 2000, 254m, 254m, 1m));
+    }
+
+    [Fact]
+    public void dpi_com_zoom()
+    {
+        Assert.False(QualidadeDaFoto.Borrada(2500, 2500, 254m, 254m, 1.25m));
+        Assert.True(QualidadeDaFoto.Borrada(2500, 2500, 254m, 254m, 1.251m));
+    }
 }
