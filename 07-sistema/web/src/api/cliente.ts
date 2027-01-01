@@ -33,6 +33,11 @@ export type CompraResumo = components['schemas']['CompraResumoResposta']
 export type CompraEntrada = components['schemas']['CompraEntrada']
 export type Necessidades = components['schemas']['NecessidadesResposta']
 export type Necessidade = components['schemas']['NecessidadeResposta']
+export type Saldo = components['schemas']['SaldoResposta']
+export type Movimento = components['schemas']['MovimentoResposta']
+export type Inventario = components['schemas']['InventarioResposta']
+/** Item do 409 do inventário: vem no Problem Details, fora do OpenAPI. */
+export type SaldoMudado = { insumoId: string; nome: string; saldoVisto: number; saldoAtual: number }
 export type PedidoDeDados = components['schemas']['PedidoDeDadosResposta']
 export type Privacidade = components['schemas']['PrivacidadeResposta']
 
@@ -40,10 +45,13 @@ export type Privacidade = components['schemas']['PrivacidadeResposta']
 export class ErroDaApi extends Error {
   status: number
   erros: Record<string, string[]>
-  constructor(status: number, mensagem: string, erros: Record<string, string[]> = {}) {
+  /** O Problem Details inteiro, para o que vem além dos campos (os itens do 409 do inventário). */
+  dados?: Record<string, unknown>
+  constructor(status: number, mensagem: string, erros: Record<string, string[]> = {}, dados?: Record<string, unknown>) {
     super(mensagem)
     this.status = status
     this.erros = erros
+    this.dados = dados
   }
 }
 
@@ -102,7 +110,7 @@ async function pedir(token: string, metodo: string, caminho: string, corpo?: unk
     const util = resposta.status === 409 || resposta.status === 422
     const espera = resposta.status === 429 || resposta.status === 503
     const mensagem = espera ? mensagemDeEspera(resposta.status, resposta.headers.get('Retry-After')) : util && problema?.title ? problema.title : mensagemPadrao(resposta.status)
-    throw new ErroDaApi(resposta.status, mensagem, erros)
+    throw new ErroDaApi(resposta.status, mensagem, erros, problema ?? undefined)
   }
   return resposta
 }

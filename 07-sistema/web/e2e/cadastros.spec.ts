@@ -164,7 +164,7 @@ test('CA81: papel cliente só vê o catálogo no menu e a URL direta não chama 
 test('CA82: papel estoque vê fornecedores e insumos, e não clientes, modelos nem fichas', async ({ page }) => {
   await entrar(page, 'estoque.dev')
   const menu = page.getByRole('navigation', { name: 'Principal' })
-  await expect(menu.getByRole('link')).toHaveText(['Compras', 'Fornecedores', 'Insumos'])
+  await expect(menu.getByRole('link')).toHaveText(['Compras', 'Estoque', 'Fornecedores', 'Insumos'])
   await menu.getByRole('link', { name: 'Fornecedores' }).click()
   await expect(page.getByRole('heading', { name: 'Fornecedores' })).toBeVisible()
   await menu.getByRole('link', { name: 'Insumos' }).click()

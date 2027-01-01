@@ -19,6 +19,9 @@ export const paraCampo = (valor: number | string | null | undefined, minimo = 0)
 
 export const emReais = (valor: number | string) => Number(valor).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL', maximumFractionDigits: 4 })
 
+/** Quantidade de estoque, que vai até 3 casas. */
+export const quantidade = (valor: number | string) => Number(valor).toLocaleString('pt-BR', { maximumFractionDigits: 3 })
+
 /** A data sem hora ("2027-01-20"), sem passar pelo fuso do aparelho. */
 export const dia = (data: string) => data.split('-').reverse().join('/')
 

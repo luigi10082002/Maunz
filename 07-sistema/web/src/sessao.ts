@@ -32,6 +32,7 @@ export const acessos = {
   producao: ['papeleiro'],
   cobrancas: ['papeleiro', 'financeiro'],
   compras: ['papeleiro', 'estoque'],
+  estoque: ['papeleiro', 'estoque'],
   aparencia: ['papeleiro'],
   configuracoes: ['papeleiro'],
 } as const
@@ -49,6 +50,7 @@ const menu: { area: Area; para: string; texto: string }[] = [
   { area: 'producao', para: '/producao', texto: 'Produção' },
   { area: 'cobrancas', para: '/cobrancas', texto: 'Cobranças' },
   { area: 'compras', para: '/compras', texto: 'Compras' },
+  { area: 'estoque', para: '/estoque', texto: 'Estoque' },
   { area: 'clientes', para: '/clientes', texto: 'Clientes' },
   { area: 'fornecedores', para: '/fornecedores', texto: 'Fornecedores' },
   { area: 'insumos', para: '/insumos', texto: 'Insumos' },
