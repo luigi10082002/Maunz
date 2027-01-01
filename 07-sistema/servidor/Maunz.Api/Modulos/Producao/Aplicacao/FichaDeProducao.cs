@@ -139,9 +139,13 @@ public static class FichaDeProducao
     private static string Posicao(TextoGravado t) => t.Posicao switch
     {
         { Tipo: "livre", XMm: { } x, YMm: { } y } => $"centro em x {Mm(x)} mm, y {Mm(y)} mm (do canto superior esquerdo da face)",
-        { Tipo: "grade", Coluna: { } c, Linha: { } l } => $"grade, coluna {c + 1} e linha {l + 1} de 3",
+        { Tipo: "grade", Coluna: { } c, Linha: { } l } => $"grade, coluna {c + 1} e linha {l + 1} de 3{CentroInformado(t)}",
+        { XMm: { }, YMm: { } } => $"automática{CentroInformado(t)}",
         _ => "automática (o desenho só indica o centro; conferir com a prévia)",
     };
+
+    private static string CentroInformado(TextoGravado t) =>
+        t.Posicao is { XMm: { } x, YMm: { } y } ? $", centro em x {Mm(x)} mm, y {Mm(y)} mm (do canto superior esquerdo da face)" : "";
 
     private static string Caixa(TextoGravado t) => t.Caixa is { } c ? $" · caixa {Mm(c.LarguraMm)} × {Mm(c.AlturaMm)} mm" : "";
 
@@ -159,7 +163,7 @@ public static class FichaDeProducao
 
     /// <summary>
     /// As duas capas abertas, em milímetros: wire-o no meio, faixa do elástico nas bordas, área da foto e a caixa de cada texto,
-    /// com o número dele. A posição automática sai tracejada no centro: quem a calcula é a tela.
+    /// com o número dele. Posição automática que a tela não informou sai tracejada no centro.
     /// </summary>
     private static string Faces(CopiaModelo copia, IReadOnlyList<TextoGravado> textos, PersonalizacaoGravada personalizacao, bool comElastico)
     {
@@ -191,7 +195,7 @@ public static class FichaDeProducao
             var (w, h) = ((double)caixa.LarguraMm, (double)caixa.AlturaMm);
             var (x, y) = Centro(copia, face, t, comElastico);
             x += face == FacePeca.Frente ? largura + vao : 0;
-            var traco = t.Posicao.Tipo == "auto" ? " stroke-dasharray=\"3 2\"" : "";
+            var traco = t.Posicao is { Tipo: "auto", XMm: null } ? " stroke-dasharray=\"3 2\"" : "";
             svg.Append(CultureInfo.InvariantCulture, $"<g transform=\"rotate({t.Giro} {x} {y})\">");
             Retangulo(x - w / 2, y - h / 2, w, h, $"fill=\"none\" stroke=\"#aa2222\" stroke-width=\"0.8\"{traco}");
             svg.Append("</g>");
@@ -203,7 +207,7 @@ public static class FichaDeProducao
 
     private static (double X, double Y) Centro(CopiaModelo copia, FacePeca face, TextoGravado t, bool comElastico)
     {
-        if (t.Posicao is { Tipo: "livre", XMm: { } xMm, YMm: { } yMm }) return ((double)xMm, (double)yMm);
+        if (t.Posicao is { XMm: { } xMm, YMm: { } yMm }) return ((double)xMm, (double)yMm);
         var area = copia.Areas.FirstOrDefault(a => a.Face == face && a.Tipo == TipoArea.Texto);
         if (area is null) return ((double)copia.Medidas.LarguraCapaMm / 2, (double)copia.Medidas.AlturaCapaMm / 2);
         var (x0, x1, y0, y1) = TextosDaCapa.AreaSegura(face, area.XMm, area.YMm, area.LarguraMm, area.AlturaMm,

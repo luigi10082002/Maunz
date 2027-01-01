@@ -74,4 +74,5 @@ module.exports = [
   ['1.71', '31/12/2026', 'Sprint 12, P3: tema configurável da papelaria, com tela Aparência, rotas e logotipo (RN168 a RN170, CA228 e CA229, propostos).'],
   ['1.72', '31/12/2026', 'Sprint 12, P4: tela Configurações, com dados, sinal, prazos, textos e formas de pagamento (CA230, proposto).'],
   ['1.73', '31/12/2026', 'Sprint 12, P5: catálogo e personalizador do cliente, sem login até salvar (RN171, RN172, CA231 e CA232, propostos).'],
+  ['1.74', '01/01/2027', 'Sprint 12, P6: editor de textos na capa, nove fontes no sistema e centro do texto na ficha (CA89, CA233, propostos).'],
 ];

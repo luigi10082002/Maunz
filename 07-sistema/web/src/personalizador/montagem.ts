@@ -2,11 +2,13 @@
 import { chamar, ErroDaApi, type ItemEntrada, type Pedido } from '../api/cliente'
 import { paraEntrada } from '../paginas/itens'
 import type { Escolhas } from './regras'
+import type { Texto } from './textos'
 
 export type Montagem = {
   quantidade: string
   diferente: string
   escolhas: Escolhas | null
+  textos?: Texto[]
   etapa: number
   /** O rascunho em que ela já foi gravada, para salvar de novo sem criar outro. */
   pedidoId?: string
@@ -53,17 +55,25 @@ async function rascunhoDeAntes(token: string, id: string): Promise<Pedido | unde
 }
 
 /** Troca o item no rascunho de antes (mantendo os outros) ou cria o rascunho. */
-export async function gravarRascunho(token: string, montagem: Montagem, item: ItemEntrada): Promise<{ pedido: Pedido; itemId: string }> {
+export async function gravarRascunho(
+  token: string,
+  montagem: Montagem,
+  item: ItemEntrada,
+  /** A posição do item na lista enviada, para achar os erros dele num 422. */
+  aoEnviar: (indice: number) => void = () => {},
+): Promise<{ pedido: Pedido; itemId: string }> {
   const antes = montagem.pedidoId ? await rascunhoDeAntes(token, montagem.pedidoId) : undefined
   if (!antes) {
+    aoEnviar(0)
     const pedido = await chamar<Pedido>(token, 'POST', '/api/v1/pedidos', { itens: [item] })
     return { pedido, itemId: pedido.itens[0].id }
   }
   const posicao = antes.itens.findIndex((i) => i.id === montagem.itemId)
   const itens = antes.itens.map(paraEntrada)
-  // O que o item já tem e esta tela ainda não edita (textos, fotos) continua.
+  // O que o item já tem e esta tela não mandou (fotos, textos não mexidos) continua.
   if (posicao >= 0) itens[posicao] = { ...item, id: antes.itens[posicao].id, personalizacao: { ...antes.itens[posicao].personalizacao, ...item.personalizacao } }
   else itens.push(item)
+  aoEnviar(posicao >= 0 ? posicao : itens.length - 1)
   const pedido = await chamar<Pedido>(token, 'PUT', `/api/v1/pedidos/${antes.id}/itens`, { versao: antes.versao, itens })
   return { pedido, itemId: pedido.itens[posicao >= 0 ? posicao : pedido.itens.length - 1].id }
 }

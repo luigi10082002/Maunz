@@ -23,4 +23,9 @@
     <PackageReference Include="QuestPDF" Version="2026.9.2" />
   </ItemGroup>
 
+  <!-- As fontes dos textos da capa: os mesmos arquivos que o site carrega, sem segunda cópia. -->
+  <ItemGroup>
+    <Content Include="..\..\web\public\fontes\capa\*" Link="Fontes\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
 </Project>

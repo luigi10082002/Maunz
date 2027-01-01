@@ -38,7 +38,7 @@ public static class ModeloEstrutura
             .Select(p => new PapelDoModelo(p.Id, p.Nome, p.Gramatura, p.EspessuraFolhaMm)).SingleAsync(ct);
         var fonteIds = fontes.SelectMany(f => f).Distinct().ToList();
         var nomes = await banco.Fontes.AsNoTracking().Where(f => fonteIds.Contains(f.Id)).OrderBy(f => f.Nome)
-            .Select(f => new FonteResposta(f.Id, f.Nome)).ToListAsync(ct);
+            .Select(f => new FonteResposta(f.Id, f.Nome, FonteResposta.Pasta + f.Arquivo)).ToListAsync(ct);
 
         if (publico) opcoes = opcoes.Where(o => o.Ativo).ToList();
         var visiveis = opcoes.Select(o => o.Id).ToHashSet();

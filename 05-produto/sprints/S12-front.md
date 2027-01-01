@@ -128,6 +128,8 @@ Todo pacote: branch `sprint/s12-front`, PR próprio, testes no celular e no comp
 - CA89: Textos salvos voltam iguais em outro aparelho (agora na tela). Testes: `textos_reabrem_iguais`; cobre CA03, CA17, CA18, CA22 a CA24.
 - CA233: Dado só o teclado ou botões, quando move, gira e redimensiona um texto, então chega ao mesmo resultado do arraste, com o valor anunciado. Testes: `texto_por_teclado`, `sem_status_vazio`.
 
+**Feito (01/01/2027, versão 1.74).** Decisões propostas: alças de tamanho e giro, com os mesmos botões; lista Direção; aviso de leitura (RF16); prévia 500 ms depois; desfazer só de texto apagado; tamanho gravado já reduzido; 3D menor no celular nessa etapa; nove fontes do protótipo (questão 18), pela migração `FontesDaCapa`; x/y enviados em toda posição e usados na ficha. Fecha #20 e #29. Pendências em `andamento.md`.
+
 ### P7 · Foto de fundo e qualidade (#34)
 `modulo:pedidos`, `tipo:historia`. Envio, recorte, ampliação, aviso de prazo de guarda e aviso de dpi com a conta certa (o zoom divide).
 

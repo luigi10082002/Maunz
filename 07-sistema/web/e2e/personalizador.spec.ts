@@ -138,16 +138,16 @@ test('personaliza, respeita as combinações, salva no rascunho e reabre', async
   await tag.check()
   await expect(tag).toBeChecked()
   const fosco = page.getByRole('radio', { name: /Fosco/ })
-  await expect(fosco).toHaveAccessibleDescription('Indisponível com Espelhada: A tag espelhada não vai com o fosco.')
+  await expect(fosco).toHaveAccessibleDescription('Indisponível: A tag espelhada não vai com o fosco.')
   await fosco.click({ force: true })
   await expect(fosco).not.toBeChecked()
-  await expect(page.getByRole('status').filter({ hasText: 'A tag espelhada não vai com o fosco.' })).toBeVisible()
+  await expect(page.locator('.aviso-escolha')).toHaveText('Indisponível: A tag espelhada não vai com o fosco.')
 
   // RN29 / CA26: tirar o elástico tira a tag, com aviso.
   await page.getByRole('radio', { name: 'Sem elástico' }).check()
   await expect(tag).not.toBeChecked()
   await expect(page.getByRole('radio', { name: 'Sem elástico' })).toBeFocused()
-  await expect(page.getByRole('status').filter({ hasText: 'Saiu Tag (Espelhada), porque depende do que você mudou.' })).toBeVisible()
+  await expect(page.locator('.aviso-escolha')).toHaveText('Saiu Tag (Espelhada), porque depende do que você mudou.')
 
   // Desconto.
   await fosco.check()

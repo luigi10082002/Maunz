@@ -15,6 +15,8 @@ Desde 31/12/2026 a etiqueta e o fechamento do milestone saem junto com o último
 
 ## Para a sprint de front
 
+- S12 P6: o editor não tem escrita direto na peça (escreve-se no campo), duplicar, camadas nem guias. Fontes propostas até a questão 18.
+- S12 P6: escrever o texto direto na peça 3D (parte do RF36) ficou para depois; 9 fontes da capa Propostas até a questão 18; sobra no banco de dev o modelo "E2E P6 Caderno".
 - S12 P5: RNF03 com 4G e CPU 4x: interface pronta em 2,1 s, 3D em 4,8 s (meta de 3 s atingida só na interface; medir em celular real). O 3D carrega na abertura da montagem, porque a prévia fica no topo. Rascunho duplicado se a rede cair depois do POST: tolerado, rever no P8. `<input type=radio>` de 24 px em `Opcoes.tsx` (o rótulo é o alvo; conferir). Aviso do jsdom sobre `getContext` nos testes Vitest. O QA corrigiu `aparencia.spec.ts` (o "Entrar" da entrada virou botão secundário).
 - S12 P4: o QA no navegador rodou antes dos dois ajustes dos termos (409 com texto alheio e termos em branco); depois deles, Vitest 116/116, e o CI roda os e2e com banco vazio. O e2e de configurações sobe a versão dos termos no banco de dev a cada rodada. PATCH de configuração sem Idempotency-Key (a regra só exige em dinheiro e estoque). "pedidos lança um rascunho" falhou uma vez no celular por tempo e passou isolado (instável). `npm run lint` aparece como falha só pelo filtro de saída do terminal; o oxlint passa.
 - S12 P3: `aparencia.spec.ts` cobre só o caminho feliz (422, contraste e estoque ficaram no roteiro manual do QA); o teste do logotipo confere EXIF, não blocos de texto/XMP do PNG; `TemaRotas.cs` grava o logotipo no armazenamento antes do commit (falha do banco deixa arquivo órfão); não dá para tirar só o logotipo, só restaurar tudo.
@@ -36,7 +38,6 @@ Desde 31/12/2026 a etiqueta e o fechamento do milestone saem junto com o último
 - S8 P2: 503 só declarado na rota de movimento, sem caminho nem teste; Up da migração sem teste com `saida_manual` antiga sem observação (nenhuma rota a criava). Repetir a mesma Idempotency-Key devolve 201 de novo.
 - S8 P1: sem teste dos únicos de `estorna_id`, `chave_idempotencia` e `inventario.chave`, do `contado >= 0` e do Down com movimento de tipo novo (cobrir no P2/P3). Extrato sem papelaria cadastrada dá 500.
 - S11 P3: a data prometida original não se guarda (Definido pelo usuário em 31/12/2026): a entrega prevista se remarca conforme o sinal, o tempo do papeleiro e a compra dos insumos, e o prazo cumprido mede contra ela.
-- S9 P4: a tela deve enviar x/y resolvidos para os textos em posição automática (a ficha só mostra o centro).
 - S7 P4: o atalho "compra já recebida" (RN81) não tem rota própria; a tela encadeia criar, enviar e receber.
 
 ## Dívidas de teste
@@ -99,8 +100,8 @@ A lista completa e detalhada dos defeitos, com códigos BUG01 em diante, fica em
 | S12 | P2 | #94 | Pronto (PR #116) | 7d6c4db |
 | S12 | P3 | #95 | Pronto (PR #117) | 59f6736 |
 | S12 | P4 | #96 | Pronto (PR #118) | 4bdabca |
-| S12 | P5 | #97 | Em revisão (PR) | |
-| S12 | P6 | #98 | A fazer | |
+| S12 | P5 | #97 | Pronto (PR #119) | ae9a5d3 |
+| S12 | P6 | #98 | Em revisão (PR) | |
 | S12 | P7 | #99 | A fazer | |
 | S12 | P8 | #100 | A fazer | |
 | S12 | P9 | #101 | A fazer | |

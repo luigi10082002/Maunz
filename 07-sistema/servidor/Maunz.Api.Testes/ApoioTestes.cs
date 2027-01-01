@@ -26,7 +26,10 @@ public sealed class ApoioTestes(BancoFixture banco) : IAsyncLifetime
             return await b.SaveChangesAsync();
         });
 
-        Assert.Equal(["Alfa", "Zeta"], (await Como("papeleiro").GetFromJsonAsync<List<FonteResposta>>("/api/v1/fontes"))!.Select(f => f.Nome));
+        var nomes = (await Como("papeleiro").GetFromJsonAsync<List<FonteResposta>>("/api/v1/fontes"))!.Select(f => f.Nome).ToList();
+
+        // Junto das que vêm com o sistema (RN137).
+        Assert.Equal(["Alfa", "Convite", "Zeta"], nomes.Where(n => n is "Zeta" or "Convite" or "Alfa"));
     }
 
     [Theory]

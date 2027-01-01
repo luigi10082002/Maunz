@@ -8,8 +8,12 @@ import { useConsulta } from '../componentes/useConsulta'
 import { emReais } from '../numeros'
 import { Medidas, Preco, Previa } from '../personalizador/Blocos'
 import { apagarMontagem, gravarRascunho, guardarMontagem, lerMontagem, type Montagem as Dados } from '../personalizador/montagem'
+import { EditorTextos } from '../personalizador/EditorTextos'
+import { montarPeca } from '../personalizador/peca'
 import { Opcoes } from '../personalizador/Opcoes'
-import { escolhasIniciais, marcar, partesDoCliente, preco, problemas, type Parte } from '../personalizador/regras'
+import { escolhasIniciais, marcar, partesDoCliente, preco, problemas, selecionadas, type Parte } from '../personalizador/regras'
+import { errosDosTextos, type ErroDeTexto, type Texto } from '../personalizador/textos'
+import { conjuntoDe, textosParaApi, useTextos } from '../personalizador/usarTextos'
 import { useSessaoOpcional } from '../sessao'
 
 /** Marca que o login foi pedido para salvar: ao voltar, o rascunho é gravado sem outro toque. */
@@ -27,6 +31,8 @@ type Etapa = (typeof ETAPAS)[number]['id']
 
 const DA_CAPA = ['cor', 'capa', 'estampa', 'impressao', 'acabamento', 'glossy']
 const DO_MIOLO = ['miolo', 'gramatura', 'pauta', 'wireo', 'wire-o']
+
+const SEM_TEXTOS: Texto[] = []
 
 /** Em que etapa o cliente escolhe a parte, pelo código; o que não for da capa nem do miolo é extra. */
 function etapaDaParte(parte: Parte): Etapa {
@@ -59,12 +65,15 @@ function Montar({ modelo }: { modelo: Modelo }) {
   const [salvo, setSalvo] = useState<{ numero: number; total: number } | null>(null)
   const [enviando, setEnviando] = useState(false)
   const emEnvio = useRef(false)
+  const [errosDeTexto, setErrosDeTexto] = useState<ErroDeTexto[]>([])
   const escolhas = escolhasIniciais(modelo, montagem.escolhas ?? undefined)
   const etapa = ETAPAS[montagem.etapa] ?? ETAPAS[0]
   const proxima = ETAPAS[montagem.etapa + 1]
   const quantidade = Number(montagem.quantidade)
   const quantidadeValida = Number.isInteger(quantidade) && quantidade >= 1 && quantidade <= 9999
   const ehCliente = sessao?.eu.papeis.includes('cliente') ?? false
+  const textos = montagem.textos ?? SEM_TEXTOS
+  const { blocos, falhou } = useTextos(modelo, escolhas, textos)
 
   useEffect(() => guardarMontagem(modelo.id, montagem), [modelo.id, montagem])
 
@@ -72,6 +81,7 @@ function Montar({ modelo }: { modelo: Modelo }) {
     setMontagem((m) => ({ ...m, ...novo }))
     setSalvo(null)
     setFalhas([])
+    setErrosDeTexto([])
   }
   const irEtapa = (n: number) => {
     setMontagem((m) => ({ ...m, etapa: n }))
@@ -98,20 +108,31 @@ function Montar({ modelo }: { modelo: Modelo }) {
     emEnvio.current = true
     setEnviando(true)
     setFalhas([])
-    const item: ItemEntrada = {
-      modeloId: modelo.id,
-      quantidade,
-      opcoes: Object.values(escolhas).filter(Boolean),
-      personalizacao: { queroAlgoDiferente: montagem.diferente.trim() || null },
-    }
+    setErrosDeTexto([])
+    let ids: string[] = []
+    let indice = 0
     try {
-      const { pedido, itemId } = await gravarRascunho(await sessao.token(), montagem, item)
+      const enviados = await textosParaApi(modelo, escolhas, textos)
+      ids = enviados.ids
+      const item: ItemEntrada = {
+        modeloId: modelo.id,
+        quantidade,
+        opcoes: Object.values(escolhas).filter(Boolean),
+        // Sem nunca ter mexido nos textos, a lista não vai: o servidor mantém a gravada (RN139).
+        personalizacao: { queroAlgoDiferente: montagem.diferente.trim() || null, ...(montagem.textos && { itens: enviados.itens }) },
+      }
+      const { pedido, itemId } = await gravarRascunho(await sessao.token(), montagem, item, (i) => (indice = i))
       setMontagem((m) => ({ ...m, pedidoId: pedido.id, itemId }))
       setSalvo({ numero: Number(pedido.numero), total: Number(pedido.total) })
     } catch (erro) {
       if (!(erro instanceof ErroDaApi)) setFalhas(['Algo deu errado. Tente de novo.'])
       else if (erro.status === 403) setFalhas(['Confirme seu e-mail para salvar. O que você montou continua guardado neste aparelho.'])
-      else setFalhas(Object.values(erro.erros).flat().length > 0 ? Object.values(erro.erros).flat() : [erro.message])
+      else {
+        const dosTextos = errosDosTextos(erro.erros, ids, indice)
+        setErrosDeTexto(dosTextos)
+        if (dosTextos.length > 0) setMontagem((m) => ({ ...m, etapa: ETAPAS.findIndex((e) => e.id === 'textos') }))
+        setFalhas(Object.values(erro.erros).flat().length > 0 ? Object.values(erro.erros).flat() : [erro.message])
+      }
     } finally {
       emEnvio.current = false
       setEnviando(false)
@@ -140,7 +161,7 @@ function Montar({ modelo }: { modelo: Modelo }) {
   return (
     <div className="personalizador montagem">
       <section className="previa" aria-label="Prévia">
-        <Previa modelo={modelo} escolhas={escolhas} />
+        <Previa modelo={modelo} escolhas={escolhas} textos={blocos} />
         <div className="etapas" role="tablist" aria-label="Etapas" onKeyDown={teclaNasAbas}>
           {ETAPAS.map((e, i) => (
             <button
@@ -179,7 +200,15 @@ function Montar({ modelo }: { modelo: Modelo }) {
             </>
           )}
           {etapa.id === 'capa' && <p className="dica">Foto de fundo: em breve.</p>}
-          {etapa.id === 'textos' && <p>Nomes e frases na capa: em breve. Por enquanto, conte o que quer escrever em “Quero algo diferente”, no Resumo.</p>}
+          {etapa.id === 'textos' && (
+            <EditorTextos
+              conjunto={conjuntoDe(modelo, escolhas, textos)}
+              peca={montarPeca(modelo, Number(modelo.papel.espessuraFolhaMm), selecionadas(modelo, escolhas))}
+              erros={errosDeTexto}
+              aoMudar={(novos: Texto[]) => mudar({ textos: novos })}
+            />
+          )}
+          {falhou && <p role="alert" className="caixa-erro">Não deu para carregar as letras dos textos. Recarregue a página.</p>}
           {etapa.id === 'resumo' && (
             <>
               <Preco modelo={modelo} escolhas={escolhas} quantidade={quantidadeValida ? quantidade : 0} />
@@ -197,8 +226,8 @@ function Montar({ modelo }: { modelo: Modelo }) {
             </>
           )}
         </div>
-        {/* Sempre na página, para o leitor de tela anunciar o que mudar. */}
-        <div role="status" className={aviso ? 'aviso-escolha' : undefined}>{aviso}</div>
+        {/* Sempre na página, para o leitor de tela anunciar o que mudar; sem role="status", que não fica vazio (#29). */}
+        <div aria-live="polite" className={aviso ? 'aviso-escolha' : undefined}>{aviso}</div>
         {incompativeis.map((m) => (
           <p key={m} role="alert" className="caixa-erro">{m}</p>
         ))}
@@ -209,7 +238,7 @@ function Montar({ modelo }: { modelo: Modelo }) {
             ))}
           </div>
         )}
-        <div role="status">
+        <div aria-live="polite">
           {salvo && <p className="aviso-ok">Rascunho salvo: pedido nº {salvo.numero}, total {emReais(salvo.total)}. Ele ainda não foi enviado à papelaria.</p>}
         </div>
         <div className="acoes salvar">

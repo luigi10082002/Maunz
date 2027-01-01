@@ -103,6 +103,11 @@ public sealed class TextosDaCapaTestes(BancoFixture banco) : IAsyncLifetime
     [Fact]
     public Task fora_da_area_segura_422() => RecusaAsync("itens[0].personalizacao.itens[1].posicao", Texto(), Texto(x: 120m, y: 40m));
 
+    // A posição automática que a tela resolveu vai para a ficha: também é conferida.
+    [Fact]
+    public Task automatica_fora_da_area_422() =>
+        RecusaAsync("itens[0].personalizacao.itens[0].posicao", Texto() with { Posicao = new("auto", XMm: 140m, YMm: 40m) });
+
     [Fact]
     public Task fonte_nao_permitida_422() => RecusaAsync("itens[0].personalizacao.itens[0].fonte", Texto(fonte: Guid.NewGuid().ToString()));
 

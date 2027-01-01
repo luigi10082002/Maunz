@@ -121,7 +121,7 @@ const grupos = [
       ['limite_caracteres', 'smallint', 'CHECK (limite_caracteres > 0)', 'Limite de letras de cada texto.'],
       ['tamanho_min_mm', 'numeric(5,2)', '', 'Menor tamanho da letra ou do lado maior da imagem.'],
       ['tamanho_max_mm', 'numeric(5,2)', '', 'Maior tamanho da letra ou do lado maior da imagem.']], extra: ['CHECK (tamanho_max_mm >= tamanho_min_mm)'] },
-    { nome: 'fonte', desc: 'Fontes disponíveis para os textos.', cols: [id,
+    { nome: 'fonte', desc: 'Fontes disponíveis para os textos. As que vêm com o sistema entram por migração.', cols: [id,
       ['nome', 'varchar(60)', "NOT NULL UNIQUE CHECK (trim(nome) <> '')", 'Nome exibido.'],
       ['arquivo', 'text', "NOT NULL CHECK (trim(arquivo) <> '')", 'Caminho do arquivo da fonte.'],
       ['licenca', 'varchar(80)', "NOT NULL CHECK (trim(licenca) <> '')", 'Licença de uso.']] },

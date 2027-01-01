@@ -2031,6 +2031,7 @@ export interface components {
             /** Format: uuid */
             id: string;
             nome: string;
+            url: string;
         };
         FormaPagamentoEntrada: {
             ativo: null | boolean;
