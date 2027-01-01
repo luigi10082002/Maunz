@@ -46,6 +46,7 @@ Situação em 01/01/2027: corrigidos o BUG01 e o BUG30; os demais continuam aber
 | BUG27 | Baixa | Privacidade | `GET /papelaria/fotos` dá 500 sem papelaria cadastrada |
 | BUG28 | Média | Pedidos | O 3D de um pedido antigo muda quando o cadastro da opção muda |
 | BUG29 | Média | Receber | O cliente aceita termos vazios |
+| BUG32 | Média | Servidor | Servidor deixa trocar o fornecedor de uma conta de compra |
 | BUG31 | Baixa | Processo | `textos.spec` falha no ambiente local depois da suíte inteira |
 | BUG30 | Alta | Pedidos | A alteração aceita não muda os itens nem a ficha (corrigido no S12 P13, commit 3f3ceffrar) |
 
@@ -362,6 +363,19 @@ Situação em 01/01/2027: corrigidos o BUG01 e o BUG30; os demais continuam aber
 - **Visto de novo no S12 P17:** `textos_reabrem_iguais` falhou também rodando sozinho, nos dois projetos (celular e computador).
 - **Visto de novo no S12 P18:** os dois testes falham nos dois projetos, mesmo rodando só `textos.spec`, ao procurar "Modelo" em `/pedidos/:id/itens/novo`. A causa pode não ser só o 429: investigar o estado do banco de dev (modelos publicados) na correção.
 - **Teste a acrescentar:** rodar a suíte inteira duas vezes seguidas no dev sem falha.
+
+---
+
+### BUG32 · O servidor deixa trocar o fornecedor de uma conta de compra
+
+- **Prioridade:** média.
+- **Onde:** `07-sistema/servidor/Maunz.Api/Modulos/Pagar/Entrega/ContaPagarRotas.cs`, rota `Editar` (`PATCH /contas-pagar/{id}`).
+- **Achado:** pelo arquiteto, no S12 P18b.
+- **Sintoma:** o `PATCH` troca ou apaga o fornecedor de uma conta gerada por uma compra. A tela já não oferece a troca, mas uma chamada direta à API consegue.
+- **Causa:** `Editar` não olha `CompraId`.
+- **Impacto:** a conta perde o vínculo com o fornecedor da compra; relatórios de compras por fornecedor e o contas a pagar divergem.
+- **Correção recomendada:** depois de `ConferirReferenciasAsync`, se `conta.CompraId != null && corpo.FornecedorId != conta.FornecedorId`, responder 422 no campo `fornecedorId` ("O fornecedor é o da compra.").
+- **Teste a acrescentar:** em `PagarTestes.cs`, `conta_de_compra_nao_troca_fornecedor` (422) e a mesma edição sem trocar o fornecedor passando.
 
 ---
 

@@ -142,3 +142,5 @@ Cada pacote de alterações entra aqui, do mais novo para o mais antigo, com a s
 - Documento 1.85: Sprint 12, P17.
 - S12 P18 (#110): telas de contas a pagar na web (`/contas-pagar` e `/contas-pagar/categorias`) para papeleiro e financeiro: lista, despesa com parcelas, pagamento, estorno, cancelamento e categorias.
 - Documento 1.86: Sprint 12, P18.
+- S12 P18b (#132): na web, editar a conta a pagar sem pagamento e renomear, desativar ou reativar a categoria de despesa.
+- Documento 1.87: Sprint 12, P18b.

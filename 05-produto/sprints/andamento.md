@@ -15,6 +15,7 @@ Desde 31/12/2026 a etiqueta e o fechamento do milestone saem junto com o último
 
 ## Para a sprint de front
 
+- S12 P18b: a conta de compra (aviso de vencimento sugerido, fornecedor oculto) não foi testada no navegador por falta de conta de compra no banco de teste; o 422 do servidor não foi alcançado pela tela; depois de salvar, o foco vai para o body; no 409 o formulário fecha e o digitado se perde (por desenho). BUG32 registrado (servidor troca o fornecedor de conta de compra).
 - S12 P18: nova despesa sem `Idempotency-Key` (dívida, 10.6: a tela relê e avisa; a duplicada se cancela antes de paga); editar conta e categoria foi para o P18b (#132); QA não testou os filtros de vencimento de/até nem mediu alvos fora da lista.
 - S12 P17: a chave do lançamento vale só com o formulário aberto (se a resposta se perder e a pessoa voltar, conferir o extrato antes de relançar); estorno sem `Idempotency-Key` (a rota não aceita); chunk do build acima de 500 kB; sem teste de teclado nem medição do RNF03; CA78 no celular teve um timeout no login uma vez (instabilidade).
 - S12 P16: o andamento da "compra já recebida" fica no `localStorage` sem o usuário (outro login no mesmo aparelho vê o aviso); a busca da compra perdida olha só as 20 mais recentes do fornecedor. BUG31 registrado (`textos.spec` local).
@@ -126,8 +127,8 @@ A lista completa e detalhada dos defeitos, com códigos BUG01 em diante, fica em
 | S12 | P15 | #107 | Pronto (PR #129) | 0250f6a |
 | S12 | P16 | #108 | Pronto (PR #130) | 6483e9d |
 | S12 | P17 | #109 | Pronto (PR #131) | ce296c6 |
-| S12 | P18 | #110 | Em revisão (PR) | |
-| S12 | P18b | #132 | A fazer | |
+| S12 | P18 | #110 | Pronto (PR #133) | 224ea99 |
+| S12 | P18b | #132 | Em revisão (PR) | |
 | S12 | P19 | #111 | A fazer | |
 | S12 | P20 | #112 | A fazer | |
 | S12 | P21 | #113 | A fazer | |
