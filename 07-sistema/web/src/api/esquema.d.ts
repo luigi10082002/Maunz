@@ -3119,6 +3119,7 @@ export interface components {
             versaoPedido: number | string;
             arquivos: string[];
             alertaCompra?: null | boolean;
+            itensPropostos?: null | components["schemas"]["ItemResposta"][];
         };
         /** Format: binary */
         Stream: string;

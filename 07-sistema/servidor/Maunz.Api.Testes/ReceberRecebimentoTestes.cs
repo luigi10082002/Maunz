@@ -101,6 +101,33 @@ public sealed partial class ReceberRecebimentoTestes(BancoFixture banco) : IAsyn
     private Task<List<string>> AvisosAsync(Guid pedido) => _api.NoBancoAsync(b =>
         b.Notificacoes.Where(n => n.PedidoId == pedido).Select(n => n.Tipo).ToListAsync());
 
+    // CA44: o aceite do próprio cliente, pela rota da tela do pedido, antes ou depois do aceite da papelaria.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task aceite_do_cliente_libera_o_sinal(bool antesDaPapelaria)
+    {
+        var ana = Pessoa("ana@exemplo.com");
+        var pedido = await LerAsync<PedidoResposta>(await ana.PostAsJsonAsync(Rota, new PedidoEntrada(Itens: [_cenario.Item()])), HttpStatusCode.Created);
+        pedido = await LerAsync<PedidoResposta>(await ana.PostAsJsonAsync($"{Rota}/{pedido.Id}/envio", new EnvioEntrada(true, pedido.Total, pedido.Versao)));
+        async Task AceitarTermosAsync()
+        {
+            var lidos = (await ana.GetFromJsonAsync<TermosResposta>($"{Rota}/{pedido.Id}/termos"))!;
+            Assert.NotNull((await LerAsync<TermosResposta>(await TermosAsync(ana, pedido.Id, lidos.Versao))).AceitoEm);
+        }
+        if (antesDaPapelaria) await AceitarTermosAsync();
+        var enviado = (await ana.GetFromJsonAsync<PedidoResposta>($"{Rota}/{pedido.Id}"))!;
+        await LerAsync<PedidoResposta>(await _papeleiro.PostAsJsonAsync($"{Rota}/{pedido.Id}/aceite", new AceiteEntrada(Prazo, enviado.Versao)));
+        if (!antesDaPapelaria) await AceitarTermosAsync();
+
+        var depois = await RecebidoAsync(await CobrancaAsync(pedido.Id), Entrada());
+
+        Assert.Equal("sinal_pago", depois.Situacao);
+        var producao = (await _papeleiro.GetFromJsonAsync<PedidoResposta>($"{Rota}/{pedido.Id}"))!;
+        Assert.Equal("em_producao", (await LerAsync<PedidoResposta>(
+            await _papeleiro.PostAsJsonAsync($"{Rota}/{pedido.Id}/situacao", new SituacaoEntrada("em_producao", producao.Versao)))).Situacao);
+    }
+
     // CA36
     [Fact]
     public async Task repetido_mesmo_resultado()

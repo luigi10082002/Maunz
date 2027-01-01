@@ -331,6 +331,18 @@ Situação em 31/12/2026: nenhum dos defeitos abaixo foi corrigido.
 
 ---
 
+### BUG30 · A alteração aceita não muda os itens nem a ficha de produção
+
+- **Prioridade:** alta.
+- **Onde:** `PedidoSolicitacaoRotas.Responder` e `AplicarPropostaAsync`; `web/src/paginas/AlterarItem.tsx` (S12 P10).
+- **Achado:** pelo dev, no S12 P10.
+- **Sintoma:** a proposta repete os itens atuais, e o antes e depois só difere em preço e prazo. Aceitar, com ou sem proposta, não muda itens nem ficha. A posição dos textos chega só como "mudou".
+- **Impacto:** o cliente lê "aceito" e a peça pode ser produzida como antes. Fere a RN07.
+- **Correção recomendada (proposta, junto do P13):** `solicitacao.itens` jsonb com `versao_formato` e `itens` opcional na criação; `itens` opcional na resposta, montados como no rascunho; a versão proposta usa esses itens, recalcula preço e consumo (sem repetir o antigo) e sempre espera a confirmação do cliente. Atualizar `schema.js`.
+- **Teste a acrescentar:** `proposta_com_itens_novos_muda_ficha_e_consumo` e um caso no `testa-banco.mjs`.
+
+---
+
 ## Fora desta lista
 
 - **Lacunas de teste sem defeito conhecido:** estão em "Dívidas de teste" e "Para a sprint de front", no [andamento.md](andamento.md). Cobrir junto com a correção do módulo correspondente.

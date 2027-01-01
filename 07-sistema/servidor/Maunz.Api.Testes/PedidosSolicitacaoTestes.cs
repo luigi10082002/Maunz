@@ -203,6 +203,7 @@ public sealed class PedidosSolicitacaoTestes(BancoFixture banco) : IAsyncLifetim
         var proposta = await SolicitacaoAsync(await ResponderAsync(await AbertaAsync(pedido), "aceitar", "Acréscimo da peça", 175m, entrega));
 
         Assert.Equal(("aguardando_cliente", 160m, 175m), (proposta.Situacao, proposta.TotalAtual, proposta.NovoTotal!.Value));
+        Assert.Equal((await ObterAsync(pedido.Id)).Itens.Select(i => (i.Modelo, i.Quantidade, i.PrecoUnitario)), proposta.ItensPropostos!.Select(i => (i.Modelo, i.Quantidade, i.PrecoUnitario)));
         Assert.Equal(antes, await PedidoNoBancoAsync(pedido.Id));
         Assert.Equal([(TipoCobranca.Sinal, 80m, false), (TipoCobranca.Saldo, 80m, false)], await CobrancasAsync(pedido.Id));
         Assert.Equal(["confirma"], await CamposAsync(await ConfirmarAsync(proposta, null)));
