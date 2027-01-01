@@ -359,6 +359,7 @@ Situação em 01/01/2027: corrigidos o BUG01 e o BUG30; os demais continuam aber
 - **Causa provável:** `preparar()` não confere a resposta do POST de cliente/pedido; com o banco de dev cheio, o limite de 30 pedidos por 10 min do papeleiro (429) devolve sem id e o teste segue com `undefined`.
 - **Impacto:** só a validação local do QA; gera falso alarme.
 - **Correção recomendada:** `preparar()` falhar na hora se o POST não for 201 (e esperar o `Retry-After` no 429), ou usar um usuário de teste próprio para o spec.
+- **Visto de novo no S12 P17:** `textos_reabrem_iguais` falhou também rodando sozinho, nos dois projetos (celular e computador).
 - **Teste a acrescentar:** rodar a suíte inteira duas vezes seguidas no dev sem falha.
 
 ---

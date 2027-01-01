@@ -7,8 +7,8 @@ import { SessaoContexto, type Sessao } from './sessao'
 const papeis = ['cliente', 'papeleiro', 'estoque', 'financeiro', 'admin']
 const menus: Record<string, string[]> = {
   cliente: ['Modelos', 'Meus pedidos', 'Minha conta'],
-  papeleiro: ['Pedidos', 'Produção', 'Cobranças', 'Compras', 'Clientes', 'Fornecedores', 'Insumos', 'Papéis', 'Modelos', 'Aparência', 'Configurações'],
-  estoque: ['Compras', 'Fornecedores', 'Insumos'],
+  papeleiro: ['Pedidos', 'Produção', 'Cobranças', 'Compras', 'Estoque', 'Clientes', 'Fornecedores', 'Insumos', 'Papéis', 'Modelos', 'Aparência', 'Configurações'],
+  estoque: ['Compras', 'Estoque', 'Fornecedores', 'Insumos'],
   financeiro: ['Cobranças'],
   admin: [],
 }

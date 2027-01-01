@@ -210,6 +210,8 @@ Complemento de servidor (proposto): `PATCH /api/v1/pedidos/{id}/entrega-prevista
 
 - CA245: Dada uma contagem pela metade no celular, quando a página recarrega, então o digitado continua; se o saldo mudou (409), a tela lista os itens. Testes: `contagem_sobrevive_recarga`, `contagem_409_lista`.
 
+**Feito (01/01/2027, versão 1.85).** Só a web: `/estoque`, `/estoque/:id` e `/estoque/contagem`. Decisões propostas: contagem no `localStorage`, por usuário; no 409, "Conferi, está certo" ou redigitar; chave e `contadoEm` repetidos enquanto nada muda; estorno sem chave (o 409 relê); item em branco fora; extrato de 50 em 50; saldo do insumo vindo da lista.
+
 ### P18 · Contas a pagar
 `modulo:financeiro`, `tipo:historia`. Lista, despesa com parcelas, pagar, estornar, cancelar e categorias.
 

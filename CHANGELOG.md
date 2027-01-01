@@ -138,3 +138,5 @@ Cada pacote de alterações entra aqui, do mais novo para o mais antigo, com a s
 - Documento 1.83: Sprint 12, P15.
 - S12 P16 (#108): telas de compras na web (`/compras`) para papeleiro e estoque (o que comprar, montar, enviar, texto para o WhatsApp, receber e "compra já recebida") e quantidade por embalagem no insumo.
 - Documento 1.84: Sprint 12, P16.
+- S12 P17 (#109): telas de estoque na web (`/estoque`, `/estoque/:id` e `/estoque/contagem`) para papeleiro e estoque: saldo, extrato, saída, perda, sobra, estorno e contagem guardada no aparelho.
+- Documento 1.85: Sprint 12, P17.

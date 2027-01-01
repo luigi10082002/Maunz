@@ -25,6 +25,9 @@ const PagamentosDoPedido = lazy(() => import('./paginas/Cobrancas').then((m) => 
 const Compras = lazy(() => import('./paginas/Compras').then((m) => ({ default: m.Compras })))
 const TelaCompra = lazy(() => import('./paginas/Compras').then((m) => ({ default: m.TelaCompra })))
 const FormularioCompra = lazy(() => import('./paginas/FormularioCompra').then((m) => ({ default: m.FormularioCompra })))
+const ListaEstoque = lazy(() => import('./paginas/Estoque').then((m) => ({ default: m.ListaEstoque })))
+const ExtratoDoInsumo = lazy(() => import('./paginas/Estoque').then((m) => ({ default: m.ExtratoDoInsumo })))
+const Contagem = lazy(() => import('./paginas/Contagem').then((m) => ({ default: m.Contagem })))
 const Personalizador = lazy(() => import('./paginas/Personalizador').then((m) => ({ default: m.Personalizador })))
 
 const Catalogo = lazy(() => import('./paginas/Catalogo').then((m) => ({ default: m.Catalogo })))
@@ -89,6 +92,9 @@ export const rotas: RouteObject[] = [
       protegida('compras', 'compras/recebida', <FormularioCompra key="recebida" modo="recebida" />),
       protegida('compras', 'compras/:id', <TelaCompra />),
       protegida('compras', 'compras/:id/editar', <FormularioCompra key="editar" modo="editar" />),
+      protegida('estoque', 'estoque', <ListaEstoque />),
+      protegida('estoque', 'estoque/contagem', <Contagem />),
+      protegida('estoque', 'estoque/:id', <ExtratoDoInsumo />),
       protegida('aparencia', 'aparencia', <Aparencia />),
       protegida('configuracoes', 'configuracoes', <Configuracoes />),
       { path: '*', element: <p>Esta página não existe. <Link to="/">Ir para o início</Link></p> },
