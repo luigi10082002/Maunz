@@ -171,6 +171,8 @@ Todo pacote: branch `sprint/s12-front`, PR próprio, testes no celular e no comp
 
 - CA240: Dado um pedido mudado por outra pessoa, quando o papeleiro aceita, então a tela avisa (409), mostra a versão nova e não aceita sozinha. Testes: `aceite_409_recarrega`, `fila_por_situacao`.
 
+**Feito (01/01/2027, versão 1.80).** Decisões propostas: sem rota nova para remarcar a entrega; nenhum custo nas telas de pedidos; devolução com ajuste opcional (vazio mantém o atual); rascunho da equipe com "Conferir e enviar"; devolvido é cancelado, não apagado. Remarcação à mão proposta para o P14.
+
 ### P13 · Avaliar solicitação de alteração
 `modulo:pedidos`, `tipo:historia`. Antes e depois, diferença de preço, alerta de insumos comprados (RN131), aceitar, negar ou propor.
 
@@ -180,6 +182,8 @@ Complemento de servidor (proposto, BUG30): `solicitacao.itens` (jsonb com `versa
 
 ### P14 · Produção
 `modulo:producao`, `tipo:historia`. Fila, prioridade, ficha (baixar e imprimir), iniciar, pronto e entregue.
+
+Complemento de servidor (proposto): `PATCH /api/v1/pedidos/{id}/entrega-prevista` `{ data, versao }`, só do papeleiro, em `sinal_pago`, `em_producao` e `pronto`; data não pode ficar no passado; atualiza a entrega prevista e o vencimento do saldo em aberto; versão antiga ou outra situação, 409; avisa o cliente. Estorno que descobre o sinal descarta a data (RN71). Pede RN e CA novos.
 
 - CA242: Dado um pedido sem o pagamento exigido, quando avança, então a tela diz o que falta; ao iniciar, confirma a baixa e mostra os alertas. Testes: `fila_ordem_na_tela`, `ficha_baixa_pdf`, `iniciar_confirma_baixa`.
 

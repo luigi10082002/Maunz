@@ -1,29 +1,17 @@
-import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router'
-import { chamar, ErroDaApi, type Cobrancas, type Comentario, type FormaAceita, type Modelo, type Pedido, type Solicitacao, type Termos } from '../api/cliente'
+import { chamar, ErroDaApi, type Cobrancas, type FormaAceita, type Pedido, type Solicitacao, type Termos } from '../api/cliente'
 import { Botao } from '../componentes/Botao'
 import { Espera } from '../componentes/Consulta'
-import { DadosDoItem } from '../componentes/DadosDoItem'
+import { Conversa } from '../componentes/Conversa'
+import { Pecas } from '../componentes/Pecas'
 import { SeloSituacao } from '../componentes/SeloSituacao'
 import { proximoPasso } from '../componentes/situacoes'
 import { useConsulta } from '../componentes/useConsulta'
-import { emReais } from '../numeros'
-import { Previa } from '../personalizador/Blocos'
-import { lerFundos } from '../personalizador/fotos'
-import { escolhasIniciais } from '../personalizador/regras'
-import { daApi } from '../personalizador/textos'
-import { useFotos } from '../personalizador/usarFotos'
-import { useTextos } from '../personalizador/usarTextos'
+import { dia, emReais } from '../numeros'
 import { useSessao } from '../sessao'
 import { PedirMudanca, SolicitacaoAberta, UltimaResposta, type Digitado } from './Mudancas'
 import { ResumoEnvio } from './ResumoEnvio'
-
-type Item = Pedido['itens'][number]
-
-const MAXIMO_DO_COMENTARIO = 1000
-
-/** A data sem hora ("2027-01-20"), sem passar pelo fuso do aparelho. */
-const dia = (data: string) => data.split('-').reverse().join('/')
 
 const mensagem = (erro: unknown) => (erro instanceof ErroDaApi ? erro.message : 'Algo deu errado. Tente de novo.')
 
@@ -88,84 +76,6 @@ function Acompanhamento({ pedido, digitado, anotar, mudou }: { pedido: Pedido; d
       <TermosDoPedido id={pedido.id} situacao={pedido.situacao} aoAceitar={reler} />
       {dados && !aberta && <PedirMudanca pedido={{ ...pedido, versao }} digitado={digitado} anotar={anotar} mudou={mudou} />}
       <Conversa id={pedido.id} />
-    </>
-  )
-}
-
-/** Um 3D por vez, o do item escolhido. */
-function Pecas({ itens, total }: { itens: Item[]; total: Pedido['total'] }) {
-  const [escolhido, setEscolhido] = useState(0)
-  const item = itens[escolhido]
-  return (
-    <section aria-labelledby="titulo-pecas">
-      <h2 id="titulo-pecas">O que você pediu</h2>
-      {item && (
-        <QuandoAparecer>
-          <Peca3d key={item.id} item={item} />
-        </QuandoAparecer>
-      )}
-      <ul className="cartoes" aria-label="Itens do pedido">
-        {itens.map((i, n) => (
-          <li key={i.id} className="cartao">
-            <DadosDoItem item={i} />
-            {itens.length > 1 && (
-              <Botao variante="secundario" aria-pressed={n === escolhido} aria-label={`Ver em 3D o item ${n + 1}`} onClick={() => setEscolhido(n)}>Ver em 3D</Botao>
-            )}
-          </li>
-        ))}
-      </ul>
-      <p className="total">Total: {emReais(total)}</p>
-    </section>
-  )
-}
-
-/** Só monta o conteúdo quando ele chega à tela: o 3D e o modelo não são baixados antes. */
-function QuandoAparecer({ children }: { children: ReactNode }) {
-  const caixa = useRef<HTMLDivElement>(null)
-  const [apareceu, setApareceu] = useState(() => typeof IntersectionObserver === 'undefined')
-  useEffect(() => {
-    if (apareceu) return
-    const observador = new IntersectionObserver((entradas) => entradas.some((e) => e.isIntersecting) && setApareceu(true))
-    observador.observe(caixa.current!)
-    return () => observador.disconnect()
-  }, [apareceu])
-  return <div ref={caixa} className="moldura-3d">{apareceu && children}</div>
-}
-
-function Peca3d({ item }: { item: Item }) {
-  const { dados, erro, repetir } = useConsulta(`modelo ${item.modeloId}`, (t, sinal) => chamar<Modelo>(t, 'GET', `/api/v1/modelos/${item.modeloId}`, undefined, sinal))
-  if (erro?.status === 404) return <p>Este modelo saiu do catálogo; não dá para mostrar a prévia.</p>
-  if (!dados) return <Espera erro={erro} repetir={repetir} />
-  return <PecaPronta modelo={dados} item={item} />
-}
-
-function PecaPronta({ modelo, item }: { modelo: Modelo; item: Item }) {
-  const { token } = useSessao()
-  // O pedido guarda as escolhas pelo código da parte; a prévia trabalha pelo id.
-  const [{ escolhas, textos, fundos, aproximada }] = useState(() => {
-    const doItem: Record<string, string> = {}
-    for (const o of item.opcoes) {
-      const parte = modelo.partes.find((p) => p.codigo === o.parteCodigo)
-      if (parte) doItem[parte.id] = o.opcaoId
-    }
-    const gravados = lerFundos(item.personalizacao.fundos)
-    const guardado = (f: typeof gravados.frente) => (f && !item.fotosRemovidas.includes(f.arquivoId) ? f : null)
-    const ids = new Set(modelo.partes.flatMap((p) => p.opcoes.map((o) => o.id)))
-    return {
-      escolhas: escolhasIniciais(modelo, doItem),
-      textos: daApi(item.personalizacao.itens),
-      fundos: { frente: guardado(gravados.frente), verso: guardado(gravados.verso) },
-      aproximada: item.opcoes.some((o) => !ids.has(o.opcaoId)),
-    }
-  })
-  const { blocos } = useTextos(modelo, escolhas, textos)
-  const { naArte, erros } = useFotos(modelo, fundos, token)
-  return (
-    <>
-      <Previa modelo={modelo} escolhas={escolhas} textos={blocos} fundos={naArte} />
-      {aproximada && <p className="dica">Alguma opção saiu do catálogo: a prévia é aproximada. Vale o que está escrito no item.</p>}
-      {item.fotosRemovidas.length > 0 && <p className="dica">A foto já foi apagada no prazo de guarda.</p>}
-      {Object.keys(erros).length > 0 && <p className="dica">Não deu para carregar a foto.</p>}
     </>
   )
 }
@@ -251,60 +161,6 @@ function TermosDoPedido({ id, situacao, aoAceitar }: { id: string; situacao: str
       {dados.aceitoEm && !pede && <p className="aviso-ok">Você aceitou em {new Date(dados.aceitoEm).toLocaleDateString('pt-BR')}.</p>}
       {falha && <p role="alert" className="caixa-erro">{falha}</p>}
       {pede && <Botao disabled={enviando} onClick={() => void aceitar(Number(dados.versao))}>Aceitar as regras</Botao>}
-    </section>
-  )
-}
-
-/** A conversa com a papelaria. O texto sai sempre como texto, nunca como HTML. */
-function Conversa({ id }: { id: string }) {
-  const { token } = useSessao()
-  const caminho = `/api/v1/pedidos/${id}/comentarios`
-  const { dados, erro, repetir } = useConsulta(`comentários ${id}`, (t, sinal) => chamar<Comentario[]>(t, 'GET', caminho, undefined, sinal))
-  const [novos, setNovos] = useState<Comentario[]>([])
-  const [texto, setTexto] = useState('')
-  const [falha, setFalha] = useState('')
-  const [enviando, setEnviando] = useState(false)
-  const todos = [...(dados ?? []), ...novos.filter((n) => !dados?.some((c) => c.id === n.id))]
-
-  async function comentar(e: FormEvent) {
-    e.preventDefault()
-    if (!texto.trim()) return setFalha('Escreva o comentário.')
-    setEnviando(true)
-    setFalha('')
-    try {
-      const novo = await chamar<Comentario>(await token(), 'POST', caminho, { texto })
-      setNovos((n) => [...n, novo])
-      setTexto('')
-    } catch (erroDoEnvio) {
-      setFalha(mensagem(erroDoEnvio))
-    } finally {
-      setEnviando(false)
-    }
-  }
-
-  return (
-    <section aria-labelledby="titulo-conversa">
-      <h2 id="titulo-conversa">Comentários</h2>
-      {!dados && <Espera erro={erro} repetir={repetir} />}
-      {dados && todos.length === 0 && <p>Nenhum comentário ainda.</p>}
-      {todos.length > 0 && (
-        <ul className="cartoes" aria-label="Comentários">
-          {todos.map((c) => (
-            <li key={c.id} className="cartao">
-              <span className="dica">{c.autor}, {new Date(c.criadoEm).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })}</span>
-              <span className="texto-livre">{c.texto}</span>
-            </li>
-          ))}
-        </ul>
-      )}
-      <form onSubmit={(e) => void comentar(e)} noValidate>
-        <div className="campo">
-          <label htmlFor="comentario">Escrever para a papelaria</label>
-          <textarea id="comentario" rows={3} maxLength={MAXIMO_DO_COMENTARIO} value={texto} onChange={(e) => setTexto(e.target.value)} />
-        </div>
-        {falha && <p role="alert" className="caixa-erro">{falha}</p>}
-        <button type="submit" className="secundario" disabled={enviando}>Enviar comentário</button>
-      </form>
     </section>
   )
 }

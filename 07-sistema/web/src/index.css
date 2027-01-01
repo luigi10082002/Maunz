@@ -87,6 +87,8 @@ h3 .selo { margin-left: 0.5rem; }
 .com-lado { display: flex; gap: 0.5rem; }
 .campo .com-lado input[type='color'] { flex: none; width: 3.5rem; height: var(--alvo-toque); padding: 0.25rem; cursor: pointer; }
 .itens-pedido { list-style: none; padding: 0; }
+.filtros { display: flex; flex-wrap: wrap; gap: 0 1rem; }
+.filtros .campo { flex: 1 1 10rem; }
 .total { font-size: var(--fs-destaque); font-weight: 700; }
 .valores { display: grid; grid-template-columns: 1fr auto; gap: 0.25rem 1rem; }
 .valores dd { margin: 0; text-align: right; }

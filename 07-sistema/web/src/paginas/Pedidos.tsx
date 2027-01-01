@@ -5,16 +5,22 @@ import { buscarTodos, chamar, ErroDaApi, type Cliente, type ItemEntrada, type Pe
 import { Campo } from '../componentes/Campo'
 import { Espera } from '../componentes/Consulta'
 import { Gerais } from '../componentes/Gerais'
-import { ListaCadastro, type Coluna } from '../componentes/ListaCadastro'
+import { ListaCadastro, type Coluna, type Filtro } from '../componentes/ListaCadastro'
 import { useConsulta } from '../componentes/useConsulta'
 import { useEnvio } from '../componentes/useEnvio'
 import { emReais } from '../numeros'
 import { useSessao } from '../sessao'
 import { paraEntrada } from './itens'
 import { Aviso } from '../componentes/Aviso'
+import { Botao } from '../componentes/Botao'
 import { DialogoConfirmacao } from '../componentes/DialogoConfirmacao'
 import { SeloSituacao } from '../componentes/SeloSituacao'
-import { classeDoSelo, nomeDaSituacao } from '../componentes/situacoes'
+import { classeDoSelo, nomeDaSituacao, situacoes } from '../componentes/situacoes'
+import { CancelarPedido } from '../componentes/CancelarPedido'
+import { Conversa } from '../componentes/Conversa'
+import { useAcaoNoPedido, type Recado } from '../componentes/useAcaoNoPedido'
+import { AvaliarPedido, type Digitado } from './AvaliarPedido'
+import { ResumoEnvio } from './ResumoEnvio'
 
 const colunas: Coluna<PedidoResumo>[] = [
   { titulo: 'Número', valor: (p) => `Pedido ${p.numero}` },
@@ -22,6 +28,12 @@ const colunas: Coluna<PedidoResumo>[] = [
   { titulo: 'Situação', valor: (p) => nomeDaSituacao(p.situacao), classe: (p) => classeDoSelo(p.situacao) },
   { titulo: 'Total', valor: (p) => emReais(p.total) },
   { titulo: 'Data', valor: (p) => new Date(p.criadoEm).toLocaleDateString('pt-BR') },
+]
+
+const filtros: Filtro[] = [
+  { nome: 'situacao', rotulo: 'Situação', opcoes: [{ valor: '', texto: 'Todas' }, ...Object.entries(situacoes).map(([valor, texto]) => ({ valor, texto }))] },
+  { nome: 'de', rotulo: 'Criado de' },
+  { nome: 'ate', rotulo: 'Criado até', desde: 'de' },
 ]
 
 function useTitulo(titulo: string) {
@@ -41,6 +53,7 @@ export function ListaPedidos() {
       textoNovo="Novo pedido"
       textoVazio="Nenhum pedido lançado"
       rotuloBusca="Buscar por número ou cliente"
+      filtros={filtros}
     />
   )
 }
@@ -100,10 +113,21 @@ function FormularioNovo({ clientes }: { clientes: Cliente[] }) {
 export function TelaPedido() {
   const { id } = useParams()
   const { dados, erro, repetir } = useConsulta(`pedido ${id}`, (t, sinal) => chamar<Pedido>(t, 'GET', `/api/v1/pedidos/${id}`, undefined, sinal))
+  // O recado e o que foi digitado ficam aqui, para valer depois de reler o pedido.
+  const [recado, setRecado] = useState<Recado | null>(null)
+  const [digitado, setDigitado] = useState<Digitado>({ prazo: '', comentario: '', ajuste: '' })
+  const mudou = (novo: Recado) => {
+    setRecado(novo)
+    repetir()
+  }
+  useTitulo(dados ? `Pedido ${dados.numero}` : 'Pedido')
   return (
     <>
       <Link className="voltar" to="/pedidos">Voltar para os pedidos</Link>
-      {dados ? <Rascunho key={dados.id} inicial={dados} recarregar={repetir} /> : <Espera erro={erro} repetir={repetir} />}
+      {recado && <Aviso tipo={recado.tipo}>{recado.texto}</Aviso>}
+      {!dados && <Espera erro={erro} repetir={repetir} />}
+      {dados?.situacao === 'rascunho' && <Rascunho key={dados.id} inicial={dados} recarregar={repetir} mudou={mudou} />}
+      {dados && dados.situacao !== 'rascunho' && <AvaliarPedido pedido={dados} digitado={digitado} anotar={setDigitado} mudou={mudou} />}
     </>
   )
 }
@@ -120,7 +144,7 @@ const mensagens = (erro: unknown) => {
   return porCampo.length > 0 ? porCampo : [erro.message]
 }
 
-function Rascunho({ inicial, recarregar }: { inicial: Pedido; recarregar: () => void }) {
+function Rascunho({ inicial, recarregar, mudou }: { inicial: Pedido; recarregar: () => void; mudou: (recado: Recado) => void }) {
   const { token } = useSessao()
   const navegar = useNavigate()
   const [pedido, setPedido] = useState(inicial)
@@ -132,13 +156,12 @@ function Rascunho({ inicial, recarregar }: { inicial: Pedido; recarregar: () => 
   const [falhas, setFalhas] = useState<string[]>([])
   const [ocupado, setOcupado] = useState(false)
   const [confirmando, setConfirmando] = useState(false)
-  const editavel = pedido.situacao === 'rascunho'
+  const [conferindo, setConferindo] = useState(false)
+  const cancelamento = useAcaoNoPedido(mudou)
   // Para onde o foco vai depois de mexer nos itens: a posição do item, ou o título da lista.
   const foco = useRef<number | 'titulo' | null>(vinda?.foco ?? null)
   const titulo = useRef<HTMLHeadingElement>(null)
   const lista = useRef<HTMLUListElement>(null)
-  useTitulo(`Pedido ${pedido.numero}`)
-
   useEffect(() => {
     if (foco.current === null) return
     const alvo = foco.current === 'titulo' ? titulo.current : (lista.current?.children[foco.current] as HTMLElement | undefined)
@@ -187,6 +210,7 @@ function Rascunho({ inicial, recarregar }: { inicial: Pedido; recarregar: () => 
       <p>
         Cliente: <strong>{pedido.cliente}</strong>
       </p>
+      {pedido.devolucao && <p className="texto-livre caixa-erro">Devolvido com o comentário: {pedido.devolucao}</p>}
       {aviso && <Aviso tipo="ok">{aviso}</Aviso>}
       {falhas.length > 0 && (
         <div role="alert" className="caixa-erro">
@@ -221,33 +245,47 @@ function Rascunho({ inicial, recarregar }: { inicial: Pedido; recarregar: () => 
               )}
               {item.opcoes.length > 0 && <p>Opções: {item.opcoes.map((o) => o.nome).join(', ')}</p>}
               {item.personalizacao.queroAlgoDiferente && <p>Quero algo diferente: {item.personalizacao.queroAlgoDiferente}</p>}
-              {editavel && (
-                <div className="acoes">
-                  {item.modeloDisponivel && (
-                    <Link className={item.motivo ? 'botao' : 'botao secundario'} to={`/pedidos/${pedido.id}/itens/${item.id}`} aria-label={`${item.motivo ? 'Trocar opções do' : 'Personalizar'} item ${i + 1}`}>
-                      {item.motivo ? 'Trocar opções' : 'Personalizar'}
-                    </Link>
-                  )}
-                  <button type="button" className="secundario" aria-label={`Remover item ${i + 1}`} disabled={ocupado} onClick={() => void remover(i)}>
-                    Remover item
-                  </button>
-                </div>
-              )}
+              <div className="acoes">
+                {item.modeloDisponivel && (
+                  <Link className={item.motivo ? 'botao' : 'botao secundario'} to={`/pedidos/${pedido.id}/itens/${item.id}`} aria-label={`${item.motivo ? 'Trocar opções do' : 'Personalizar'} item ${i + 1}`}>
+                    {item.motivo ? 'Trocar opções' : 'Personalizar'}
+                  </Link>
+                )}
+                <button type="button" className="secundario" aria-label={`Remover item ${i + 1}`} disabled={ocupado} onClick={() => void remover(i)}>
+                  Remover item
+                </button>
+              </div>
             </li>
           ))}
         </ul>
       )}
       <p className="total">Total: {emReais(pedido.total)}</p>
 
-      {editavel && (
+      <div className="acoes">
+        <Link className="botao" to={`/pedidos/${pedido.id}/itens/novo`}>Adicionar item</Link>
+      </div>
+      {conferindo ? (
+        <ResumoEnvio key={pedido.versao} id={pedido.id} aoEnviar={(numero) => mudou({ tipo: 'ok', texto: `Pedido ${numero} enviado.` })} />
+      ) : (
+        pedido.itens.length > 0 && (
+          <div className="acoes">
+            <Botao variante="secundario" onClick={() => { setAviso(undefined); setConferindo(true) }}>Conferir e enviar</Botao>
+          </div>
+        )
+      )}
+      {cancelamento.falhas.map((f) => (
+        <p key={f} role="alert" className="caixa-erro">{f}</p>
+      ))}
+      {/* O devolvido já foi enviado uma vez: o servidor recusa apagar, então cancela. */}
+      {pedido.devolucao ? (
         <>
-          <div className="acoes">
-            <Link className="botao" to={`/pedidos/${pedido.id}/itens/novo`}>Adicionar item</Link>
-          </div>
-          <div className="acoes">
-            <button type="button" className="perigo" disabled={ocupado} onClick={() => setConfirmando(true)}>Apagar rascunho</button>
-          </div>
+          <CancelarPedido pedido={pedido} ocupado={cancelamento.ocupado} agir={(a) => void cancelamento.agir(a)} />
+          <Conversa id={pedido.id} rotulo="Escrever para o cliente" />
         </>
+      ) : (
+        <div className="acoes">
+          <button type="button" className="perigo" disabled={ocupado} onClick={() => setConfirmando(true)}>Apagar rascunho</button>
+        </div>
       )}
 
       <DialogoConfirmacao aberto={confirmando} titulo={`Apagar o pedido ${pedido.numero}?`} confirmar="Apagar" aoConfirmar={apagar} aoFechar={() => setConfirmando(false)}>
