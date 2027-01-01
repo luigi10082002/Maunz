@@ -112,6 +112,8 @@ Todo pacote: branch `sprint/s12-front`, PR próprio, testes no celular e no comp
 
 - CA230: Dado o texto dos termos alterado, quando salva, então a tela avisa antes que a versão sobe e mostra a nova. Testes: `termos_confirma_nova_versao`, `config_409_recarrega`.
 
+**Feito (31/12/2026, versão 1.72).** Decisões propostas: página única, sem abas; regras de cancelamento e termos no mesmo campo `textoTermos`; cada forma de pagamento salva sozinha; parcelas só no crédito; lembrete do sinal e anos de guarda na tela, porque o `PATCH` os exige; no 409, mantém o digitado e, se outra pessoa mudou os termos, mostra o texto do servidor e trava o Salvar até escolher "Manter o meu" ou "Usar o do servidor"; a tela recusa apagar termos já salvos; nunca escritos, salva o resto sem criar versão e avisa (questão 34). Testes: `config_409_termos_alheios_mostrados`, `termos_vazios_recusados`, `salva_dados_com_termos_ainda_vazios`.
+
 ### P5 · Catálogo e personalizador para o cliente
 `modulo:pedidos`, `tipo:historia`. Modelos sem login, papel do modelo na resposta pública (sem custo), montagem guardada no aparelho até o login, papel "cliente" nas rotas do site, etapas do cap. 9, 3D carregado só quando a prévia aparece.
 

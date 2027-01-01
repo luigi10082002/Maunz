@@ -40,6 +40,7 @@ Situação em 31/12/2026: nenhum dos defeitos abaixo foi corrigido.
 | BUG23 | Baixa | Pedidos | Pedido sem linha no histórico nunca recebe lembrete |
 | BUG24 | Baixa | Processo | Os tipos gerados da web trazem a rota de teste `/teste/papeleiro` (corrigido) |
 | BUG25 | Baixa | Processo | `painel_volume` depende da máquina, e a suíte leva cerca de 55 min no WSL |
+| BUG26 | Baixa | Usuários | A API aceita apagar os termos já salvos (só a tela recusa) |
 
 ---
 
@@ -280,6 +281,15 @@ Situação em 31/12/2026: nenhum dos defeitos abaixo foi corrigido.
   - separar os testes de desempenho numa categoria própria, rodada no CI;
   - reaproveitar o contêiner do PostgreSQL entre classes de teste (fixture de coleção), para encurtar a suíte.
 - **Teste a acrescentar:** nenhum novo; ajustar o existente.
+
+### BUG26 · A API aceita apagar os termos já salvos
+
+- **Onde:** `07-sistema/servidor/Maunz.Api/Modulos/Usuarios/Entrega/PapelariaRotas.cs` (`PATCH /api/v1/papelaria`), com RN103.
+- **Achado:** pelo arquiteto, no S12 P4.
+- **Sintoma:** a tela Configurações recusa apagar um texto de termos já salvo. Mas a API aceita `textoTermos` vazio, cria uma versão nova em branco, e o cliente passa a aceitar termos vazios.
+- **Impacto:** só quem chamar a API direto, ou outra tela futura, encontra o problema.
+- **Correção recomendada:** no PATCH, 422 em `textoTermos` vazio quando já havia texto salvo; sem texto anterior, não criar versão. É a mesma regra da tela (CA230), agora no servidor. Liga-se à questão 34.
+- **Teste a acrescentar:** `apagar_termos_salvos_422`.
 
 ---
 
