@@ -293,6 +293,23 @@ export interface paths {
         patch: operations["PriorizarPedido"];
         trace?: never;
     };
+    "/api/v1/pedidos/{id}/entrega-prevista": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Remarca a entrega prevista de um pedido da fila, move o vencimento do saldo e avisa o cliente. Exige a versão atual. */
+        patch: operations["RemarcarEntrega"];
+        trace?: never;
+    };
     "/api/v1/pedidos/{id}/ficha": {
         parameters: {
             query?: never;
@@ -1967,6 +1984,12 @@ export interface components {
             vencidas: number | string;
             /** Format: double */
             valorVencido: number | string;
+        };
+        EntregaPrevistaEntrada: {
+            /** Format: date */
+            data: null | string;
+            /** Format: int32 */
+            versao?: null | number | string;
         };
         EntregasDoPainelResposta: {
             /** Format: int32 */
@@ -4188,6 +4211,79 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["PrioridadeEntrada"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PedidoNaFilaResposta"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
+                };
+            };
+        };
+    };
+    RemarcarEntrega: {
+        parameters: {
+            query?: never;
+            header?: {
+                "If-Match"?: string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EntregaPrevistaEntrada"];
             };
         };
         responses: {

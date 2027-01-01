@@ -1,4 +1,5 @@
 import { execFileSync } from 'node:child_process'
+import { readFileSync } from 'node:fs'
 import { expect, test, type Page } from '@playwright/test'
 import { api, entrar, semRolagemLateral } from './apoio'
 
@@ -145,16 +146,22 @@ test('avisa a foto de baixa qualidade na visão da equipe', async ({ page }) => 
   await conferir(page, 'foto-equipe')
 })
 
-/** Pedido com o sinal pago e uma compra enviada para ele. */
-async function comCompra(page: Page) {
-  const pedido = await enviar(page, await rascunho(page))
+const hojeNaPapelaria = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(new Date())
+
+async function comSinalPago(page: Page, novo?: Awaited<ReturnType<typeof rascunho>>) {
+  const pedido = await enviar(page, novo ?? (await rascunho(page)))
   expect((await api(page, 'POST', `/api/v1/pedidos/${pedido.id}/aceite`, { prazoProducaoDias: 10, versao: pedido.versao })).status).toBe(200)
   const [sinal] = (await api(page, 'GET', `/api/v1/pedidos/${pedido.id}/cobrancas`)).corpo.cobrancas.filter((c: { tipo: string }) => c.tipo === 'sinal')
   const termos = (await api(page, 'GET', `/api/v1/pedidos/${pedido.id}/termos`)).corpo
   expect((await api(page, 'POST', `/api/v1/pedidos/${pedido.id}/termos/aceite`, { versao: termos.versao })).status).toBe(200)
-  const hoje = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(new Date())
-  const pago = await api(page, 'POST', `/api/v1/cobrancas/${sinal.id}/recebimentos`, { valor: sinal.valor, forma: 'pix', recebidoEm: hoje }, { 'Idempotency-Key': crypto.randomUUID() })
+  const pago = await api(page, 'POST', `/api/v1/cobrancas/${sinal.id}/recebimentos`, { valor: sinal.valor, forma: 'pix', recebidoEm: hojeNaPapelaria() }, { 'Idempotency-Key': crypto.randomUUID() })
   expect(pago.status, JSON.stringify(pago.corpo)).toBe(201)
+  return pedido
+}
+
+/** Pedido com o sinal pago e uma compra enviada para ele. */
+async function comCompra(page: Page) {
+  const pedido = await comSinalPago(page)
   const fornecedor = (await api(page, 'POST', '/api/v1/fornecedores', { nome: `${PREFIXO}Loja` })).corpo
   const insumo = (await api(page, 'POST', '/api/v1/insumos', { nome: `${PREFIXO}Fita`, unidade: 'un', custoUnitario: 1, estoqueMinimo: 0 })).corpo
   const itens = [{ insumoId: insumo.id, embalagens: 2, precoTotal: 5, pedidos: [{ pedidoId: pedido.id, quantidade: 2 }] }]
@@ -203,5 +210,73 @@ test('alerta_compra_antes_da_resposta e propor_preco_e_prazo', async ({ page }) 
   await conferir(page, 'proposta')
   const [proposta] = (await api(page, 'GET', `/api/v1/pedidos/${pedido.id}/solicitacoes`)).corpo
   expect([proposta.situacao, proposta.novoTotal, proposta.novaEntrega]).toEqual(['aguardando_cliente', 180, '2030-01-10'])
+  expect(erros).toEqual([])
+})
+
+// CA242.
+test('fila_ordem_na_tela, ficha_baixa_pdf e iniciar_confirma_baixa', async ({ page }) => {
+  const erros: string[] = []
+  page.on('pageerror', (e) => erros.push(e.message))
+  await entrar(page, 'papeleiro.dev')
+  const base = await rascunho(page)
+  const primeiro = await comSinalPago(page, base)
+  // Mais um pedido do mesmo cliente e modelo: os nomes do preparo não se repetem.
+  const { clienteId, itens } = (await api(page, 'GET', `/api/v1/pedidos/${base.id}`)).corpo
+  const copia = await api(page, 'POST', '/api/v1/pedidos', { clienteId, canal: 'whatsapp', itens: [{ modeloId: itens[0].modeloId, quantidade: 1, opcoes: [itens[0].opcoes[0].opcaoId] }] })
+  const segundo = await comSinalPago(page, copia.corpo)
+
+  await page.getByRole('navigation', { name: 'Principal' }).getByRole('link', { name: 'Produção' }).click()
+  const fila = page.getByRole('list', { name: 'Fila de produção' })
+  const cartao = (numero: number) => fila.getByRole('article', { name: `Pedido ${numero}`, exact: true })
+  const posicoes = async () => {
+    const nomes = await fila.getByRole('article').evaluateAll((c) => c.map((e) => e.getAttribute('aria-label')))
+    return [primeiro, segundo].map((p) => nomes.indexOf(`Pedido ${p.numero}`))
+  }
+  await expect(cartao(segundo.numero)).toBeVisible()
+  let [a, b] = await posicoes()
+  expect(a).toBeLessThan(b)
+  await cartao(segundo.numero).getByLabel(/Prioridade/).selectOption('5')
+  await expect(page.getByRole('status').filter({ hasText: 'Prioridade' })).toBeVisible()
+  await expect(cartao(segundo.numero)).toBeVisible()
+  ;[a, b] = await posicoes()
+  expect(b).toBeLessThan(a)
+  await conferir(page, 'producao')
+
+  const doPedido = cartao(segundo.numero)
+  const [arquivo] = await Promise.all([page.waitForEvent('download'), doPedido.getByRole('button', { name: 'Baixar ficha' }).click()])
+  expect(arquivo.suggestedFilename()).toBe(`ficha-pedido-${segundo.numero}.pdf`)
+  expect(readFileSync(await arquivo.path()).subarray(0, 5).toString()).toBe('%PDF-')
+  const [aba] = await Promise.all([page.waitForEvent('popup'), doPedido.getByRole('button', { name: 'Imprimir ficha' }).click()])
+  await aba.close()
+
+  await doPedido.getByRole('button', { name: 'Remarcar entrega' }).click()
+  await page.getByLabel('Nova data de entrega').fill('2020-01-01')
+  await page.getByRole('button', { name: 'Remarcar', exact: true }).click()
+  await expect(page.getByRole('dialog').getByRole('alert')).toContainText('passado')
+  await page.getByLabel('Nova data de entrega').fill('2030-01-10')
+  await conferir(page, 'remarcar')
+  await page.getByRole('button', { name: 'Remarcar', exact: true }).click()
+  await expect(cartao(segundo.numero)).toContainText('10/01/2030')
+
+  await cartao(segundo.numero).getByRole('button', { name: 'Iniciar produção' }).click()
+  await expect(page.getByRole('dialog')).toContainText('estoque')
+  expect((await api(page, 'GET', `/api/v1/pedidos/${segundo.id}`)).corpo.situacao).toBe('sinal_pago')
+  await page.getByRole('dialog').getByRole('button', { name: 'Iniciar produção' }).click()
+  await expect(page.getByRole('alert').filter({ hasText: 'não tem consumo' })).toBeVisible()
+  await expect(cartao(segundo.numero)).toContainText('Em produção')
+
+  await cartao(segundo.numero).getByRole('button', { name: 'Marcar como pronto' }).click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Marcar como pronto' }).click()
+  await cartao(segundo.numero).getByRole('button', { name: 'Registrar entrega' }).click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Registrar entrega' }).click()
+  await expect(cartao(segundo.numero).getByRole('alert')).toContainText('faltam R$')
+
+  // No pedido, a mesma remarcação.
+  await page.goto(`/pedidos/${primeiro.id}`)
+  await page.getByRole('button', { name: 'Remarcar entrega' }).click()
+  await page.getByLabel('Nova data de entrega').fill('2030-02-01')
+  await page.getByRole('button', { name: 'Remarcar', exact: true }).click()
+  await expect(page.getByRole('region', { name: 'Entrega e cobranças' })).toContainText('01/02/2030')
+  await conferir(page, 'pedido-remarcado')
   expect(erros).toEqual([])
 })

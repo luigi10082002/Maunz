@@ -43,7 +43,10 @@ Situação em 01/01/2027: corrigidos o BUG01 e o BUG30; os demais continuam aber
 | BUG24 | Baixa | Processo | Os tipos gerados da web trazem a rota de teste `/teste/papeleiro` (corrigido) |
 | BUG25 | Baixa | Processo | `painel_volume` depende da máquina, e a suíte leva cerca de 55 min no WSL |
 | BUG26 | Baixa | Usuários | A API aceita apagar os termos já salvos (só a tela recusa) |
-| BUG30 | Alta | Pedidos | A alteração aceita não muda os itens nem a ficha (corrigido no S12 P13, commit a registrar) |
+| BUG27 | Baixa | Privacidade | `GET /papelaria/fotos` dá 500 sem papelaria cadastrada |
+| BUG28 | Média | Pedidos | O 3D de um pedido antigo muda quando o cadastro da opção muda |
+| BUG29 | Média | Receber | O cliente aceita termos vazios |
+| BUG30 | Alta | Pedidos | A alteração aceita não muda os itens nem a ficha (corrigido no S12 P13, commit 3f3ceffrar) |
 
 ---
 
@@ -64,7 +67,7 @@ Situação em 01/01/2027: corrigidos o BUG01 e o BUG30; os demais continuam aber
 
   Nas duas, capturar a violação do índice único em vez de deixar virar 500.
 - **Teste a acrescentar:** `mesmo_email_outro_sub_nao_da_500`.
-- **Corrigido em 01/01/2027, S12 P11 (commit a registrar):** o e-mail de outra conta responde 409 com a explicação, sem vincular; teste `mesmo_email_outro_sub_nao_da_500`. Se a conta antiga não existir mais no Keycloak, o vínculo continua exigindo acerto no banco.
+- **Corrigido em 01/01/2027, S12 P11 (commit 3f3ceff):** o e-mail de outra conta responde 409 com a explicação, sem vincular; teste `mesmo_email_outro_sub_nao_da_500`. Se a conta antiga não existir mais no Keycloak, o vínculo continua exigindo acerto no banco.
 
 ### BUG02 · O filtro de log não redige os escopos
 
@@ -342,7 +345,7 @@ Situação em 01/01/2027: corrigidos o BUG01 e o BUG30; os demais continuam aber
 - **Impacto:** o cliente lê "aceito" e a peça pode ser produzida como antes. Fere a RN07.
 - **Correção recomendada (proposta, junto do P13):** `solicitacao.itens` jsonb com `versao_formato` e `itens` opcional na criação; `itens` opcional na resposta, montados como no rascunho; a versão proposta usa esses itens, recalcula preço e consumo (sem repetir o antigo) e sempre espera a confirmação do cliente. Atualizar `schema.js`.
 - **Teste a acrescentar:** `proposta_com_itens_novos_muda_ficha_e_consumo` e um caso no `testa-banco.mjs`.
-- **Corrigido em 01/01/2027, S12 P13 (commit a registrar):** a solicitação guarda os itens em `solicitacao.itens`, a proposta é montada com eles e o consumo da peça alterada usa a ficha de hoje.
+- **Corrigido em 01/01/2027, S12 P13 (commit 3f3ceff):** a solicitação guarda os itens em `solicitacao.itens`, a proposta é montada com eles e o consumo da peça alterada usa a ficha de hoje.
 
 ---
 

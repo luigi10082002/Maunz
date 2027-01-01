@@ -14,6 +14,7 @@ export type Papelaria = components['schemas']['PapelariaResposta']
 export type FormaPagamento = components['schemas']['FormaPagamentoResposta']
 export type Pedido = components['schemas']['PedidoResposta']
 export type PedidoResumo = components['schemas']['PedidoResumo']
+export type PedidoNaFila = components['schemas']['PedidoNaFilaResposta']
 export type ItemEntrada = components['schemas']['ItemEntrada']
 export type Resumo = components['schemas']['ResumoResposta']
 export type Cobrancas = components['schemas']['CobrancasDoPedidoResposta']
@@ -65,7 +66,7 @@ export async function chamar<T>(token: string, metodo: string, caminho: string, 
 }
 
 /** Um arquivo protegido pelo token, que um link comum não abriria. */
-export const baixar = async (token: string, caminho: string) => (await pedir(token, 'GET', caminho)).blob()
+export const baixar = async (token: string, caminho: string, metodo = 'GET') => (await pedir(token, metodo, caminho)).blob()
 
 async function pedir(token: string, metodo: string, caminho: string, corpo?: unknown, sinal?: AbortSignal): Promise<Response> {
   let resposta: Response

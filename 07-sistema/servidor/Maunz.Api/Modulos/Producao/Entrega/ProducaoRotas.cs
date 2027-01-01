@@ -8,6 +8,7 @@ using Maunz.Api.Modulos.Producao.Aplicacao;
 using Maunz.Api.Modulos.Cadastros.Entrega;
 using Maunz.Api.Modulos.Pedidos.Dominio;
 using Maunz.Api.Modulos.Pedidos.Entrega;
+using Maunz.Api.Modulos.Receber.Dominio;
 using Maunz.Api.Modulos.Usuarios.Entrega;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -43,6 +44,19 @@ public sealed class ProducaoRotas : IRotas
             .ProducesProblem(StatusCodes.Status409Conflict)
             .ProducesValidationProblem(StatusCodes.Status422UnprocessableEntity);
 
+        rotas.MapPatch("/api/v1/pedidos/{id:guid}/entrega-prevista", Remarcar)
+            .RequireAuthorization("papeleiro")
+            .AddEndpointFilter<UsuarioAtualFiltro>()
+            .WithTags("Produção")
+            .WithName("RemarcarEntrega")
+            .WithSummary("Remarca a entrega prevista de um pedido da fila, move o vencimento do saldo e avisa o cliente. Exige a versão atual.")
+            .Produces<PedidoNaFilaResposta>()
+            .ProducesProblem(StatusCodes.Status401Unauthorized)
+            .ProducesProblem(StatusCodes.Status403Forbidden)
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status409Conflict)
+            .ProducesValidationProblem(StatusCodes.Status422UnprocessableEntity);
+
         rotas.MapPost("/api/v1/pedidos/{id:guid}/ficha", Ficha)
             .RequireAuthorization("papeleiro")
             .AddEndpointFilter<UsuarioAtualFiltro>()
@@ -62,6 +76,9 @@ public sealed class ProducaoRotas : IRotas
     /// Entregue continua valendo, para reimprimir ou refazer.
     /// </summary>
     private static readonly StatusPedido[] ComFicha = [.. Pedido.NaFila, StatusPedido.Entregue];
+
+    /// <summary>O mesmo teto do prazo de produção no aceite (10 anos).</summary>
+    private const int PrazoMaximoDias = 3650;
 
     private static async Task<IResult> Ficha(Guid id, MaunzDbContext banco, Armazenamento armazenamento, HttpContext http,
         ILogger<ProducaoRotas> log, CancellationToken ct)
@@ -148,6 +165,39 @@ public sealed class ProducaoRotas : IRotas
 
         pedido.Priorizar((short)corpo.Prioridade!.Value, usuario.Id, relogio.GetUtcNow());
         await banco.SaveChangesAsync(ct);
+        await transacao.CommitAsync(ct);
+        return Results.Ok((await LerAsync(banco, relogio, banco.Pedidos.AsNoTracking().Where(p => p.Id == id), ct)).Single());
+    }
+
+    private static async Task<IResult> Remarcar(Guid id, EntregaPrevistaEntrada corpo, [FromHeader(Name = "If-Match")] string? seNaoMudou,
+        MaunzDbContext banco, UsuarioAtual usuario, TimeProvider relogio, CancellationToken ct)
+    {
+        var validacao = new ValidationResult();
+        var versao = CadastroComum.LerVersao(seNaoMudou) ?? corpo.Versao;
+        if (versao is null) validacao.Errors.Add(new("versao", "Informe a versão atual (If-Match ou campo versao)."));
+        var agora = relogio.GetUtcNow();
+        var hoje = (await banco.Papelarias.AsNoTracking().SingleAsync(ct)).Hoje(agora);
+        if (corpo.Data is not { } data) validacao.Errors.Add(new("data", "Informe a nova data."));
+        else if (data < hoje) validacao.Errors.Add(new("data", "A data não pode ficar no passado."));
+        else if (data > hoje.AddDays(PrazoMaximoDias)) validacao.Errors.Add(new("data", "A data está longe demais."));
+        if (!validacao.IsValid) return Respostas.Invalido(validacao);
+
+        await using var transacao = await banco.Database.BeginTransactionAsync(ct);
+        if (await PedidoFluxoRotas.TravarAsync(banco, id, ct) is not { } pedido) return PedidoRotas.NaoEncontrado();
+        if (pedido.Versao != versao!.Value)
+            return PedidoFluxoRotas.Recusado("O pedido mudou desde que você o abriu. Veja a versão atual e tente de novo.");
+        if (!Pedido.NaFila.Contains(pedido.Status)) return PedidoFluxoRotas.Recusado("A entrega só se remarca com o sinal pago e antes de o pedido ser entregue.");
+
+        // A mesma data não muda nada nem avisa de novo.
+        if (pedido.EntregaPrevista != corpo.Data)
+        {
+            pedido.Remarcar(corpo.Data!.Value, usuario.Id, agora);
+            var saldo = await banco.ContasReceber
+                .SingleOrDefaultAsync(c => c.PedidoId == id && c.Tipo == TipoCobranca.Saldo && c.CanceladaEm == null, ct);
+            saldo?.Cobrar(saldo.Valor, corpo.Data, usuario.Id, agora);
+            await PedidoFluxoRotas.AvisarClienteAsync(banco, pedido, "entrega_remarcada", agora, ct);
+            await banco.SaveChangesAsync(ct);
+        }
         await transacao.CommitAsync(ct);
         return Results.Ok((await LerAsync(banco, relogio, banco.Pedidos.AsNoTracking().Where(p => p.Id == id), ct)).Single());
     }

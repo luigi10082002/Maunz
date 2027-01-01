@@ -1,10 +1,12 @@
 import type { FormEvent } from 'react'
+import { Link } from 'react-router'
 import { chamar, type Cobrancas, type ItemEntrada, type Pedido } from '../api/cliente'
 import { CancelarPedido } from '../componentes/CancelarPedido'
 import { Espera } from '../componentes/Consulta'
 import { Conversa } from '../componentes/Conversa'
 import { Pecas } from '../componentes/Pecas'
 import { QualidadeDasFotos } from '../componentes/QualidadeDasFotos'
+import { RemarcarEntrega } from '../componentes/RemarcarEntrega'
 import { SeloSituacao } from '../componentes/SeloSituacao'
 import { proximoPassoDaEquipe } from '../componentes/situacoes'
 import { useAcaoNoPedido, type Recado } from '../componentes/useAcaoNoPedido'
@@ -22,6 +24,7 @@ type Props = { pedido: Pedido; digitado: Digitado; anotar: (d: Digitado) => void
 
 const CANAIS: Record<string, string> = { site: 'Site', balcao: 'Balcão', whatsapp: 'WhatsApp' }
 const CANCELAVEIS = ['enviado', 'aguardando_sinal', 'sinal_pago']
+const NA_FILA = ['sinal_pago', 'em_producao', 'pronto']
 
 /** O pedido enviado em diante: conferir a peça e as fotos e decidir (UC07). */
 export function AvaliarPedido({ pedido, digitado, anotar, mudou }: Props) {
@@ -39,7 +42,7 @@ export function AvaliarPedido({ pedido, digitado, anotar, mudou }: Props) {
       {(pedido.situacao === 'aguardando_sinal' || pedido.situacao === 'sinal_pago') && (
         <AvaliarSolicitacao pedido={pedido} digitado={digitado.resposta} anotar={(resposta) => anotar({ ...digitado, resposta })} mudou={mudou} />
       )}
-      {!avaliando && pedido.situacao !== 'cancelado' && <Entrega id={pedido.id} />}
+      {!avaliando && pedido.situacao !== 'cancelado' && <Entrega pedido={pedido} mudou={mudou} />}
       {falhas.length > 0 && (
         <div role="alert" className="caixa-erro">
           {falhas.map((f) => (
@@ -132,7 +135,9 @@ function Devolucao({ pedido, digitado, anotar, ocupado, agir, recusar }: PropsDa
 }
 
 /** Entrega prevista, sinal e saldo, como o servidor os gravou no aceite. */
-function Entrega({ id }: { id: string }) {
+function Entrega({ pedido, mudou }: Pick<Props, 'pedido' | 'mudou'>) {
+  const { id } = pedido
+  const naFila = NA_FILA.includes(pedido.situacao)
   const { dados, erro, repetir } = useConsulta(`cobranças ${id}`, (t, sinal) => chamar<Cobrancas>(t, 'GET', `/api/v1/pedidos/${id}/cobrancas`, undefined, sinal))
   if (!dados) return <Espera erro={erro} repetir={repetir} />
   return (
@@ -140,8 +145,14 @@ function Entrega({ id }: { id: string }) {
       <h2 id="titulo-entrega">Entrega e cobranças</h2>
       <p>
         Entrega prevista: <strong>{dados.entregaPrevista ? dia(dados.entregaPrevista) : 'sem data até o sinal ser pago'}</strong>
-        {dados.entregaPrevista && '. A data prevista é recalculada pelo sistema.'}
+        {dados.entregaPrevista && !naFila && '. A data prevista é recalculada pelo sistema.'}
       </p>
+      {naFila && (
+        <div className="acoes">
+          <RemarcarEntrega pedido={pedido} mudou={mudou} />
+          <Link className="botao secundario" to="/producao">Ir para a produção</Link>
+        </div>
+      )}
       <dl className="valores">
         {dados.cobrancas.filter((c) => !c.cancelada).map((c) => (
           <div key={c.id} className="cobranca">

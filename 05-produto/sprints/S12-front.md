@@ -189,6 +189,8 @@ Complemento de servidor (proposto): `PATCH /api/v1/pedidos/{id}/entrega-prevista
 
 - CA242: Dado um pedido sem o pagamento exigido, quando avança, então a tela diz o que falta; ao iniciar, confirma a baixa e mostra os alertas. Testes: `fila_ordem_na_tela`, `ficha_baixa_pdf`, `iniciar_confirma_baixa`.
 
+**Feito (01/01/2027, versão 1.82).** Remarcação da entrega Definida em 31/12/2026 (RN177); o desenho da rota é Proposto (RN178, CA251 a CA253). Sem migração. A confirmar num aparelho real: abrir e imprimir a ficha em aba nova.
+
 ### P15 · Cobranças e recebimentos
 `modulo:receber`, `tipo:historia`. Em aberto, registrar com forma e parcelas, saldo, estorno e devolução.
 
