@@ -73,4 +73,5 @@ module.exports = [
   ['1.70', '31/12/2026', 'Sprint 12, P2: CSP do site, aviso de espera, manifesto do site e testes de fluxo no GitHub Actions (CA226 e CA227, propostos).'],
   ['1.71', '31/12/2026', 'Sprint 12, P3: tema configurável da papelaria, com tela Aparência, rotas e logotipo (RN168 a RN170, CA228 e CA229, propostos).'],
   ['1.72', '31/12/2026', 'Sprint 12, P4: tela Configurações, com dados, sinal, prazos, textos e formas de pagamento (CA230, proposto).'],
+  ['1.73', '31/12/2026', 'Sprint 12, P5: catálogo e personalizador do cliente, sem login até salvar (RN171, RN172, CA231 e CA232, propostos).'],
 ];

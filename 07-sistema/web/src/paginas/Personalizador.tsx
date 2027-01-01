@@ -1,17 +1,16 @@
 import { useEffect, useState } from 'react'
 import { useForm, useWatch } from 'react-hook-form'
 import { Link, useNavigate, useParams } from 'react-router'
-import { buscarTodos, chamar, type ItemEntrada, type Modelo, type ModeloResumo, type Papel, type Pedido } from '../api/cliente'
+import { buscarTodos, chamar, type ItemEntrada, type Modelo, type ModeloResumo, type Pedido } from '../api/cliente'
 import { Campo } from '../componentes/Campo'
 import { Espera } from '../componentes/Consulta'
 import { Gerais } from '../componentes/Gerais'
 import { useConsulta } from '../componentes/useConsulta'
 import { useEnvio } from '../componentes/useEnvio'
 import { emReais, lerNumero } from '../numeros'
+import { Medidas, Preco, Previa } from '../personalizador/Blocos'
 import { Opcoes } from '../personalizador/Opcoes'
-import { medidas, montarPeca } from '../personalizador/peca'
-import { escolhasIniciais, marcar, preco, problemas, selecionadas, type Escolhas } from '../personalizador/regras'
-import { Visor } from '../personalizador/Visor'
+import { escolhasIniciais, marcar, problemas, type Escolhas } from '../personalizador/regras'
 import { paraEntrada, type Item } from './itens'
 
 /** A montagem ainda não salva fica no aparelho, para voltar se a conexão ou a página cair (CA14). */
@@ -63,12 +62,10 @@ function Editor({ pedido, item, recarregar }: { pedido: Pedido; item?: Item; rec
   const modelos = useConsulta('modelos publicados', async (t, sinal) => (item ? [] : (await buscarTodos<ModeloResumo>(t, '/api/v1/modelos', sinal)).filter((m) => m.publicado)))
   const catalogo = useConsulta(`modelo ${modeloId}`, async (t, sinal) => {
     if (!modeloId) return null
-    const modelo = await chamar<Modelo>(t, 'GET', `/api/v1/modelos/${modeloId}`, undefined, sinal)
-    const papel = await chamar<Papel>(t, 'GET', `/api/v1/papeis/${modelo.papelId}`, undefined, sinal)
-    return { modelo, folhaMm: Number(papel.espessuraFolhaMm) }
+    return chamar<Modelo>(t, 'GET', `/api/v1/modelos/${modeloId}`, undefined, sinal)
   })
   const { enviando, gerais, conflito, setConflito, salvar } = useEnvio(form)
-  const modelo = catalogo.dados?.modelo
+  const modelo = catalogo.dados ?? undefined
 
   // O item já salvo guarda as escolhas pelo código da parte; a tela trabalha pelo id.
   const doItem = item && modelo && Object.fromEntries(item.opcoes.flatMap((o) => {
@@ -112,7 +109,11 @@ function Editor({ pedido, item, recarregar }: { pedido: Pedido; item?: Item; rec
 
   return (
     <form onSubmit={(e) => void enviar(e)} noValidate className="personalizador">
-      {modelo && atuais && <Previa modelo={modelo} folhaMm={catalogo.dados!.folhaMm} escolhas={atuais} />}
+      {modelo && atuais && (
+        <section className="previa" aria-label="Prévia">
+          <Previa modelo={modelo} escolhas={atuais} />
+        </section>
+      )}
       <div className="escolhas">
         {conflito && (
           <div role="alert" className="caixa-erro">
@@ -165,7 +166,7 @@ function Editor({ pedido, item, recarregar }: { pedido: Pedido; item?: Item; rec
         <div role="status" className={aviso ? 'aviso-escolha' : undefined}>{aviso}</div>
         <Campo campo={{ nome: 'quantidade', rotulo: 'Quantidade', obrigatorio: true, inputMode: 'numeric', maxLength: 4 }} registro={form.register('quantidade')} erro={erros.quantidade} />
         <Campo campo={{ nome: 'diferente', rotulo: 'Quero algo diferente', tipo: 'area', maxLength: 1000, dica: 'O que a pessoa pediu e não está nas opções.' }} registro={form.register('diferente')} />
-        {modelo && atuais && <Medidas modelo={modelo} folhaMm={catalogo.dados!.folhaMm} escolhas={atuais} />}
+        {modelo && atuais && <Medidas modelo={modelo} escolhas={atuais} />}
         {modelo && atuais && <Preco modelo={modelo} escolhas={atuais} quantidade={lerNumero(quantidade, 0) || 0} />}
         <div className="acoes salvar">
           <button type="submit" disabled={enviando || (modeloId !== '' && !modelo)}>
@@ -174,43 +175,5 @@ function Editor({ pedido, item, recarregar }: { pedido: Pedido; item?: Item; rec
         </div>
       </div>
     </form>
-  )
-}
-
-function Previa({ modelo, folhaMm, escolhas }: { modelo: Modelo; folhaMm: number; escolhas: Escolhas }) {
-  const tem = selecionadas(modelo, escolhas)
-  return (
-    <section className="previa" aria-label="Prévia">
-      <Visor peca={montarPeca(modelo, folhaMm, tem)} descricao={`Prévia de ${modelo.nome}. ${tem.map((s) => `${s.parte.nome}: ${s.opcao.nome}`).join('; ')}.`} />
-    </section>
-  )
-}
-
-/** Medidas que saem das escolhas; a ficha usa as que o servidor calcula. */
-function Medidas({ modelo, folhaMm, escolhas }: { modelo: Modelo; folhaMm: number; escolhas: Escolhas }) {
-  const peca = montarPeca(modelo, folhaMm, selecionadas(modelo, escolhas))
-  const m = medidas(peca)
-  const numero = (v: number) => v.toLocaleString('pt-BR', { maximumFractionDigits: 1 })
-  return (
-    <p className="dica">
-      Grossura: {numero(m.grossura)} mm{peca.elastico && `. Elástico: corte de cerca de ${numero(m.corteElastico / 10)} cm`}. Cores e brilho mudam na peça impressa.
-    </p>
-  )
-}
-
-function Preco({ modelo, escolhas, quantidade }: { modelo: Modelo; escolhas: Escolhas; quantidade: number }) {
-  const p = preco(modelo, escolhas)
-  return (
-    <section className="bloco preco" aria-label="Preço">
-      <p>Preço base: {emReais(p.base)}</p>
-      {p.acrescimos.map((a) => (
-        <p key={a.nome}>{a.nome}: +{emReais(a.valor)}</p>
-      ))}
-      {p.descontos.map((a) => (
-        <p key={a.nome} className="desconto">Desconto ({a.nome}): {emReais(a.valor)}</p>
-      ))}
-      <p className="total">Preço unitário: {emReais(p.unitario)}</p>
-      {quantidade > 1 && <p>Total do item ({quantidade}): {emReais(p.unitario * quantidade)}</p>}
-    </section>
   )
 }

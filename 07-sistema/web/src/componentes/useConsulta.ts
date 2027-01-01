@@ -1,12 +1,15 @@
 import { useEffect, useRef, useState } from 'react'
 import { ErroDaApi } from '../api/cliente'
-import { useSessao } from '../sessao'
+import { useSessaoOpcional } from '../sessao'
 
 type Resultado<T> = { chave: string; dados?: T; erro?: ErroDaApi }
 
+// Sem login (catálogo), o token vai vazio e a API responde só o que é público.
+const semToken = async () => ''
+
 /** Carrega o que a tela precisa; "chave" diz quando buscar de novo. */
 export function useConsulta<T>(chave: string, buscar: (token: string, sinal: AbortSignal) => Promise<T>) {
-  const { token } = useSessao()
+  const token = useSessaoOpcional()?.token ?? semToken
   const [tentativa, setTentativa] = useState(0)
   const [resultado, setResultado] = useState<Resultado<T> | null>(null)
   const atual = `${chave}#${tentativa}`

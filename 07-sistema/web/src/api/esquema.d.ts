@@ -585,7 +585,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** O modelo com partes, opções, áreas e combinações. Rascunho responde 404, exceto para o papeleiro; opções inativas só aparecem para ele. */
+        /** O modelo com partes, opções, áreas, combinações, o papel do miolo e as fontes das áreas de texto. Rascunho responde 404, exceto para o papeleiro; opções inativas só aparecem para ele. */
         get: operations["ObterModelo"];
         put?: never;
         post?: never;
@@ -2577,6 +2577,8 @@ export interface components {
             partes: components["schemas"]["ParteResposta"][];
             incompatibilidades: components["schemas"]["IncompatibilidadeResposta"][];
             dependencias: components["schemas"]["DependenciaResposta"][];
+            papel: components["schemas"]["PapelDoModelo"];
+            fontes: components["schemas"]["FonteResposta"][];
         };
         ModeloResumo: {
             /** Format: uuid */
@@ -2750,6 +2752,15 @@ export interface components {
             /** Format: uint32 */
             versao: number | string;
             textoTermos: string;
+        };
+        PapelDoModelo: {
+            /** Format: uuid */
+            id: string;
+            nome: string;
+            /** Format: int16 */
+            gramatura: number | string;
+            /** Format: double */
+            espessuraFolhaMm: number | string;
         };
         PapelEntrada: {
             nome: null | string;

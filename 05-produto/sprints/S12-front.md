@@ -120,6 +120,8 @@ Todo pacote: branch `sprint/s12-front`, PR próprio, testes no celular e no comp
 - CA231: Dado um visitante, quando monta um caderno e entra para salvar, então a montagem vai para o rascunho sem perda. Testes: `montagem_sem_login_vira_pedido`, `catalogo_publico_sem_custo`.
 - CA232: Dado um celular de 360 px em 4G simulado, quando abre o personalizador, então fica pronto em até 3 s (RNF03; meta, com a medida registrada) e o Three.js não entra no pacote inicial. Testes: `personalizador_tempo`, `three_fora_do_pacote_inicial`.
 
+**Feito (31/12/2026, versão 1.73).** Decisões propostas: preço inicial é o preço base; cartões sem imagem; wire-o na etapa Miolo; textos e foto "em breve" (P6 e P7); na volta do login o rascunho grava sozinho e salvar de novo troca o mesmo; a página inicial ganhou "Ver os modelos"; sair apaga as montagens salvas; o papeleiro não salva pelo catálogo (RN171, RN172). Medida do RNF03 (360 px, 4G simulado, 3D por software): opções em 1,96 s; 3D em 5,0 a 5,2 s. Rascunho duplicado se a rede cair depois do POST: tolerado, rever no P8. Ressalvas: com opção de desconto, o preço pode ficar abaixo do "A partir de"; login cancelado deixa `maunz:salvar`, e um login depois, na mesma aba, grava o rascunho sozinho.
+
 ### P6 · Editor 2D de textos (#20, #29)
 `modulo:pedidos`, `tipo:historia`. Editor sobre a face em milímetros, com as regras de `textos.js` em TypeScript só para resposta rápida; o servidor decide. Envia `caixa` medida e x/y resolvidos das posições automáticas (pendência da S9 P4). Arquivos das fontes dos textos no servidor e no site, iguais. Conferir as faixas de opacidade e espaçamento contra o protótipo. Arrastar tem botões e teclado. Corrige as repetições do #29.
 

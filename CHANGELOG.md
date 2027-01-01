@@ -49,6 +49,8 @@ Cada pacote de alterações entra aqui, do mais novo para o mais antigo, com a s
 - Documento 1.71: Sprint 12, P3.
 - S12 P4 (#96): tela Configurações do papeleiro (dados, sinal, prazos, texto de confirmação, regras de cancelamento, formas de pagamento e parcelas), sem mudança no servidor.
 - Documento 1.72: Sprint 12, P4.
+- S12 P5 (#97): catálogo `/catalogo` e personalizador do cliente, sem login até salvar; `GET /api/v1/modelos/{id}` traz `papel` e `fontes`.
+- Documento 1.73: Sprint 12, P5.
 
 ## marco-2026-12-25 · Sprint 4, Pedidos
 

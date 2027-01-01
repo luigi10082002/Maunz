@@ -6,7 +6,7 @@ import { SessaoContexto, type Sessao } from './sessao'
 
 const papeis = ['cliente', 'papeleiro', 'estoque', 'financeiro', 'admin']
 const menus: Record<string, string[]> = {
-  cliente: [],
+  cliente: ['Modelos'],
   papeleiro: ['Pedidos', 'Clientes', 'Fornecedores', 'Insumos', 'Papéis', 'Modelos', 'Aparência', 'Configurações'],
   estoque: ['Fornecedores', 'Insumos'],
   financeiro: [],
@@ -44,7 +44,8 @@ describe('CA224', () => {
 
   const recusadas = papeis.flatMap((papel) =>
     Object.entries(enderecos)
-      .filter(([tela]) => !menus[papel].includes(tela))
+      // O "Modelos" do cliente é o catálogo; o cadastro continua fechado.
+      .filter(([tela]) => papel === 'cliente' || !menus[papel].includes(tela))
       // Aparência e configurações são uma tela só, sem cadastro por item.
       .flatMap(([, base]) => (base === '/aparencia' || base === '/configuracoes' ? [base] : [base, `${base}/novo`, `${base}/1`]).map((caminho) => [papel, caminho])),
   )

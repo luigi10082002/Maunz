@@ -4,7 +4,7 @@ import { createBrowserRouter, RouterProvider } from 'react-router'
 import { ErroDaApi, obterEu, type Eu } from './api/cliente'
 import { concluirLoginSeHouver, entrar, gerenteDeLogin, tokenValido } from './auth'
 import { Botao } from './componentes/Botao'
-import { rotas } from './rotas'
+import { rotas, rotasPublicas } from './rotas'
 import { SessaoContexto, type Sessao } from './sessao'
 import { Logotipo } from './tema/marca'
 
@@ -40,6 +40,7 @@ export default function App() {
   }, [])
 
   if (estado.tipo === 'logado') return <AreaLogada eu={estado.eu} />
+  if (estado.tipo === 'anonimo') return <AreaPublica />
 
   // Carregando, a marca não é título: o único h1 é o da página que vem em seguida.
   const Marca = estado.tipo === 'carregando' ? 'p' : 'h1'
@@ -50,12 +51,6 @@ export default function App() {
         <Logotipo />
       </Marca>
       {estado.tipo === 'carregando' && <p role="status">Carregando...</p>}
-      {estado.tipo === 'anonimo' && (
-        <>
-          <p>Entre para personalizar o seu caderno.</p>
-          <Botao onClick={() => void entrar()}>Entrar</Botao>
-        </>
-      )}
       {estado.tipo === 'erro' && (
         <>
           <p role="alert">{estado.mensagem}</p>
@@ -67,6 +62,26 @@ export default function App() {
       )}
     </main>
   )
+}
+
+function Entrada() {
+  return (
+    <main>
+      <h1 className="marca-inicial">
+        <Logotipo />
+      </h1>
+      <p>Monte o seu caderno agora; a conta só é pedida para salvar.</p>
+      <div className="acoes">
+        <Botao para="/catalogo">Ver os modelos</Botao>
+        <Botao variante="secundario" onClick={() => void entrar()}>Entrar</Botao>
+      </div>
+    </main>
+  )
+}
+
+function AreaPublica() {
+  const [roteador] = useState(() => createBrowserRouter(rotasPublicas(<Entrada />)))
+  return <RouterProvider router={roteador} />
 }
 
 function AreaLogada({ eu }: { eu: Eu }) {

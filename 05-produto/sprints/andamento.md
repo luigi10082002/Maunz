@@ -15,6 +15,7 @@ Desde 31/12/2026 a etiqueta e o fechamento do milestone saem junto com o último
 
 ## Para a sprint de front
 
+- S12 P5: RNF03 com 4G e CPU 4x: interface pronta em 2,1 s, 3D em 4,8 s (meta de 3 s atingida só na interface; medir em celular real). O 3D carrega na abertura da montagem, porque a prévia fica no topo. Rascunho duplicado se a rede cair depois do POST: tolerado, rever no P8. `<input type=radio>` de 24 px em `Opcoes.tsx` (o rótulo é o alvo; conferir). Aviso do jsdom sobre `getContext` nos testes Vitest. O QA corrigiu `aparencia.spec.ts` (o "Entrar" da entrada virou botão secundário).
 - S12 P4: o QA no navegador rodou antes dos dois ajustes dos termos (409 com texto alheio e termos em branco); depois deles, Vitest 116/116, e o CI roda os e2e com banco vazio. O e2e de configurações sobe a versão dos termos no banco de dev a cada rodada. PATCH de configuração sem Idempotency-Key (a regra só exige em dinheiro e estoque). "pedidos lança um rascunho" falhou uma vez no celular por tempo e passou isolado (instável). `npm run lint` aparece como falha só pelo filtro de saída do terminal; o oxlint passa.
 - S12 P3: `aparencia.spec.ts` cobre só o caminho feliz (422, contraste e estoque ficaram no roteiro manual do QA); o teste do logotipo confere EXIF, não blocos de texto/XMP do PNG; `TemaRotas.cs` grava o logotipo no armazenamento antes do commit (falha do banco deixa arquivo órfão); não dá para tirar só o logotipo, só restaurar tudo.
 - S12 P2: o job de e2e do CI depende do Chrome já instalado no `ubuntu-latest`; 429 testado só no celular e 503 só no Vitest; aviso de bloco JS acima de 500 kB no build; RNF03 não medido; `theme_color` do manifesto fixo (rever no P3); CSP com fotos no P7.
@@ -97,8 +98,8 @@ A lista completa e detalhada dos defeitos, com códigos BUG01 em diante, fica em
 | S12 | P1 | #93 | Pronto (PR #115) | ce5c03e |
 | S12 | P2 | #94 | Pronto (PR #116) | 7d6c4db |
 | S12 | P3 | #95 | Pronto (PR #117) | 59f6736 |
-| S12 | P4 | #96 | Em revisão (PR) | |
-| S12 | P5 | #97 | A fazer | |
+| S12 | P4 | #96 | Pronto (PR #118) | 4bdabca |
+| S12 | P5 | #97 | Em revisão (PR) | |
 | S12 | P6 | #98 | A fazer | |
 | S12 | P7 | #99 | A fazer | |
 | S12 | P8 | #100 | A fazer | |

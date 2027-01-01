@@ -32,14 +32,19 @@ public sealed record ModeloResumo(Guid Id, string Nome, string? Descricao, strin
     public static ModeloResumo De(Modelo m) => new(m.Id, m.Nome, m.Descricao, m.TipoPeca, m.Encadernacao, m.PrecoBase, m.PrazoDiasUteis, m.Publicado, m.Versao);
 }
 
-/// <summary>O modelo com toda a estrutura (partes, opções, áreas e combinações).</summary>
+/// <summary>O papel do miolo, como o personalizador precisa: sem versão e sem nada do estoque.</summary>
+public sealed record PapelDoModelo(Guid Id, string Nome, short Gramatura, decimal EspessuraFolhaMm);
+
+/// <summary>O modelo com toda a estrutura (partes, opções, áreas e combinações), o papel do miolo e as fontes das áreas de texto.</summary>
 public sealed record ModeloResposta(Guid Id, string Nome, string? Descricao, string TipoPeca, string Encadernacao, Guid PapelId, MedidasModelo Medidas, decimal PrecoBase,
     short? PrazoDiasUteis, bool Publicado, int Versao, DateTimeOffset CriadoEm, DateTimeOffset AtualizadoEm,
-    IReadOnlyList<ParteResposta> Partes, IReadOnlyList<IncompatibilidadeResposta> Incompatibilidades, IReadOnlyList<DependenciaResposta> Dependencias)
+    IReadOnlyList<ParteResposta> Partes, IReadOnlyList<IncompatibilidadeResposta> Incompatibilidades, IReadOnlyList<DependenciaResposta> Dependencias,
+    PapelDoModelo Papel, IReadOnlyList<FonteResposta> Fontes)
 {
-    public static ModeloResposta De(Modelo m, IReadOnlyList<ParteResposta> partes, IReadOnlyList<IncompatibilidadeResposta> incompatibilidades, IReadOnlyList<DependenciaResposta> dependencias) =>
+    public static ModeloResposta De(Modelo m, IReadOnlyList<ParteResposta> partes, IReadOnlyList<IncompatibilidadeResposta> incompatibilidades, IReadOnlyList<DependenciaResposta> dependencias,
+        PapelDoModelo papel, IReadOnlyList<FonteResposta> fontes) =>
         new(m.Id, m.Nome, m.Descricao, m.TipoPeca, m.Encadernacao, m.PapelId, m.Medidas(), m.PrecoBase, m.PrazoDiasUteis, m.Publicado, m.Versao, m.CriadoEm, m.AtualizadoEm,
-            partes, incompatibilidades, dependencias);
+            partes, incompatibilidades, dependencias, papel, fontes);
 }
 
 /// <summary>Regras do modelo. Valida a entrada já normalizada; as colunas seguem o esquema (precisão e sinal).</summary>
