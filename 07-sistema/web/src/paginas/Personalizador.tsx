@@ -9,6 +9,10 @@ import { useConsulta } from '../componentes/useConsulta'
 import { useEnvio } from '../componentes/useEnvio'
 import { emReais, lerNumero } from '../numeros'
 import { EditorTextos } from '../personalizador/EditorTextos'
+import { FotoDeFundo } from '../personalizador/FotoDeFundo'
+import { areasDeImagem, lerFundos, type Fundos } from '../personalizador/fotos'
+import { useFotos } from '../personalizador/usarFotos'
+import { useSessao } from '../sessao'
 import { montarPeca } from '../personalizador/peca'
 import { Medidas, Preco, Previa } from '../personalizador/Blocos'
 import { Opcoes } from '../personalizador/Opcoes'
@@ -18,7 +22,7 @@ import { conjuntoDe, textosParaApi, useTextos } from '../personalizador/usarText
 import { paraEntrada, type Item } from './itens'
 
 /** A montagem ainda não salva fica no aparelho, para voltar se a conexão ou a página cair (CA14). */
-type Montagem = { modeloId: string; quantidade: string; diferente: string; escolhas: Escolhas | null; textos?: Texto[] | null }
+type Montagem = { modeloId: string; quantidade: string; diferente: string; escolhas: Escolhas | null; textos?: Texto[] | null; fundos?: Fundos | null }
 
 function lerGuardada(chave: string): Montagem | null {
   try {
@@ -67,6 +71,11 @@ function Editor({ pedido, item, recarregar }: { pedido: Pedido; item?: Item; rec
   const [errosDeTexto, setErrosDeTexto] = useState<ErroDeTexto[]>([])
   const [gravados] = useState(() => daApi(item?.personalizacao.itens))
   const textos = textosMexidos ?? gravados
+  // Como nos textos: nulo enquanto ninguém mexeu nas fotos.
+  const [fundosMexidos, setFundos] = useState<Fundos | null>(guardada?.fundos ?? null)
+  const [fundosGravados] = useState(() => lerFundos(item?.personalizacao.fundos))
+  const fundos = fundosMexidos ?? fundosGravados
+  const { token } = useSessao()
   const [mexeu, setMexeu] = useState(guardada !== null)
   const modelos = useConsulta('modelos publicados', async (t, sinal) => (item ? [] : (await buscarTodos<ModeloResumo>(t, '/api/v1/modelos', sinal)).filter((m) => m.publicado)))
   const catalogo = useConsulta(`modelo ${modeloId}`, async (t, sinal) => {
@@ -83,10 +92,11 @@ function Editor({ pedido, item, recarregar }: { pedido: Pedido; item?: Item; rec
   }))
   const atuais = modelo ? escolhasIniciais(modelo, escolhas ?? doItem) : null
   const { blocos, falhou } = useTextos(modelo, atuais, textos)
+  const { naArte, erros: errosDeFoto } = useFotos(modelo, fundos, token)
 
   useEffect(() => {
-    if (mexeu || form.formState.isDirty) localStorage.setItem(chave, JSON.stringify({ modeloId, quantidade, diferente, escolhas, textos: textosMexidos }))
-  }, [mexeu, form.formState.isDirty, chave, modeloId, quantidade, diferente, escolhas, textosMexidos])
+    if (mexeu || form.formState.isDirty) localStorage.setItem(chave, JSON.stringify({ modeloId, quantidade, diferente, escolhas, textos: textosMexidos, fundos: fundosMexidos }))
+  }, [mexeu, form.formState.isDirty, chave, modeloId, quantidade, diferente, escolhas, textosMexidos, fundosMexidos])
 
   const comecarDeNovo = () => {
     localStorage.removeItem(chave)
@@ -116,6 +126,8 @@ function Editor({ pedido, item, recarregar }: { pedido: Pedido; item?: Item; rec
         ids = enviados.ids
         novo.personalizacao = { ...novo.personalizacao, itens: enviados.itens }
       }
+      // Sem mexer, as fotos não vão: o servidor mantém as gravadas.
+      if (fundosMexidos) novo.personalizacao = { ...novo.personalizacao, fundos: fundosMexidos }
       const itens = item ? pedido.itens.map((i) => (i.id === item.id ? novo : paraEntrada(i))) : [...pedido.itens.map(paraEntrada), novo]
       try {
         await chamar<Pedido>(token, 'PUT', `/api/v1/pedidos/${pedido.id}/itens`, { versao: pedido.versao, itens })
@@ -137,7 +149,7 @@ function Editor({ pedido, item, recarregar }: { pedido: Pedido; item?: Item; rec
     <form onSubmit={(e) => void enviar(e)} noValidate className="personalizador">
       {modelo && atuais && (
         <section className="previa" aria-label="Prévia">
-          <Previa modelo={modelo} escolhas={atuais} textos={blocos} />
+          <Previa modelo={modelo} escolhas={atuais} textos={blocos} fundos={naArte} />
         </section>
       )}
       <div className="escolhas">
@@ -163,7 +175,7 @@ function Editor({ pedido, item, recarregar }: { pedido: Pedido; item?: Item; rec
             {modelos.dados && modelos.dados.length > 0 && (
               <Campo
                 campo={{ nome: 'modeloId', rotulo: 'Modelo', tipo: 'lista', obrigatorio: true, opcoes: [{ valor: '', texto: 'Escolha o modelo' }, ...modelos.dados.map((m) => ({ valor: m.id, texto: `${m.nome} - ${emReais(m.precoBase)}` }))] }}
-                registro={form.register('modeloId', { onChange: () => { setEscolhas(null); setTextos(null); setErrosDeTexto([]) } })}
+                registro={form.register('modeloId', { onChange: () => { setEscolhas(null); setTextos(null); setFundos(null); setErrosDeTexto([]) } })}
                 erro={erros.modeloId}
               />
             )}
@@ -175,6 +187,7 @@ function Editor({ pedido, item, recarregar }: { pedido: Pedido; item?: Item; rec
             <Opcoes
               modelo={modelo}
               escolhas={atuais}
+              fotoNasDuas={!!(fundos.frente && fundos.verso)}
               aoRecusar={setAviso}
               aoMarcar={(parteId, opcaoId) => {
                 const depois = marcar(modelo, atuais, parteId, opcaoId)
@@ -192,10 +205,11 @@ function Editor({ pedido, item, recarregar }: { pedido: Pedido; item?: Item; rec
         <div aria-live="polite" className={aviso ? 'aviso-escolha' : undefined}>{aviso}</div>
         {modelo && atuais && (
           <>
+            <FotoDeFundo areas={areasDeImagem(modelo)} fundos={fundos} erros={errosDeFoto} token={token} aoMudar={(novos) => { setFundos(novos); setMexeu(true) }} />
             <h2>Textos da capa</h2>
             <EditorTextos
               conjunto={conjuntoDe(modelo, atuais, textos)}
-              peca={montarPeca(modelo, Number(modelo.papel.espessuraFolhaMm), selecionadas(modelo, atuais))}
+              peca={{ ...montarPeca(modelo, Number(modelo.papel.espessuraFolhaMm), selecionadas(modelo, atuais)), fundos: naArte }}
               erros={errosDeTexto}
               aoMudar={(novos) => { setTextos(novos); setErrosDeTexto([]); setMexeu(true) }}
             />

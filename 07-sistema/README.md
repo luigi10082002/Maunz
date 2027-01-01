@@ -79,6 +79,8 @@ As fotos ficam num armazenamento compatível com S3, fora do banco. Em desenvolv
 - Guarda duas versões na resolução original, com a orientação aplicada e sem EXIF/GPS: a de tela (sRGB) e a de impressão (perfil ICC preservado, RF32). O original é descartado.
 - `GET /api/v1/arquivos/{id}/impressao`: link da versão de impressão, só para o papeleiro.
 - `GET /api/v1/arquivos/{id}/link`: link assinado que vence em 5 minutos. O cliente alcança o que enviou e o que está nos próprios pedidos; o resto é 404.
+- `GET /api/v1/papelaria/fotos`: pública; só `diasRetencaoFoto`, para o aviso de prazo antes do envio.
+- O site baixa a foto gravada com `fetch` no link assinado: o armazenamento precisa liberar CORS (GET) para a origem do site. O MinIO já libera por padrão.
 
 Configuração (seção `Armazenamento`): `Armazenamento__Endereco` (o mesmo que o navegador usa para baixar), `Armazenamento__Bucket`, `Armazenamento__Usuario`, `Armazenamento__Senha`, `Armazenamento__Regiao` e `Armazenamento__ValidadeDoLinkSegundos`. O bucket precisa existir e ser privado.
 

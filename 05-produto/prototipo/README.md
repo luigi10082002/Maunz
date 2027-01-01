@@ -56,6 +56,7 @@ Com Node instalado: `npm install` e depois `npm run build`, que recria `caderno-
 
 - Não gera arquivo para impressão.
 - Imagem com qualidade ruim só recebe aviso; no sistema final, o envio deve ser bloqueado.
+- A conta de dpi da imagem de fundo está errada (issue #34): multiplica pelo zoom, quando ampliar deveria dividir (`src/main.js`). O sistema (`07-sistema`) usa a conta certa; o protótipo fica como está.
 - Negrito e itálico são simulados pelo navegador. Na impressão, use os arquivos próprios de cada fonte.
 - Fotos HEIC (padrão de alguns iPhones) podem não abrir em todos os navegadores.
 

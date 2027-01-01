@@ -10,15 +10,20 @@ type Props = {
   aoRecusar: (motivo: string) => void
   /** Só as partes desta etapa; sem isso, todas. */
   mostrar?: (parte: Parte) => boolean
+  /** Há foto nas duas faces: cor e estampa não aparecem (RN32). */
+  fotoNasDuas?: boolean
 }
+
+const COBERTAS = ['cor', 'capa', 'estampa']
 
 const comSinal = (valor: number) => (valor === 0 ? '' : ` (${valor > 0 ? '+' : ''}${emReais(valor)})`)
 
 /** Um grupo por parte que o cliente escolhe; o que não pode ser marcado continua à vista, com o motivo. */
-export function Opcoes({ modelo, escolhas, aoMarcar, aoRecusar, mostrar = () => true }: Props) {
+export function Opcoes({ modelo, escolhas, aoMarcar, aoRecusar, mostrar = () => true, fotoNasDuas }: Props) {
   return partesDoCliente(modelo).filter(mostrar).map((parte) => (
     <fieldset key={parte.id} className="bloco">
       <legend>{parte.nome}</legend>
+      {fotoNasDuas && COBERTAS.includes(parte.codigo.toLowerCase()) && <p className="dica">Não precisa: a foto cobre a frente e o verso.</p>}
       {!parte.obrigatoria && (
         <label className="marca-linha opcao">
           <input type="radio" name={`parte-${parte.id}`} checked={!escolhas[parte.id]} onChange={() => aoMarcar(parte.id, '')} />

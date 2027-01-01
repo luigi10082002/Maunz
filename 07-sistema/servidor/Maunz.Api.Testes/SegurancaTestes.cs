@@ -37,7 +37,7 @@ public sealed class SegurancaTestes(BancoFixture banco)
     private const string C = "cliente", P = "papeleiro", E = "estoque", F = "financeiro", A = "admin";
 
     /// <summary>Abertas sem token, de propósito: o catálogo e o tema que o site mostra antes do login.</summary>
-    private static readonly string[] Publicas = ["GET /api/v1/modelos", "GET /api/v1/modelos/{id}", "GET /api/v1/tema", "GET /api/v1/tema/logo"];
+    private static readonly string[] Publicas = ["GET /api/v1/modelos", "GET /api/v1/modelos/{id}", "GET /api/v1/papelaria/fotos", "GET /api/v1/tema", "GET /api/v1/tema/logo"];
 
     /// <summary>Quem entra em cada rota (método e caminho do OpenAPI, exatos). Rota nova sem linha aqui derruba o teste.</summary>
     private static readonly Dictionary<string, string[]> Acessos = new()

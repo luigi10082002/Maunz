@@ -15,6 +15,7 @@ Desde 31/12/2026 a etiqueta e o fechamento do milestone saem junto com o último
 
 ## Para a sprint de front
 
+- S12 P7: preço da estampa e da cor com foto nas duas faces segue cobrado até a questão 48; BUG27 (500 sem papelaria em `GET /papelaria/fotos`); sobraram no banco de dev pedidos de teste enviados e modelo/papel "QA F…".
 - S12 P6: o editor não tem escrita direto na peça (escreve-se no campo), duplicar, camadas nem guias. Fontes propostas até a questão 18.
 - S12 P6: escrever o texto direto na peça 3D (parte do RF36) ficou para depois; 9 fontes da capa Propostas até a questão 18; sobra no banco de dev o modelo "E2E P6 Caderno".
 - S12 P5: RNF03 com 4G e CPU 4x: interface pronta em 2,1 s, 3D em 4,8 s (meta de 3 s atingida só na interface; medir em celular real). O 3D carrega na abertura da montagem, porque a prévia fica no topo. Rascunho duplicado se a rede cair depois do POST: tolerado, rever no P8. `<input type=radio>` de 24 px em `Opcoes.tsx` (o rótulo é o alvo; conferir). Aviso do jsdom sobre `getContext` nos testes Vitest. O QA corrigiu `aparencia.spec.ts` (o "Entrar" da entrada virou botão secundário).
@@ -101,8 +102,8 @@ A lista completa e detalhada dos defeitos, com códigos BUG01 em diante, fica em
 | S12 | P3 | #95 | Pronto (PR #117) | 59f6736 |
 | S12 | P4 | #96 | Pronto (PR #118) | 4bdabca |
 | S12 | P5 | #97 | Pronto (PR #119) | ae9a5d3 |
-| S12 | P6 | #98 | Em revisão (PR) | |
-| S12 | P7 | #99 | A fazer | |
+| S12 | P6 | #98 | Pronto (PR #120) | e47d6b9 |
+| S12 | P7 | #99 | Em revisão (PR) | |
 | S12 | P8 | #100 | A fazer | |
 | S12 | P9 | #101 | A fazer | |
 | S12 | P10 | #102 | A fazer | |
