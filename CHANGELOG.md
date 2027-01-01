@@ -146,3 +146,5 @@ Cada pacote de alterações entra aqui, do mais novo para o mais antigo, com a s
 - Documento 1.87: Sprint 12, P18b.
 - S12 P19 (#111): na web, caixa do mês por semana, lançamento avulso e estorno, e fluxo previsto.
 - Documento 1.88: Sprint 12, P19.
+- S12 P20 (#112): painel como início de papeleiro, financeiro e estoque, cada número levando à lista filtrada; `recorte` em `GET /api/v1/pedidos`.
+- Documento 1.89: Sprint 12, P20.

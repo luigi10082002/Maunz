@@ -56,6 +56,9 @@ article.cartao h2, article.cartao p, article.cartao .campo { margin: 0.25rem 0; 
 article.cartao .campo label { display: flex; align-items: flex-end; min-height: var(--alvo-toque); }
 .paginas { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; margin: 1rem 0; text-align: center; }
 .paginas button { flex: none; padding-inline: 0.65rem; }
+.painel { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr)); gap: 0.75rem; margin: 1rem 0; }
+.painel ul { list-style: none; margin: 0; padding: 0; }
+.painel li { display: flex; align-items: center; min-height: var(--alvo-toque); }
 .grade { margin: 1rem 0; }
 .grade a { display: inline-flex; align-items: center; min-height: var(--alvo-toque); text-decoration: underline; }
 

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Link } from 'react-router'
+import { Link, useSearchParams } from 'react-router'
 import { baixar, buscarTodos, chamar, ErroDaApi, type Pedido, type PedidoNaFila } from '../api/cliente'
 import { Aviso } from '../componentes/Aviso'
 import { Botao } from '../componentes/Botao'
@@ -49,6 +49,14 @@ export function Producao() {
   const { dados, erro, repetir } = useConsulta('produção', (t, sinal) => buscarTodos<PedidoNaFila>(t, '/api/v1/producao', sinal))
   const [recado, setRecado] = useState<Recado | null>(null)
   const [alertas, setAlertas] = useState<string[]>([])
+  // Recorte que vem do painel, sobre a fila já carregada.
+  const [params] = useSearchParams()
+  const atrasadas = params.get('atrasadas') === 'true'
+  const de = params.get('de')
+  const ate = params.get('ate')
+  const recorte = atrasadas ? 'entregas atrasadas' : de && ate ? `entregas de ${dia(de)} a ${dia(ate)}` : ''
+  const fila = dados?.filter((p) =>
+    atrasadas ? p.atrasado : !recorte || (!!p.entregaPrevista && p.entregaPrevista >= de! && p.entregaPrevista <= ate!))
   const mudou: Avisar = (novo, novos = []) => {
     setRecado(novo)
     setAlertas(novos)
@@ -66,11 +74,16 @@ export function Producao() {
           ))}
         </div>
       )}
+      {recorte && (
+        <p>
+          Mostrando só {recorte}. <Link className="link-alvo" to="/producao">Ver a fila toda</Link>
+        </p>
+      )}
       {!dados && <Espera erro={erro} repetir={repetir} />}
-      {dados?.length === 0 && <p>Nenhum pedido na fila.</p>}
-      {dados && dados.length > 0 && (
+      {fila?.length === 0 && <p>{recorte ? 'Nenhum pedido com este filtro.' : 'Nenhum pedido na fila.'}</p>}
+      {fila && fila.length > 0 && (
         <ol className="cartoes" aria-label="Fila de produção">
-          {dados.map((p) => (
+          {fila.map((p) => (
             <li key={p.id}>
               <NaFila pedido={p} mudou={mudou} />
             </li>

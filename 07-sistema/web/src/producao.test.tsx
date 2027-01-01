@@ -14,7 +14,7 @@ const linha = (numero: number, situacao: string) => ({
 const fila = [linha(9, 'sinal_pago'), linha(2, 'pronto'), linha(5, 'em_producao')]
 const chamadas: { url: string; metodo: string; corpo?: unknown }[] = []
 
-function abrir(responder: (url: string, metodo: string) => Response | undefined = () => undefined) {
+function abrir(responder: (url: string, metodo: string) => Response | undefined = () => undefined, caminho = '/producao') {
   vi.stubGlobal('fetch', async (url: string, opcoes: RequestInit) => {
     chamadas.push({ url, metodo: opcoes.method!, corpo: typeof opcoes.body === 'string' ? JSON.parse(opcoes.body) : undefined })
     return responder(url, opcoes.method!) ?? json({ itens: fila, total: fila.length, pagina: 1, tamanho: 100 })
@@ -22,7 +22,7 @@ function abrir(responder: (url: string, metodo: string) => Response | undefined 
   const sessao: Sessao = { eu: { nome: 'Pessoa de teste', email: 'teste@exemplo.test', papeis: ['papeleiro'] } as Sessao['eu'], token: async () => 'token-de-teste' }
   render(
     <SessaoContexto.Provider value={sessao}>
-      <RouterProvider router={createMemoryRouter(rotas, { initialEntries: ['/producao'] })} />
+      <RouterProvider router={createMemoryRouter(rotas, { initialEntries: [caminho] })} />
     </SessaoContexto.Provider>,
   )
 }
@@ -107,4 +107,16 @@ it('remarcar: 422 mantém a data digitada e 409 relê a fila', async () => {
   await screen.findByText(/Nada foi feito/)
   await waitFor(() => expect(leituras()).toBe(antes + 1))
   expect(chamadas.find((c) => c.metodo === 'PATCH')?.corpo).toEqual({ data: '2027-02-01', versao: 3 })
+})
+
+it.each([
+  ['atrasadas=true', []],
+  ['de=2027-01-20&ate=2027-01-27', ['Pedido 9', 'Pedido 2', 'Pedido 5']],
+  ['de=2027-01-21&ate=2027-01-27', []],
+])('painel_leva_a_lista: a fila aceita o recorte %s', async (filtro, esperados) => {
+  abrir(undefined, `/producao?${filtro}`)
+  await screen.findByRole('link', { name: 'Ver a fila toda' })
+  if (esperados.length === 0) await screen.findByText('Nenhum pedido com este filtro.')
+  else await screen.findAllByRole('article')
+  expect(screen.queryAllByRole('article').map((a) => a.getAttribute('aria-label'))).toEqual(esperados)
 })

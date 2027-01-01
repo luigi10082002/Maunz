@@ -10,6 +10,7 @@ using Maunz.Api.Modulos.Cadastros.Dominio;
 using Maunz.Api.Modulos.Cadastros.Entrega;
 using Maunz.Api.Modulos.Pedidos.Aplicacao;
 using Maunz.Api.Modulos.Pedidos.Dominio;
+using Maunz.Api.Modulos.Relatorios.Entrega;
 using Maunz.Api.Modulos.Usuarios.Entrega;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -34,7 +35,7 @@ public sealed class PedidoRotas : IRotas
 
         grupo.MapGet("/", Listar)
             .WithName("ListarPedidos")
-            .WithSummary("Pedidos do mais novo para o mais antigo (q busca pelo número ou pelo nome do cliente; situacao filtra por uma situação; de e ate, pela data de criação no dia da papelaria; tamanho até 100). O cliente vê só os próprios.")
+            .WithSummary("Pedidos do mais novo para o mais antigo (q busca pelo número ou pelo nome do cliente; situacao filtra por uma situação; de e ate, pela data de criação no dia da papelaria; recorte é o do painel: com_solicitacao, vendidos_no_mes ou entregues_no_mes; tamanho até 100). O cliente vê só os próprios.")
             .Produces<ListaPaginada<PedidoResumo>>()
             .ProducesValidationProblem(StatusCodes.Status422UnprocessableEntity);
 
@@ -71,8 +72,8 @@ public sealed class PedidoRotas : IRotas
 
     internal static IResult NaoEncontrado() => Results.Problem(title: "Pedido não encontrado.", statusCode: StatusCodes.Status404NotFound);
 
-    private static async Task<IResult> Listar(MaunzDbContext banco, UsuarioAtual usuario, CancellationToken ct, string? q = null, int? pagina = null, int? tamanho = null, string? situacao = null,
-        string? de = null, string? ate = null)
+    private static async Task<IResult> Listar(MaunzDbContext banco, UsuarioAtual usuario, TimeProvider relogio, CancellationToken ct, string? q = null, int? pagina = null,
+        int? tamanho = null, string? situacao = null, string? de = null, string? ate = null, string? recorte = null)
     {
         var (numero, itensPorPagina) = Respostas.Limites(pagina, tamanho);
         // O nome continua aparecendo mesmo que o cliente tenha sido excluído depois.
@@ -86,6 +87,12 @@ public sealed class PedidoRotas : IRotas
             var status = Enum.GetValues<StatusPedido>().Where(s => Texto(s) == filtro).Cast<StatusPedido?>().FirstOrDefault();
             if (status is null) return PedidoFluxoRotas.Campo("situacao", "Situação desconhecida.");
             consulta = consulta.Where(x => x.p.Status == status);
+        }
+        if (Normalizacao.TextoOuNulo(recorte) is { } doPainel)
+        {
+            if (await PainelRotas.PedidosDoRecorteAsync(banco, relogio, doPainel, ct) is not { } ids)
+                return PedidoFluxoRotas.Campo("recorte", "Recorte desconhecido.");
+            consulta = consulta.Where(x => ids.Contains(x.p.Id));
         }
         if (de is not null || ate is not null)
         {

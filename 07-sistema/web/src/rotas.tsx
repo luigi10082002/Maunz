@@ -32,6 +32,7 @@ const FormularioCompra = lazy(() => import('./paginas/FormularioCompra').then((m
 const ListaEstoque = lazy(() => import('./paginas/Estoque').then((m) => ({ default: m.ListaEstoque })))
 const ExtratoDoInsumo = lazy(() => import('./paginas/Estoque').then((m) => ({ default: m.ExtratoDoInsumo })))
 const Contagem = lazy(() => import('./paginas/Contagem').then((m) => ({ default: m.Contagem })))
+const Painel = lazy(() => import('./paginas/Painel').then((m) => ({ default: m.Painel })))
 const Personalizador = lazy(() => import('./paginas/Personalizador').then((m) => ({ default: m.Personalizador })))
 
 const Catalogo = lazy(() => import('./paginas/Catalogo').then((m) => ({ default: m.Catalogo })))
@@ -130,6 +131,8 @@ function Protegida({ area, children }: { area: Area; children: ReactNode }) {
 
 function Inicio() {
   const { eu } = useSessao()
+  // A equipe começa pelo painel; cliente e admin, pela própria conta.
+  if (podeAcessar(eu.papeis, 'painel')) return <Painel />
   return (
     <>
       <h1>Maunz</h1>

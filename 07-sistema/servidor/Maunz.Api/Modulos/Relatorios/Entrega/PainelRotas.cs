@@ -54,6 +54,26 @@ public sealed class PainelRotas : IRotas
             .ProducesProblem(StatusCodes.Status401Unauthorized)
             .ProducesProblem(StatusCodes.Status403Forbidden);
 
+    /// <summary>Os pedidos por trás de um número do painel, para a lista de pedidos; nulo se o recorte não existe.</summary>
+    internal static async Task<IQueryable<Guid>?> PedidosDoRecorteAsync(MaunzDbContext banco, TimeProvider relogio, string recorte,
+        CancellationToken ct)
+    {
+        if (recorte == "com_solicitacao") return PedidoSolicitacaoRotas.Abertas(banco).Select(s => s.PedidoId);
+        if (recorte is not ("vendidos_no_mes" or "entregues_no_mes")) return null;
+        var papelaria = await banco.Papelarias.AsNoTracking().SingleAsync(ct);
+        var (inicio, fim) = MesCorrente(papelaria, papelaria.Hoje(relogio.GetUtcNow()));
+        Expression<Func<Pedido, bool>> quando = recorte == "vendidos_no_mes"
+            ? p => p.FechadoEm >= inicio && p.FechadoEm < fim
+            : p => p.EntregueEm >= inicio && p.EntregueEm < fim;
+        return VendasRotas.Vigentes(banco, quando).Select(v => v.PedidoId);
+    }
+
+    private static (DateTimeOffset Inicio, DateTimeOffset Fim) MesCorrente(Papelaria papelaria, DateOnly hoje)
+    {
+        var mes = new DateOnly(hoje.Year, hoje.Month, 1);
+        return VendasRotas.Intervalo(mes, mes.AddMonths(1).AddDays(-1), papelaria.Fuso);
+    }
+
     private static async Task<IResult> Obter(MaunzDbContext banco, TimeProvider relogio, ClaimsPrincipal pessoa, CancellationToken ct)
     {
         bool Tem(PapelAcesso papel) => pessoa.IsInRole(papel.Nome());
@@ -113,8 +133,7 @@ public sealed class PainelRotas : IRotas
 
     private static async Task<VendasDoPainelResposta> VendasAsync(MaunzDbContext banco, Papelaria papelaria, DateOnly hoje, CancellationToken ct)
     {
-        var mes = new DateOnly(hoje.Year, hoje.Month, 1);
-        var (inicio, fim) = VendasRotas.Intervalo(mes, mes.AddMonths(1).AddDays(-1), papelaria.Fuso);
+        var (inicio, fim) = MesCorrente(papelaria, hoje);
 
         async Task<(int, decimal)> TotaisAsync(Expression<Func<Pedido, bool>> quando)
         {
@@ -127,6 +146,6 @@ public sealed class PainelRotas : IRotas
 
         var (quantidade, total) = await TotaisAsync(p => p.FechadoEm >= inicio && p.FechadoEm < fim);
         var (entregues, totalEntregue) = await TotaisAsync(p => p.EntregueEm >= inicio && p.EntregueEm < fim);
-        return new(mes, quantidade, total, entregues, totalEntregue);
+        return new(new DateOnly(hoje.Year, hoje.Month, 1), quantidade, total, entregues, totalEntregue);
     }
 }

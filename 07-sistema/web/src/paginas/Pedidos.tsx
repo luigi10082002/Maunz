@@ -32,6 +32,16 @@ const colunas: Coluna<PedidoResumo>[] = [
 
 const filtros: Filtro[] = [
   { nome: 'situacao', rotulo: 'Situação', opcoes: [{ valor: '', texto: 'Todas' }, ...Object.entries(situacoes).map(([valor, texto]) => ({ valor, texto }))] },
+  {
+    nome: 'recorte',
+    rotulo: 'Mostrar',
+    opcoes: [
+      { valor: '', texto: 'Todos os pedidos' },
+      { valor: 'com_solicitacao', texto: 'Com solicitação aberta' },
+      { valor: 'vendidos_no_mes', texto: 'Vendidos neste mês' },
+      { valor: 'entregues_no_mes', texto: 'Entregues neste mês' },
+    ],
+  },
   { nome: 'de', rotulo: 'Criado de' },
   { nome: 'ate', rotulo: 'Criado até', desde: 'de' },
 ]

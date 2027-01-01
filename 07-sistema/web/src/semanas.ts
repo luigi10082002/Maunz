@@ -4,7 +4,7 @@ export const centavos = (valor: number | string) => Math.round(Number(valor) * 1
 
 export const somar = (valores: (number | string)[]) => valores.reduce<number>((total, v) => total + centavos(v), 0)
 
-const somarDias = (data: string, dias: number) => new Date(Date.parse(`${data}T00:00:00Z`) + dias * 86_400_000).toISOString().slice(0, 10)
+export const somarDias = (data: string, dias: number) => new Date(Date.parse(`${data}T00:00:00Z`) + dias * 86_400_000).toISOString().slice(0, 10)
 
 export type Semana<T> = { de: string; ate: string; itens: T[] }
 
