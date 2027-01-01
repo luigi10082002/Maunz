@@ -77,4 +77,5 @@ module.exports = [
   ['1.74', '01/01/2027', 'Sprint 12, P6: editor de textos na capa, nove fontes no sistema e centro do texto na ficha (CA89, CA233, propostos).'],
   ['1.75', '01/01/2027', 'Sprint 12, P7: foto de fundo com recorte, prazo de guarda e aviso de dpi (RN173, RN174, CA234 e CA235, propostos).'],
   ['1.76', '01/01/2027', 'Sprint 12, P8: resumo, envio, Meus pedidos do cliente e filtro por situação (CA236, proposto).'],
+  ['1.77', '01/01/2027', 'Sprint 12, P9: acompanhamento do pedido pelo cliente, valores, aceite das regras e comentários (UC25, CA237, propostos).'],
 ];

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Link, useLocation, useNavigate, useParams } from 'react-router'
+import { Link, useLocation, useNavigate } from 'react-router'
 import { buscarTodos, chamar, ErroDaApi, type PedidoResumo } from '../api/cliente'
 import { Aviso } from '../componentes/Aviso'
 import { Botao } from '../componentes/Botao'
@@ -7,22 +7,10 @@ import { Espera } from '../componentes/Consulta'
 import { DialogoConfirmacao } from '../componentes/DialogoConfirmacao'
 import { Vazio } from '../componentes/Estados'
 import { SeloSituacao } from '../componentes/SeloSituacao'
-import { situacoes } from '../componentes/situacoes'
+import { proximoPasso, situacoes } from '../componentes/situacoes'
 import { useConsulta } from '../componentes/useConsulta'
 import { emReais } from '../numeros'
 import { useSessao } from '../sessao'
-import { ResumoEnvio } from './ResumoEnvio'
-
-const PROXIMO_PASSO: Record<string, string> = {
-  rascunho: 'Confira o resumo e envie à papelaria.',
-  enviado: 'Aguarde: a papelaria está avaliando.',
-  aguardando_sinal: 'Pague o sinal à papelaria para a produção começar.',
-  sinal_pago: 'Aguarde o início da produção.',
-  em_producao: 'Aguarde: seu pedido está sendo feito.',
-  pronto: 'Retire na papelaria e acerte o saldo.',
-  entregue: 'Nada a fazer: pedido entregue.',
-  cancelado: 'Nada a fazer: pedido cancelado.',
-}
 
 export function MeusPedidos() {
   useEffect(() => {
@@ -87,11 +75,18 @@ export function MeusPedidos() {
               <span>
                 {emReais(p.total)}, criado em {new Date(p.criadoEm).toLocaleDateString('pt-BR')}
               </span>
-              <p className="proximo-passo">{PROXIMO_PASSO[p.situacao]}</p>
+              <p className="proximo-passo">{proximoPasso(p.situacao, p.devolucao)}</p>
+              {p.devolucao && <p className="texto-livre">Comentário da papelaria: {p.devolucao}</p>}
+              {p.situacao !== 'rascunho' && (
+                <div className="acoes">
+                  <Link className="botao secundario" to={`/meus-pedidos/${p.id}`} aria-label={`Ver o pedido ${p.numero}`}>Ver o pedido</Link>
+                </div>
+              )}
               {p.situacao === 'rascunho' && (
                 <div className="acoes">
                   <Link className="botao" to={`/meus-pedidos/${p.id}`} aria-label={`Conferir e enviar o pedido ${p.numero}`}>Conferir e enviar</Link>
-                  <Botao variante="secundario" aria-label={`Apagar rascunho ${p.numero}`} onClick={() => setApagando(p)}>Apagar rascunho</Botao>
+                  {/* O devolvido já foi enviado uma vez: o servidor recusa apagar. */}
+                  {!p.devolucao && <Botao variante="secundario" aria-label={`Apagar rascunho ${p.numero}`} onClick={() => setApagando(p)}>Apagar rascunho</Botao>}
                 </div>
               )}
             </li>
@@ -101,22 +96,6 @@ export function MeusPedidos() {
       <DialogoConfirmacao aberto={apagando !== null} titulo={`Apagar o pedido ${apagando?.numero}?`} confirmar="Apagar" aoConfirmar={() => apagando && void apagar(apagando)} aoFechar={() => setApagando(null)}>
         <p>O rascunho e os itens dele serão apagados. Não dá para desfazer.</p>
       </DialogoConfirmacao>
-    </>
-  )
-}
-
-/** Resumo e envio de um rascunho aberto pela lista. */
-export function MeuResumo() {
-  const { id = '' } = useParams()
-  const navegar = useNavigate()
-  useEffect(() => {
-    document.title = 'Resumo do pedido - Maunz'
-  }, [])
-  return (
-    <>
-      <Link className="voltar" to="/meus-pedidos">Voltar para meus pedidos</Link>
-      <h1>Conferir e enviar</h1>
-      <ResumoEnvio id={id} aoEnviar={(numero) => void navegar('/meus-pedidos', { state: { aviso: `Pedido ${numero} enviado à papelaria.` } })} />
     </>
   )
 }

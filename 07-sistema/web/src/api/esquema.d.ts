@@ -38,6 +38,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/formas-pagamento/aceitas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** As formas de pagamento ativas, para o cliente. */
+        get: operations["FormasDePagamentoAceitas"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/pedidos/{id}/cobrancas": {
         parameters: {
             query?: never;
@@ -2050,6 +2067,11 @@ export interface components {
             nome: string;
             url: string;
         };
+        FormaAceitaResposta: {
+            nome: string;
+            /** Format: int16 */
+            maximoParcelas: number | string;
+        };
         FormaPagamentoEntrada: {
             ativo: null | boolean;
             /** Format: int32 */
@@ -2908,6 +2930,7 @@ export interface components {
             versao: number | string;
             itens: components["schemas"]["ItemResposta"][];
             alertas?: null | string[];
+            devolucao?: null | string;
         };
         PedidoResumo: {
             /** Format: uuid */
@@ -2922,6 +2945,7 @@ export interface components {
             total: number | string;
             /** Format: date-time */
             criadoEm: string;
+            devolucao?: null | string;
         };
         PedidosDoPainelResposta: {
             porSituacao: components["schemas"]["PedidosNaSituacaoResposta"][];
@@ -3249,6 +3273,44 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["GuardaDasFotosResposta"];
+                };
+            };
+        };
+    };
+    FormasDePagamentoAceitas: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FormaAceitaResposta"][];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
         };

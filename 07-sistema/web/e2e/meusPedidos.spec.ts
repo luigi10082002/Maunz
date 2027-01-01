@@ -1,8 +1,8 @@
 import { execFileSync } from 'node:child_process'
-import { expect, test, type Browser } from '@playwright/test'
+import { expect, test, type Browser, type Page } from '@playwright/test'
 import { api, entrar, semRolagemLateral } from './apoio'
 
-// CA236. Prefixo só destes testes: a limpeza apaga de verdade.
+// CA236 e CA237. Prefixo só destes testes: a limpeza apaga de verdade.
 const PREFIXO = 'E2E Env '
 
 function sql(comando: string) {
@@ -20,6 +20,8 @@ function limpar() {
     DELETE FROM item_versao WHERE versao_id IN (SELECT id FROM pedido_versao WHERE pedido_id IN (SELECT * FROM apagar));
     DELETE FROM historico_status WHERE pedido_id IN (SELECT * FROM apagar);
     DELETE FROM notificacao WHERE pedido_id IN (SELECT * FROM apagar);
+    DELETE FROM comentario WHERE pedido_id IN (SELECT * FROM apagar);
+    DELETE FROM conta_receber WHERE pedido_id IN (SELECT * FROM apagar);
     DELETE FROM pedido_versao WHERE pedido_id IN (SELECT * FROM apagar);
     DELETE FROM pedido WHERE id IN (SELECT * FROM apagar);
     DELETE FROM opcao WHERE parte_id IN (SELECT id FROM parte WHERE modelo_id IN (${modelos}));
@@ -54,7 +56,7 @@ async function preparar(browser: Browser) {
     expect((await api(page, 'PATCH', `/api/v1/modelos/${modelo.id}`, { ...dadosDoModelo(papel.id, preco), publicado: true, versao: atual.versao })).status).toBe(200)
   }
   await publicar(50)
-  return { id: modelo.id as string, publicar, fechar: () => contexto.close() }
+  return { id: modelo.id as string, publicar, papeleiro: page, fechar: () => contexto.close() }
 }
 
 test('envio_preco_mudou', async ({ page, browser }) => {
@@ -103,4 +105,64 @@ test('meus_pedidos_proximo_passo', async ({ page, browser }) => {
   await expect(page.getByRole('status').filter({ hasText: `Pedido ${numero} apagado.` })).toBeVisible()
   await expect(cartao).toHaveCount(0)
   await modelo.fechar()
+})
+
+/** O cliente cria o pedido pela API; devolve o corpo. */
+async function criar(page: Page, modeloId: string) {
+  const cor = (await api(page, 'GET', `/api/v1/modelos/${modeloId}`)).corpo.partes[0].opcoes[0].id
+  const criado = await api(page, 'POST', '/api/v1/pedidos', { itens: [{ modeloId, quantidade: 1, opcoes: [cor] }] })
+  expect(criado.status).toBe(201)
+  return criado.corpo
+}
+
+test('cliente_aceita_termos', async ({ page, browser }) => {
+  test.slow() // o 3D desenhado por software é lento
+  const erros: string[] = []
+  page.on('pageerror', (e) => erros.push(e.message))
+  const modelo = await preparar(browser)
+  await entrar(page, 'cliente.dev')
+  const novo = await criar(page, modelo.id)
+  const enviado = await api(page, 'POST', `/api/v1/pedidos/${novo.id}/envio`, { conferencia: true, total: novo.total, versao: novo.versao })
+  expect(enviado.status).toBe(200)
+  const aceito = await api(modelo.papeleiro, 'POST', `/api/v1/pedidos/${novo.id}/aceite`, { prazoProducaoDias: 10, versao: enviado.corpo.versao })
+  expect(aceito.status).toBe(200)
+
+  await page.getByRole('link', { name: 'Meus pedidos' }).click()
+  await page.getByRole('link', { name: `Ver o pedido ${novo.numero}` }).click()
+  await expect(page.getByRole('heading', { name: `Pedido ${novo.numero}`, level: 1 })).toBeVisible()
+  const pagamento = page.getByRole('region', { name: 'Pagamento e entrega' })
+  await expect(pagamento).toContainText('Sinal')
+  await expect(pagamento).toContainText('antes da produção')
+  await expect(pagamento).toContainText('Formas aceitas')
+  await expect(page.locator('.cena3d[data-pronto]')).toBeVisible()
+
+  const regras = page.getByRole('region', { name: 'Regras de cancelamento' })
+  await regras.getByRole('button', { name: 'Aceitar as regras' }).click()
+  await expect(regras).toContainText(/Você aceitou em \d{2}\/\d{2}\/\d{4}/)
+
+  await page.getByLabel('Escrever para a papelaria').fill('<b>Oi</b>')
+  await page.getByRole('button', { name: 'Enviar comentário' }).click()
+  await expect(page.getByRole('list', { name: 'Comentários' })).toContainText('<b>Oi</b>')
+  expect(await semRolagemLateral(page)).toBe(true)
+  await modelo.fechar()
+  expect(erros).toEqual([])
+})
+
+test('pedido_de_outro_404', async ({ page, browser }) => {
+  const modelo = await preparar(browser)
+  const cadastro = await api(modelo.papeleiro, 'POST', '/api/v1/clientes', { nome: `${PREFIXO}Outra pessoa`, telefone: '11999990000' })
+  expect(cadastro.status).toBe(201)
+  const alheio = await api(modelo.papeleiro, 'POST', '/api/v1/pedidos', { clienteId: cadastro.corpo.id, canal: 'balcao' })
+  expect(alheio.status).toBe(201)
+  // Sem item do modelo de teste, a limpeza por modelo não alcança este pedido.
+  try {
+    await entrar(page, 'cliente.dev')
+    for (const parte of ['', '/cobrancas', '/termos', '/comentarios']) expect((await api(page, 'GET', `/api/v1/pedidos/${alheio.corpo.id}${parte}`)).status).toBe(404)
+    await page.goto(`/meus-pedidos/${alheio.corpo.id}`)
+    await expect(page.getByText('Não encontramos este pedido.')).toBeVisible()
+  } finally {
+    await api(modelo.papeleiro, 'DELETE', `/api/v1/pedidos/${alheio.corpo.id}`)
+    sql(`DELETE FROM cliente WHERE nome LIKE '${PREFIXO}%'`)
+    await modelo.fechar()
+  }
 })

@@ -96,6 +96,7 @@ public sealed class PedidoRotas : IRotas
         var itens = await consulta.OrderByDescending(x => x.p.Numero).Skip((numero - 1) * itensPorPagina).Take(itensPorPagina).ToListAsync(ct);
         var rascunhos = itens.Where(x => x.p.Status == StatusPedido.Rascunho).Select(x => x.p.VersaoVigenteId!.Value).ToList();
         var pecas = (await banco.Itens.AsNoTracking().Include(i => i.Opcoes).Where(i => rascunhos.Contains(i.VersaoId)).ToListAsync(ct)).ToLookup(i => i.VersaoId);
+        var devolucoes = await DevolucoesAsync(banco, [.. itens.Where(x => x.p.Status == StatusPedido.Rascunho).Select(x => x.p.Id)], ct);
         var catalogo = new CatalogoDosItens(banco);
         var resumos = new List<PedidoResumo>();
         foreach (var x in itens)
@@ -107,10 +108,17 @@ public sealed class PedidoRotas : IRotas
                 foreach (var peca in pecas[x.p.VersaoVigenteId!.Value]) avaliados.Add((await catalogo.AvaliarAsync(peca, ct), peca.Quantidade));
                 valor = AvaliacaoDoItem.Total(avaliados, x.Ajuste);
             }
-            resumos.Add(new(x.p.Id, x.p.Numero, x.p.ClienteId, x.Nome, Texto(x.p.Status), valor, x.p.CriadoEm));
+            resumos.Add(new(x.p.Id, x.p.Numero, x.p.ClienteId, x.Nome, Texto(x.p.Status), valor, x.p.CriadoEm, devolucoes.GetValueOrDefault(x.p.Id)));
         }
         return Results.Ok(new ListaPaginada<PedidoResumo>(resumos, total, numero, itensPorPagina));
     }
+
+    /// <summary>O comentário da última devolução de cada pedido que já foi devolvido.</summary>
+    private static async Task<Dictionary<Guid, string?>> DevolucoesAsync(MaunzDbContext banco, List<Guid> pedidos, CancellationToken ct) =>
+        (await banco.Historicos.AsNoTracking()
+            .Where(h => pedidos.Contains(h.PedidoId) && h.De != null && h.Para == StatusPedido.Rascunho)
+            .OrderBy(h => h.CriadoEm).ToListAsync(ct))
+        .GroupBy(h => h.PedidoId).ToDictionary(g => g.Key, g => g.Last().Observacao);
 
     internal static async Task<PedidoResposta?> CarregarAsync(MaunzDbContext banco, Guid id, CancellationToken ct)
     {
@@ -132,7 +140,9 @@ public sealed class PedidoRotas : IRotas
             itens.Add(ItemResposta.De(item, agora, removidas));
         }
         var total = rascunho ? AvaliacaoDoItem.Total(avaliados, versao.Ajuste) : versao.Total;
-        return new(pedido.Id, pedido.Numero, pedido.ClienteId, cliente, Texto(pedido.Status), Texto(pedido.Canal), total, pedido.CriadoEm, pedido.Versao, itens);
+        var devolucao = rascunho ? (await DevolucoesAsync(banco, [id], ct)).GetValueOrDefault(id) : null;
+        return new(pedido.Id, pedido.Numero, pedido.ClienteId, cliente, Texto(pedido.Status), Texto(pedido.Canal), total, pedido.CriadoEm, pedido.Versao, itens,
+            Devolucao: devolucao);
     }
 
     private static async Task<IResult> Obter(Guid id, MaunzDbContext banco, CancellationToken ct) =>

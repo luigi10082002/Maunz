@@ -57,6 +57,8 @@ Cada pacote de alterações entra aqui, do mais novo para o mais antigo, com a s
 - Documento 1.75: Sprint 12, P7.
 - S12 P8 (#100): resumo do pedido, envio e Meus pedidos do cliente, com filtro `?situacao=` em `GET /pedidos` (CA236).
 - Documento 1.76: Sprint 12, P8.
+- S12 P9 (#101): o cliente acompanha o pedido, vê valores e formas aceitas, aceita as regras e comenta (UC25, CA237); rota `GET /formas-pagamento/aceitas` e campo `devolucao`.
+- Documento 1.77: Sprint 12, P9.
 
 ## marco-2026-12-25 · Sprint 4, Pedidos
 

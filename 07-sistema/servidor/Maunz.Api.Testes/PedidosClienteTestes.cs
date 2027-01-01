@@ -5,6 +5,7 @@ using Maunz.Api.Infra.Entrega;
 using Maunz.Api.Modulos.Cadastros.Dominio;
 using Maunz.Api.Modulos.Cadastros.Entrega;
 using Maunz.Api.Modulos.Pedidos.Entrega;
+using Maunz.Api.Modulos.Receber.Entrega;
 using Maunz.Api.Testes.Apoio;
 using Microsoft.EntityFrameworkCore;
 using static Maunz.Api.Testes.Apoio.CenarioDePedido;
@@ -52,6 +53,53 @@ public sealed class PedidosClienteTestes(BancoFixture banco) : IAsyncLifetime
 
     private Task<List<string>> AvisosAsync(string tipo) => _api.NoBancoAsync(b =>
         (from n in b.Notificacoes join u in b.Usuarios on n.UsuarioId equals u.Id where n.Tipo == tipo select u.Email).ToListAsync());
+
+    // CA237: aguardando sinal, o cliente vê valor, vencimento, formas e termos; aceita e vê a data.
+    [Fact]
+    public async Task cliente_aceita_termos()
+    {
+        var p = await FechadoAsync();
+        var termos = $"{Rota}/{p.Id}/termos";
+
+        var cobrancas = (await _ana.GetFromJsonAsync<CobrancasDoPedidoResposta>($"{Rota}/{p.Id}/cobrancas"))!;
+        Assert.Equal("aguardando_sinal", cobrancas.Situacao);
+        Assert.Contains(cobrancas.Cobrancas, c => c.Tipo == "sinal" && c.Valor > 0);
+        Assert.NotEmpty((await _ana.GetFromJsonAsync<List<FormaAceitaResposta>>("/api/v1/formas-pagamento/aceitas"))!);
+        var antes = (await _ana.GetFromJsonAsync<TermosResposta>(termos))!;
+        Assert.Null(antes.AceitoEm);
+
+        var depois = await LerAsync<TermosResposta>(await _ana.PostAsJsonAsync($"{termos}/aceite", new AceiteDosTermosEntrada(antes.Versao)));
+        Assert.NotNull(depois.AceitoEm);
+        Assert.Equal(antes.Versao, depois.VersaoAceita);
+    }
+
+    // CA237 e CA11: tudo o que a tela do pedido lê ou grava responde 404 para outra conta.
+    [Fact]
+    public async Task pedido_de_outro_404()
+    {
+        var p = await FechadoAsync();
+        (await _bia.GetAsync("/api/v1/eu")).EnsureSuccessStatusCode();
+        var pedido = $"{Rota}/{p.Id}";
+
+        foreach (var parte in new[] { "", "/resumo", "/cobrancas", "/termos", "/comentarios" })
+            Assert.Equal(HttpStatusCode.NotFound, (await _bia.GetAsync(pedido + parte)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await _bia.PostAsJsonAsync($"{pedido}/termos/aceite", new AceiteDosTermosEntrada(1))).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await _bia.PostAsJsonAsync($"{pedido}/comentarios", new ComentarioEntrada("Oi"))).StatusCode);
+    }
+
+    [Fact]
+    public async Task Rascunho_devolvido_mostra_o_comentario_na_lista_e_no_pedido()
+    {
+        var novo = await CriarAsync(_ana);
+        Assert.Null(novo.Devolucao);
+        var enviado = await EnviarAsync(_ana, novo);
+        await LerAsync<PedidoResposta>(await _papeleiro.PostAsJsonAsync($"{Rota}/{enviado.Id}/devolucao", new DevolucaoEntrada("Troque a foto.", enviado.Versao)));
+
+        Assert.Equal("Troque a foto.", (await _ana.GetFromJsonAsync<PedidoResposta>($"{Rota}/{novo.Id}"))!.Devolucao);
+        var lista = (await _ana.GetFromJsonAsync<ListaPaginada<PedidoResumo>>(Rota))!;
+        Assert.Equal("Troque a foto.", Assert.Single(lista.Itens).Devolucao);
+        Assert.Equal(HttpStatusCode.Conflict, (await _ana.DeleteAsync($"{Rota}/{novo.Id}")).StatusCode);
+    }
 
     [Fact]
     public async Task Guarda_das_fotos_e_publica()

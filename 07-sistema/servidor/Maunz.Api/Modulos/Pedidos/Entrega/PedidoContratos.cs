@@ -87,7 +87,9 @@ public static class PersonalizacaoDaApi
     private static FundoEntrada? Fundo(FundoGravado? f) => f is null ? null : new(f.ArquivoId, f.Zoom, f.X, f.Y, f.Cobrir);
 }
 
-public sealed record PedidoResumo(Guid Id, int Numero, Guid ClienteId, string Cliente, string Situacao, decimal Total, DateTimeOffset CriadoEm);
+/// <summary><c>Devolucao</c>: o comentário da papelaria no rascunho devolvido, que não pode mais ser apagado.</summary>
+public sealed record PedidoResumo(Guid Id, int Numero, Guid ClienteId, string Cliente, string Situacao, decimal Total, DateTimeOffset CriadoEm,
+    string? Devolucao = null);
 
 public sealed record EscolhaResposta(string ParteCodigo, Guid OpcaoId, string Nome, decimal Acrescimo, bool Fixa);
 
@@ -110,7 +112,7 @@ public sealed record ItemResposta(Guid Id, Guid ModeloId, string Modelo, int Qua
 
 /// <summary><c>Alertas</c> só vem na entrada em produção: saldo que ficou negativo e item sem consumo.</summary>
 public sealed record PedidoResposta(Guid Id, int Numero, Guid ClienteId, string Cliente, string Situacao, string Canal, decimal Total, DateTimeOffset CriadoEm, int Versao, IReadOnlyList<ItemResposta> Itens,
-    IReadOnlyList<string>? Alertas = null);
+    IReadOnlyList<string>? Alertas = null, string? Devolucao = null);
 
 /// <summary>O cliente confirma que conferiu, e o total que viu no resumo: se o preço mudou, precisa conferir de novo.</summary>
 public sealed record EnvioEntrada(bool? Conferencia, decimal? Total, int? Versao = null);

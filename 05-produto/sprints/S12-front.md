@@ -148,7 +148,9 @@ Todo pacote: branch `sprint/s12-front`, PR próprio, testes no celular e no comp
 ### P9 · Acompanhamento e pagamento do cliente
 `modulo:receber`, `tipo:historia`. Pedido com 3D da versão vigente, situação, entrega prevista, sinal e saldo, aceite dos termos e comentários. O pagamento acontece fora do sistema: a tela mostra valores e formas combinadas com a papelaria, sem cobrar.
 
-- CA237: Dado um pedido aguardando sinal, quando o cliente abre, então vê valor, vencimento e termos, e após aceitar vê a data do aceite. Testes: `cliente_aceita_termos`, `pedido_de_outro_404`.
+- CA237: Dado um pedido aguardando sinal, quando o cliente abre, então vê valor, quando pagar (RN39: sinal sem vencimento) e termos, e após aceitar vê a data do aceite. Testes: `cliente_aceita_termos`, `pedido_de_outro_404`.
+
+**Feito (01/01/2027, versão 1.77).** Decisões propostas: UC25; o devolvido mostra o comentário e não tem "Apagar"; "Ver o pedido" nos enviados; um 3D por vez; campo `devolucao` e rota `GET /api/v1/formas-pagamento/aceitas` (só nome e parcelas). A fazer (proposto): a prévia usa o catálogo de agora. Copiar `opcao.valor` para `item_opcao.valor` (jsonb, nulo nos antigos, que seguem pelo catálogo; sem preencher, o gatilho de versão aceita impede); devolver `valor` em `EscolhaResposta` e `medidas` e `espessuraFolhaMm` da cópia em `ItemResposta`; a tela monta a peça com isso.
 
 ### P10 · Solicitar alteração
 `modulo:pedidos`, `tipo:historia`. Personalizador com a versão atual ou "Quero algo diferente", confirmar ou recusar a proposta, retirar, cancelar. Inclui a leitura dos itens propostos no servidor.
