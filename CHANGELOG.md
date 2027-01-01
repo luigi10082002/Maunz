@@ -144,3 +144,5 @@ Cada pacote de alterações entra aqui, do mais novo para o mais antigo, com a s
 - Documento 1.86: Sprint 12, P18.
 - S12 P18b (#132): na web, editar a conta a pagar sem pagamento e renomear, desativar ou reativar a categoria de despesa.
 - Documento 1.87: Sprint 12, P18b.
+- S12 P19 (#111): na web, caixa do mês por semana, lançamento avulso e estorno, e fluxo previsto.
+- Documento 1.88: Sprint 12, P19.

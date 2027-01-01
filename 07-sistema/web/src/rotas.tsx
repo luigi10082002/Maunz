@@ -24,6 +24,8 @@ const ListaCobrancas = lazy(() => import('./paginas/Cobrancas').then((m) => ({ d
 const PagamentosDoPedido = lazy(() => import('./paginas/Cobrancas').then((m) => ({ default: m.PagamentosDoPedido })))
 const ContasPagar = lazy(() => import('./paginas/ContasPagar').then((m) => ({ default: m.ContasPagar })))
 const CategoriasDeDespesa = lazy(() => import('./paginas/ContasPagar').then((m) => ({ default: m.CategoriasDeDespesa })))
+const CaixaDoPeriodo = lazy(() => import('./paginas/Caixa').then((m) => ({ default: m.CaixaDoPeriodo })))
+const FluxoPrevisto = lazy(() => import('./paginas/Caixa').then((m) => ({ default: m.FluxoPrevisto })))
 const Compras = lazy(() => import('./paginas/Compras').then((m) => ({ default: m.Compras })))
 const TelaCompra = lazy(() => import('./paginas/Compras').then((m) => ({ default: m.TelaCompra })))
 const FormularioCompra = lazy(() => import('./paginas/FormularioCompra').then((m) => ({ default: m.FormularioCompra })))
@@ -91,6 +93,8 @@ export const rotas: RouteObject[] = [
       protegida('cobrancas', 'cobrancas/:id', <PagamentosDoPedido />),
       protegida('contasPagar', 'contas-pagar', <ContasPagar />),
       protegida('contasPagar', 'contas-pagar/categorias', <CategoriasDeDespesa />),
+      protegida('caixa', 'caixa', <CaixaDoPeriodo />),
+      protegida('caixa', 'caixa/fluxo', <FluxoPrevisto />),
       protegida('compras', 'compras', <Compras />),
       protegida('compras', 'compras/nova', <FormularioCompra key="nova" modo="nova" />),
       protegida('compras', 'compras/recebida', <FormularioCompra key="recebida" modo="recebida" />),

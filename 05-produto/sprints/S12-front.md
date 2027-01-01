@@ -231,6 +231,8 @@ Complemento de servidor (proposto): `PATCH /api/v1/pedidos/{id}/entrega-prevista
 
 - CA247: Dado um período, quando se abre o caixa, então saldo anterior, movimentos e saldo final batem com o servidor e o fluxo agrupa por semana sem perder centavos. Testes: `caixa_do_mes`, `fluxo_por_semana_centavos`.
 
+**Feito (01/01/2027, versão 1.88).** Só a web: `/caixa` e `/caixa/fluxo`, para papeleiro e financeiro. Decisões propostas: o fluxo (RN156) entra junto, por semana, com 8 semanas por padrão; semanas cortadas nas pontas do período e só as com movimento; só o lançamento avulso se estorna aqui; categoria opcional; soma em centavos inteiros.
+
 ### P20 · Painel
 `modulo:relatorios`, `tipo:historia`. Início da equipe.
 
