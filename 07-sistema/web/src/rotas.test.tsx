@@ -7,12 +7,12 @@ import { SessaoContexto, type Sessao } from './sessao'
 const papeis = ['cliente', 'papeleiro', 'estoque', 'financeiro', 'admin']
 const menus: Record<string, string[]> = {
   cliente: ['Modelos', 'Meus pedidos', 'Minha conta'],
-  papeleiro: ['Pedidos', 'Produção', 'Clientes', 'Fornecedores', 'Insumos', 'Papéis', 'Modelos', 'Aparência', 'Configurações'],
+  papeleiro: ['Pedidos', 'Produção', 'Cobranças', 'Clientes', 'Fornecedores', 'Insumos', 'Papéis', 'Modelos', 'Aparência', 'Configurações'],
   estoque: ['Fornecedores', 'Insumos'],
-  financeiro: [],
+  financeiro: ['Cobranças'],
   admin: [],
 }
-const enderecos: Record<string, string> = { Pedidos: '/pedidos', 'Produção': '/producao', 'Meus pedidos': '/meus-pedidos', 'Minha conta': '/minha-conta', Clientes: '/clientes', Fornecedores: '/fornecedores', Insumos: '/insumos', 'Papéis': '/papeis', Modelos: '/modelos', 'Aparência': '/aparencia', 'Configurações': '/configuracoes' }
+const enderecos: Record<string, string> = { Pedidos: '/pedidos', 'Produção': '/producao', 'Cobranças': '/cobrancas', 'Meus pedidos': '/meus-pedidos', 'Minha conta': '/minha-conta', Clientes: '/clientes', Fornecedores: '/fornecedores', Insumos: '/insumos', 'Papéis': '/papeis', Modelos: '/modelos', 'Aparência': '/aparencia', 'Configurações': '/configuracoes' }
 
 const buscar = vi.fn(async () => new Response(JSON.stringify({ itens: [], total: 0, pagina: 1, tamanho: 20 })))
 
@@ -47,7 +47,7 @@ describe('CA224', () => {
       // O "Modelos" do cliente é o catálogo; o cadastro continua fechado.
       .filter(([tela]) => (papel === 'cliente' ? tela !== 'Meus pedidos' && tela !== 'Minha conta' : !menus[papel].includes(tela)))
       // Aparência e configurações são uma tela só, sem cadastro por item.
-      .flatMap(([, base]) => (base === '/aparencia' || base === '/configuracoes' || base === '/meus-pedidos' || base === '/minha-conta' || base === '/producao' ? [base] : [base, `${base}/novo`, `${base}/1`]).map((caminho) => [papel, caminho])),
+      .flatMap(([, base]) => (base === '/aparencia' || base === '/configuracoes' || base === '/meus-pedidos' || base === '/minha-conta' || base === '/producao' || base === '/cobrancas' ? [base] : [base, `${base}/novo`, `${base}/1`]).map((caminho) => [papel, caminho])),
   )
 
   it.each(recusadas)('rota_protegida_sem_chamada: %s em %s', async (papel, caminho) => {

@@ -134,3 +134,5 @@ Cada pacote de alterações entra aqui, do mais novo para o mais antigo, com a s
 - Documento 1.81: Sprint 12, P13.
 - S12 P14 (#106): tela Produção do papeleiro (fila, prioridade, ficha, situação) e remarcação da entrega (`PATCH /api/v1/pedidos/{id}/entrega-prevista`), com aviso por e-mail e vencimento do saldo atualizado.
 - Documento 1.82: Sprint 12, P14.
+- S12 P15 (#107): telas de cobranças e recebimentos na web (`/cobrancas`), para papeleiro e financeiro: em aberto, recebimento com forma e parcelas, estorno e devolução.
+- Documento 1.83: Sprint 12, P15.

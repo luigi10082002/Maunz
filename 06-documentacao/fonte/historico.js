@@ -83,4 +83,5 @@ module.exports = [
   ['1.80', '01/01/2027', 'Sprint 12, P12: pedidos e avaliação pela equipe, filtro por data de criação (CA240, proposto).'],
   ['1.81', '01/01/2027', 'Sprint 12, P13: avaliação da solicitação de alteração, com itens na solicitação e na proposta, e correção do BUG30 (RN175, RN176, CA241, propostos).'],
   ['1.82', '01/01/2027', 'Sprint 12, P14: tela de produção e remarcação da entrega (RN177, definida; RN178, CA242 e CA251 a CA253, propostos). Questão 29 definida: a taxa do cartão entra no preço do produto, sem lançamento à parte.'],
+  ['1.83', '01/01/2027', 'Sprint 12, P15: telas de cobranças e recebimentos para papeleiro e financeiro (CA243, proposto).'],
 ];
