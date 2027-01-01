@@ -81,4 +81,5 @@ module.exports = [
   ['1.78', '01/01/2027', 'Sprint 12, P10: alteração e cancelamento pelo cliente, com antes e depois da proposta (CA238, proposto).'],
   ['1.79', '01/01/2027', 'Sprint 12, P11: Minha conta e privacidade (CA239, proposto), política de privacidade da papelaria e correção do BUG01.'],
   ['1.80', '01/01/2027', 'Sprint 12, P12: pedidos e avaliação pela equipe, filtro por data de criação (CA240, proposto).'],
+  ['1.81', '01/01/2027', 'Sprint 12, P13: avaliação da solicitação de alteração, com itens na solicitação e na proposta, e correção do BUG30 (RN175, RN176, CA241, propostos).'],
 ];

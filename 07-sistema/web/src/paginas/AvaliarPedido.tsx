@@ -1,5 +1,5 @@
 import type { FormEvent } from 'react'
-import { chamar, type Cobrancas, type Pedido } from '../api/cliente'
+import { chamar, type Cobrancas, type ItemEntrada, type Pedido } from '../api/cliente'
 import { CancelarPedido } from '../componentes/CancelarPedido'
 import { Espera } from '../componentes/Consulta'
 import { Conversa } from '../componentes/Conversa'
@@ -10,9 +10,13 @@ import { proximoPassoDaEquipe } from '../componentes/situacoes'
 import { useAcaoNoPedido, type Recado } from '../componentes/useAcaoNoPedido'
 import { useConsulta } from '../componentes/useConsulta'
 import { avisoDeNumero, dia, emReais, lerNumero } from '../numeros'
+import { AvaliarSolicitacao } from './AvaliarSolicitacao'
 
 /** O que foi digitado na avaliação; fica fora para valer depois de reler o pedido (409). */
-export type Digitado = { prazo: string; comentario: string; ajuste: string }
+export type Digitado = { prazo: string; comentario: string; ajuste: string; resposta?: Resposta }
+
+/** A resposta a uma solicitação; "itens" só quando a papelaria refez alguma peça. */
+export type Resposta = { solicitacaoId: string; texto: string; total: string; entrega: string; itens?: ItemEntrada[] }
 
 type Props = { pedido: Pedido; digitado: Digitado; anotar: (d: Digitado) => void; mudou: (recado: Recado) => void }
 
@@ -32,6 +36,9 @@ export function AvaliarPedido({ pedido, digitado, anotar, mudou }: Props) {
       </p>
       <p className="proximo-passo">{proximoPassoDaEquipe(pedido.situacao)}</p>
       <Pecas itens={pedido.itens} total={pedido.total} titulo="O que foi pedido" extra={(item) => <QualidadeDasFotos item={item} />} />
+      {(pedido.situacao === 'aguardando_sinal' || pedido.situacao === 'sinal_pago') && (
+        <AvaliarSolicitacao pedido={pedido} digitado={digitado.resposta} anotar={(resposta) => anotar({ ...digitado, resposta })} mudou={mudou} />
+      )}
       {!avaliando && pedido.situacao !== 'cancelado' && <Entrega id={pedido.id} />}
       {falhas.length > 0 && (
         <div role="alert" className="caixa-erro">

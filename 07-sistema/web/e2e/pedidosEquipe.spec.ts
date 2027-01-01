@@ -23,6 +23,15 @@ function limpar() {
     DELETE FROM historico_status WHERE pedido_id IN (SELECT * FROM apagar);
     DELETE FROM notificacao WHERE pedido_id IN (SELECT * FROM apagar);
     DELETE FROM comentario WHERE pedido_id IN (SELECT * FROM apagar);
+    DELETE FROM item_consumo WHERE item_id IN (SELECT i.id FROM item_versao i JOIN pedido_versao v ON v.id = i.versao_id WHERE v.pedido_id IN (SELECT * FROM apagar));
+    DELETE FROM solicitacao_arquivo WHERE solicitacao_id IN (SELECT id FROM solicitacao WHERE pedido_id IN (SELECT * FROM apagar));
+    DELETE FROM solicitacao WHERE pedido_id IN (SELECT * FROM apagar);
+    DELETE FROM compra_item_pedido WHERE pedido_id IN (SELECT * FROM apagar);
+    DELETE FROM compra_item WHERE compra_id IN (SELECT id FROM compra WHERE fornecedor_id IN (SELECT id FROM fornecedor WHERE nome LIKE '${PREFIXO}%'));
+    DELETE FROM compra WHERE fornecedor_id IN (SELECT id FROM fornecedor WHERE nome LIKE '${PREFIXO}%');
+    DELETE FROM fornecedor WHERE nome LIKE '${PREFIXO}%';
+    DELETE FROM insumo WHERE nome LIKE '${PREFIXO}%';
+    DELETE FROM recebimento WHERE conta_id IN (SELECT id FROM conta_receber WHERE pedido_id IN (SELECT * FROM apagar));
     DELETE FROM conta_receber WHERE pedido_id IN (SELECT * FROM apagar);
     DELETE FROM pedido_versao WHERE pedido_id IN (SELECT * FROM apagar);
     DELETE FROM pedido WHERE id IN (SELECT * FROM apagar);
@@ -134,4 +143,65 @@ test('avisa a foto de baixa qualidade na visão da equipe', async ({ page }) => 
   await page.reload()
   await expect(page.getByText(/Foto da frente: pode perder nitidez/)).toBeVisible()
   await conferir(page, 'foto-equipe')
+})
+
+/** Pedido com o sinal pago e uma compra enviada para ele. */
+async function comCompra(page: Page) {
+  const pedido = await enviar(page, await rascunho(page))
+  expect((await api(page, 'POST', `/api/v1/pedidos/${pedido.id}/aceite`, { prazoProducaoDias: 10, versao: pedido.versao })).status).toBe(200)
+  const [sinal] = (await api(page, 'GET', `/api/v1/pedidos/${pedido.id}/cobrancas`)).corpo.cobrancas.filter((c: { tipo: string }) => c.tipo === 'sinal')
+  const termos = (await api(page, 'GET', `/api/v1/pedidos/${pedido.id}/termos`)).corpo
+  expect((await api(page, 'POST', `/api/v1/pedidos/${pedido.id}/termos/aceite`, { versao: termos.versao })).status).toBe(200)
+  const hoje = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(new Date())
+  const pago = await api(page, 'POST', `/api/v1/cobrancas/${sinal.id}/recebimentos`, { valor: sinal.valor, forma: 'pix', recebidoEm: hoje }, { 'Idempotency-Key': crypto.randomUUID() })
+  expect(pago.status, JSON.stringify(pago.corpo)).toBe(201)
+  const fornecedor = (await api(page, 'POST', '/api/v1/fornecedores', { nome: `${PREFIXO}Loja` })).corpo
+  const insumo = (await api(page, 'POST', '/api/v1/insumos', { nome: `${PREFIXO}Fita`, unidade: 'un', custoUnitario: 1, estoqueMinimo: 0 })).corpo
+  const itens = [{ insumoId: insumo.id, embalagens: 2, precoTotal: 5, pedidos: [{ pedidoId: pedido.id, quantidade: 2 }] }]
+  const compra = await api(page, 'POST', '/api/v1/compras', { fornecedorId: fornecedor.id, itens })
+  expect(compra.status, JSON.stringify(compra.corpo)).toBe(201)
+  expect((await api(page, 'POST', `/api/v1/compras/${compra.corpo.id}/envio`, { versao: compra.corpo.versao })).status).toBe(200)
+  return (await api(page, 'GET', `/api/v1/pedidos/${pedido.id}`)).corpo
+}
+
+// CA241.
+test('alerta_compra_antes_da_resposta e propor_preco_e_prazo', async ({ page }) => {
+  test.slow() // o 3D desenhado por software é lento
+  const erros: string[] = []
+  page.on('pageerror', (e) => erros.push(e.message))
+  await entrar(page, 'papeleiro.dev')
+  const pedido = await comCompra(page)
+  const [item] = pedido.itens
+  const pedida = { id: item.id, modeloId: item.modeloId, quantidade: 3, opcoes: [item.opcoes[0].opcaoId], personalizacao: item.personalizacao }
+  const aberta = await api(page, 'POST', `/api/v1/pedidos/${pedido.id}/solicitacoes`, { descricao: '<b>Mais um</b>', versao: pedido.versao, itens: [pedida] })
+  expect(aberta.status, JSON.stringify(aberta.corpo)).toBe(201)
+
+  await page.goto(`/pedidos/${pedido.id}`)
+  const secao = page.getByRole('region', { name: 'O cliente pediu uma alteração' })
+  await expect(secao.getByText('<b>Mais um</b>')).toBeVisible()
+  const alerta = secao.getByRole('alert').filter({ hasText: 'Já houve compra' })
+  await expect(alerta).toBeVisible()
+  const enviarProposta = secao.getByRole('button', { name: 'Enviar proposta ao cliente' })
+  expect((await alerta.boundingBox())!.y).toBeLessThan((await enviarProposta.boundingBox())!.y)
+  await expect(secao.getByRole('region', { name: 'Como fica' })).toContainText(`3 x ${PREFIXO}Caderno`)
+  await expect(secao).toContainText('Diferença: + R$')
+
+  // O personalizador abre com os itens pedidos.
+  await secao.getByRole('button', { name: 'Propor outros itens' }).click()
+  await expect(secao.getByLabel('Quantidade', { exact: true })).toHaveValue('3')
+  await secao.getByLabel('Quantidade', { exact: true }).fill('4')
+  await secao.getByRole('button', { name: 'Usar na proposta' }).click()
+  await secao.getByLabel('Novo total (R$)').fill('180,00')
+  await secao.getByLabel('Nova entrega').fill('2030-01-10')
+  await conferir(page, 'solicitacao')
+  await enviarProposta.click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Sim, enviar' }).click()
+  await expect(page.getByRole('status').filter({ hasText: 'Proposta enviada ao cliente.' })).toBeVisible()
+  await expect(secao).toContainText('Esperando o cliente')
+  await expect(secao).toContainText('10/01/2030')
+  await expect(secao.getByRole('region', { name: 'Como fica' })).toContainText(`4 x ${PREFIXO}Caderno`)
+  await conferir(page, 'proposta')
+  const [proposta] = (await api(page, 'GET', `/api/v1/pedidos/${pedido.id}/solicitacoes`)).corpo
+  expect([proposta.situacao, proposta.novoTotal, proposta.novaEntrega]).toEqual(['aguardando_cliente', 180, '2030-01-10'])
+  expect(erros).toEqual([])
 })

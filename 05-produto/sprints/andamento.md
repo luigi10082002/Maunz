@@ -15,6 +15,7 @@ Desde 31/12/2026 a etiqueta e o fechamento do milestone saem junto com o último
 
 ## Para a sprint de front
 
+- S12 P13: BUG30 corrigido. No navegador, a troca de texto e de capa numa alteração não foi conferida (o modelo de teste não tem texto na frente nem foto); o consumo novo está coberto só pelo xUnit `proposta_com_itens_novos_muda_ficha_e_consumo`.
 - S12 P12: remarcar a entrega à mão (papeleiro) entra no P14, com `PATCH /pedidos/{id}/entrega-prevista`, RN e CA novos.
 - S12 P11: BUG01 corrigido (409 sem vínculo); se a conta antiga sumir do Keycloak, a pessoa fica no 409 até acertar `keycloak_sub`. Tela "Confirme seu e-mail" não conferida (o Keycloak bloqueia antes; a tela de verificação dele tem rolagem lateral a 360 px). Sobrou no dev o cliente "Excl QA" com pedido recusado.
 - S12 P10: BUG30 (alteração aceita não muda itens nem ficha) entra no P13. O 422 "Falta o aceite" visto pelo QA não se reproduziu; o fluxo ficou coberto por `aceite_do_cliente_libera_o_sinal` e pelo e2e `cliente_aceita_termos`. Corrigido o 409 ao alterar ou cancelar logo depois do aceite. Tela "Fale com a papelaria" em produção testada com resposta simulada; 409 da alteração sem asserção do status.
@@ -114,8 +115,8 @@ A lista completa e detalhada dos defeitos, com códigos BUG01 em diante, fica em
 | S12 | P9 | #101 | Pronto (PR #123) | b14d4d6 |
 | S12 | P10 | #102 | Pronto (PR #124) | 033aaba |
 | S12 | P11 | #103 | Pronto (PR #125) | 6da84db |
-| S12 | P12 | #104 | Em revisão (PR) | |
-| S12 | P13 | #105 | A fazer | |
+| S12 | P12 | #104 | Pronto (PR #126) | efbcf50 |
+| S12 | P13 | #105 | Em revisão (PR) | |
 | S12 | P14 | #106 | A fazer | |
 | S12 | P15 | #107 | A fazer | |
 | S12 | P16 | #108 | A fazer | |

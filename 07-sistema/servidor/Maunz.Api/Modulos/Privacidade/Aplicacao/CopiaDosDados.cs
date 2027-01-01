@@ -95,6 +95,7 @@ public sealed class CopiaDosDados(MaunzDbContext banco, Armazenamento armazename
                     tipo = PedidoRotas.Texto(s.Tipo),
                     situacao = PedidoRotas.Texto(s.Status),
                     s.Descricao,
+                    itens = s.Itens == null ? (JsonElement?)null : JsonSerializer.Deserialize<JsonElement>(s.Itens),
                     s.Resposta,
                     s.NovaEntrega,
                     s.CriadoEm,

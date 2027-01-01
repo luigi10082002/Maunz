@@ -181,6 +181,7 @@ public sealed partial class MaunzDbContext
             e.Property(x => x.Status).HasColumnName("status").HasDefaultValue(StatusSolicitacao.Pendente);
             e.Property(x => x.Descricao).HasColumnName("descricao");
             e.Property(x => x.NovaEntrega).HasColumnName("nova_entrega");
+            e.Property(x => x.Itens).HasColumnName("itens").HasColumnType("jsonb");
             e.Property(x => x.Resposta).HasColumnName("resposta");
             e.Property(x => x.RespondidoPor).HasColumnName("respondido_por");
             e.HasOne<Usuario>().WithMany().HasForeignKey(x => x.RespondidoPor);

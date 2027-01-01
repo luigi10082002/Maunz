@@ -228,6 +228,55 @@ public sealed class PedidosSolicitacaoTestes(BancoFixture banco) : IAsyncLifetim
         Assert.Equal(HttpStatusCode.Conflict, (await ConfirmarAsync(proposta, !confirma)).StatusCode);
     }
 
+    // BUG30.
+    [Fact]
+    public async Task proposta_com_itens_novos_muda_ficha_e_consumo()
+    {
+        var pedido = await FechadoAsync();
+        var item = pedido.Itens[0].Id;
+        var aberta = await SolicitacaoAsync(await _papeleiro.PostAsJsonAsync($"{Rota}/{pedido.Id}/solicitacoes",
+            new { descricao = "Três, com elástico preto", versao = pedido.Versao, itens = new[] { new ItemEntrada(_modelo, 3, [_preto], Id: item) } }));
+        Assert.Equal((222m, 3), (aberta.NovoTotal!.Value, (int)aberta.ItensPropostos!.Single().Quantidade));
+
+        // Aceitar sem preço nem prazo já propõe os itens pedidos: o preço mudou, então espera o cliente.
+        var proposta = await SolicitacaoAsync(await ResponderAsync(aberta, "aceitar"));
+        Assert.Equal(("aguardando_cliente", 222m), (proposta.Situacao, proposta.NovoTotal!.Value));
+        Assert.Equal(160m, (await ObterAsync(pedido.Id)).Total);
+
+        await SolicitacaoAsync(await ConfirmarAsync(proposta, true));
+
+        var depois = await ObterAsync(pedido.Id);
+        var novo = depois.Itens.Single();
+        Assert.Equal((222m, 3, "Preto"), (depois.Total, (int)novo.Quantidade, novo.Opcoes.Single().Nome));
+        // Consumo do item novo, pela ficha: sem o ilhós azul.
+        var consumo = await _api.NoBancoAsync(b => b.ItemConsumos.AsNoTracking().Where(c => c.ItemId == novo.Id).ToDictionaryAsync(c => c.InsumoId, c => c.Quantidade));
+        Assert.Equal(new[] { _espiral, _elastico }.Order(), consumo.Keys.Order());
+        Assert.Equal(3m, consumo[_espiral]);
+        Assert.Equal([(TipoCobranca.Sinal, 80m, false), (TipoCobranca.Saldo, 142m, false)], await CobrancasAsync(pedido.Id));
+    }
+
+    // A peça que não mudou fica com o preço combinado, mesmo com o catálogo mais caro; o recusado não grava nada.
+    [Fact]
+    public async Task Peca_sem_mudanca_mantem_o_preco_e_item_invalido_nao_abre_solicitacao()
+    {
+        var pedido = await FechadoAsync();
+        var igual = new ItemEntrada(_modelo, 2, [_azul], Id: pedido.Itens[0].Id);
+        var semItens = await _papeleiro.PostAsJsonAsync($"{Rota}/{pedido.Id}/solicitacoes", new SolicitacaoEntrada("Nada", pedido.Versao, Itens: []));
+        Assert.Equal(["itens"], await CamposAsync(semItens));
+        var ruim = await _papeleiro.PostAsJsonAsync($"{Rota}/{pedido.Id}/solicitacoes",
+            new SolicitacaoEntrada("Outro", pedido.Versao, Itens: [igual, new ItemEntrada(_modelo, 1, [Guid.NewGuid()])]));
+        Assert.Contains("itens[1].opcoes", await CamposAsync(ruim));
+        await _api.NoBancoAsync(b => b.Database.ExecuteSqlAsync($"UPDATE modelo SET preco_base = 100 WHERE id = {_modelo}"));
+
+        var aberta = await SolicitacaoAsync(await _papeleiro.PostAsJsonAsync($"{Rota}/{pedido.Id}/solicitacoes",
+            new SolicitacaoEntrada("Mais um, preto", pedido.Versao, Itens: [igual, new ItemEntrada(_modelo, 1, [_preto])])));
+
+        Assert.Equal(260m, aberta.NovoTotal);
+        var proposta = await SolicitacaoAsync(await ResponderAsync(aberta, "aceitar"));
+        await SolicitacaoAsync(await ConfirmarAsync(proposta, true));
+        Assert.Equal([80m, 100m], (await ObterAsync(pedido.Id)).Itens.Select(i => i.PrecoUnitario));
+    }
+
     [Fact]
     public async Task Proposta_nao_desce_abaixo_do_sinal_nem_marca_entrega_no_passado()
     {

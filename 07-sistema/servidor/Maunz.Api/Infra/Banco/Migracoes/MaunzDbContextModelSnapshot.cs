@@ -2265,6 +2265,10 @@ namespace Maunz.Api.Infra.Banco.Migracoes
                         .HasColumnType("text")
                         .HasColumnName("descricao");
 
+                    b.Property<string>("Itens")
+                        .HasColumnType("jsonb")
+                        .HasColumnName("itens");
+
                     b.Property<DateOnly?>("NovaEntrega")
                         .HasColumnType("date")
                         .HasColumnName("nova_entrega");

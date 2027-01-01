@@ -3074,6 +3074,7 @@ export interface components {
             novaEntrega?: null | string;
             /** Format: int32 */
             versao?: null | number | string;
+            itens?: null | components["schemas"]["ItemEntrada"][];
         };
         ResumoResposta: {
             /** Format: uuid */
@@ -3118,6 +3119,7 @@ export interface components {
             /** Format: int32 */
             versao?: null | number | string;
             arquivos?: null | string[];
+            itens?: null | components["schemas"]["ItemEntrada"][];
         };
         SolicitacaoResposta: {
             /** Format: uuid */
@@ -3143,6 +3145,7 @@ export interface components {
             arquivos: string[];
             alertaCompra?: null | boolean;
             itensPropostos?: null | components["schemas"]["ItemResposta"][];
+            itensPedidos?: null | components["schemas"]["ItemEntrada"][];
         };
         /** Format: binary */
         Stream: string;
