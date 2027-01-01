@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
-import { Link, useParams } from 'react-router'
+import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from 'react'
+import { Link, useNavigate, useParams } from 'react-router'
 import { chamar, ErroDaApi, type ItemEntrada, type Modelo } from '../api/cliente'
 import { entrar } from '../auth'
 import { Botao } from '../componentes/Botao'
@@ -18,6 +18,7 @@ import { escolhasIniciais, marcar, partesDoCliente, preco, problemas, selecionad
 import { errosDosTextos, type ErroDeTexto, type Texto } from '../personalizador/textos'
 import { conjuntoDe, textosParaApi, useTextos } from '../personalizador/usarTextos'
 import { useSessaoOpcional } from '../sessao'
+import { ResumoEnvio } from './ResumoEnvio'
 
 /** Marca que o login foi pedido para salvar: ao voltar, o rascunho é gravado sem outro toque. */
 const SALVAR = 'maunz:salvar'
@@ -62,10 +63,11 @@ export function Montagem() {
 
 function Montar({ modelo }: { modelo: Modelo }) {
   const sessao = useSessaoOpcional()
+  const navegar = useNavigate()
   const [montagem, setMontagem] = useState(() => lerMontagem(modelo.id))
   const [aviso, setAviso] = useState('')
   const [falhas, setFalhas] = useState<string[]>([])
-  const [salvo, setSalvo] = useState<{ numero: number; total: number } | null>(null)
+  const [salvo, setSalvo] = useState<{ id: string; numero: number; total: number; versao: number } | null>(null)
   const [enviando, setEnviando] = useState(false)
   const emEnvio = useRef(false)
   const [errosDeTexto, setErrosDeTexto] = useState<ErroDeTexto[]>([])
@@ -129,7 +131,7 @@ function Montar({ modelo }: { modelo: Modelo }) {
       }
       const { pedido, itemId } = await gravarRascunho(await sessao.token(), montagem, item, (i) => (indice = i))
       setMontagem((m) => ({ ...m, pedidoId: pedido.id, itemId }))
-      setSalvo({ numero: Number(pedido.numero), total: Number(pedido.total) })
+      setSalvo({ id: pedido.id, numero: Number(pedido.numero), total: Number(pedido.total), versao: Number(pedido.versao) })
     } catch (erro) {
       if (!(erro instanceof ErroDaApi)) setFalhas(['Algo deu errado. Tente de novo.'])
       else if (erro.status === 403) setFalhas(['Confirme seu e-mail para salvar. O que você montou continua guardado neste aparelho.'])
@@ -159,6 +161,14 @@ function Montar({ modelo }: { modelo: Modelo }) {
     setAviso('')
     setSalvo(null)
     window.scrollTo({ top: 0 })
+  }
+
+  // O mesmo objeto quando nada muda, para não redesenhar à toa.
+  const totalNovo = useCallback((total: number) => setSalvo((s) => (s && s.total !== total ? { ...s, total } : s)), [])
+
+  function enviado(numero: number) {
+    apagarMontagem(modelo.id)
+    void navegar('/meus-pedidos', { state: { aviso: `Pedido ${numero} enviado à papelaria.` } })
   }
 
   const temPartes = partesDoCliente(modelo).some((p) => etapaDaParte(p) === etapa.id)
@@ -230,7 +240,7 @@ function Montar({ modelo }: { modelo: Modelo }) {
           {falhou && <p role="alert" className="caixa-erro">Não deu para carregar as letras dos textos. Recarregue a página.</p>}
           {etapa.id === 'resumo' && (
             <>
-              <Preco modelo={modelo} escolhas={escolhas} quantidade={quantidadeValida ? quantidade : 0} />
+              {!salvo && <Preco modelo={modelo} escolhas={escolhas} quantidade={quantidadeValida ? quantidade : 0} />}
               <Medidas modelo={modelo} escolhas={escolhas} />
               <div className="campo">
                 <label htmlFor="quantidade">Quantidade</label>
@@ -260,15 +270,16 @@ function Montar({ modelo }: { modelo: Modelo }) {
         <div aria-live="polite">
           {salvo && <p className="aviso-ok">Rascunho salvo: pedido nº {salvo.numero}, total {emReais(salvo.total)}. Ele ainda não foi enviado à papelaria.</p>}
         </div>
+        {salvo && etapa.id === 'resumo' && <ResumoEnvio key={`${salvo.id} ${salvo.versao}`} id={salvo.id} aoEnviar={enviado} aoTotal={totalNovo} />}
         <div className="acoes salvar">
           {proxima ? (
             <Botao onClick={() => irEtapa(montagem.etapa + 1)}>Continuar: {proxima.nome}</Botao>
           ) : (
-            <Botao disabled={enviando || incompativeis.length > 0 || (sessao !== null && !ehCliente)} onClick={() => void salvar()}>
+            <Botao variante={salvo ? 'secundario' : 'principal'} disabled={enviando || incompativeis.length > 0 || (sessao !== null && !ehCliente)} onClick={() => void salvar()}>
               {sessao ? 'Salvar rascunho' : 'Entrar e salvar'}
             </Botao>
           )}
-          <strong>{emReais(preco(modelo, escolhas).unitario * (quantidadeValida ? quantidade : 1))}</strong>
+          <strong>{emReais(salvo ? salvo.total : preco(modelo, escolhas).unitario * (quantidadeValida ? quantidade : 1))}</strong>
         </div>
       </div>
     </div>

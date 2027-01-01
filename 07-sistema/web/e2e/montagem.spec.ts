@@ -96,7 +96,7 @@ test('montagem_sem_login_vira_pedido', async ({ page, browser }) => {
   await page.getByRole('button', { name: 'Salvar rascunho' }).click()
   await expect(salvo).toContainText('59,90')
   expect((await salvo.textContent())!.split(',')[0]).toBe(aviso.split(',')[0])
-  await expect(page.getByRole('navigation', { name: 'Principal' }).getByRole('link')).toHaveText(['Modelos'])
+  await expect(page.getByRole('navigation', { name: 'Principal' }).getByRole('link')).toHaveText(['Modelos', 'Meus pedidos'])
   expect(erros).toEqual([])
 })
 

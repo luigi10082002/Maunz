@@ -23,6 +23,7 @@ it.each([
   ['/clientes/novo', 'papeleiro', 'Salvar'],
   ['/pedidos', 'papeleiro', 'Pedido 1'],
   ['/pedidos', 'cliente', 'Você não tem acesso a esta tela.'],
+  ['/meus-pedidos', 'cliente', 'Confira o resumo e envie'],
 ])('axe_telas_base: %s (%s)', async (caminho, papel, esperado) => {
   const sessao: Sessao = { eu: { nome: 'Pessoa de teste', email: 'teste@exemplo.test', papeis: [papel] } as Sessao['eu'], token: async () => 'token-de-teste' }
   render(

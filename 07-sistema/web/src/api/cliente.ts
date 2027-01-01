@@ -15,6 +15,7 @@ export type FormaPagamento = components['schemas']['FormaPagamentoResposta']
 export type Pedido = components['schemas']['PedidoResposta']
 export type PedidoResumo = components['schemas']['PedidoResumo']
 export type ItemEntrada = components['schemas']['ItemEntrada']
+export type Resumo = components['schemas']['ResumoResposta']
 
 /** Falha da API em Problem Details; `erros` traz as mensagens por campo (422 e 409 de repetido). */
 export class ErroDaApi extends Error {
@@ -82,7 +83,7 @@ export const obterEu = (token: string) => chamar<Eu>(token, 'GET', '/api/v1/eu')
 export async function buscarTodos<T>(token: string, caminho: string, sinal?: AbortSignal): Promise<T[]> {
   const todos: T[] = []
   for (let pagina = 1; ; pagina++) {
-    const resposta = await chamar<Pagina<T>>(token, 'GET', `${caminho}?pagina=${pagina}&tamanho=100`, undefined, sinal)
+    const resposta = await chamar<Pagina<T>>(token, 'GET', `${caminho}${caminho.includes('?') ? '&' : '?'}pagina=${pagina}&tamanho=100`, undefined, sinal)
     todos.push(...resposta.itens)
     if (resposta.itens.length === 0 || todos.length >= Number(resposta.total)) return todos
   }

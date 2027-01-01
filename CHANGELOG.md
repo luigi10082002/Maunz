@@ -55,6 +55,8 @@ Cada pacote de alterações entra aqui, do mais novo para o mais antigo, com a s
 - Documento 1.74: Sprint 12, P6.
 - S12 P7 (#99, #34): foto de fundo no catálogo e no item do pedido, com envio, recorte, prazo de guarda e aviso de dpi; rota pública `GET /api/v1/papelaria/fotos`.
 - Documento 1.75: Sprint 12, P7.
+- S12 P8 (#100): resumo do pedido, envio e Meus pedidos do cliente, com filtro `?situacao=` em `GET /pedidos` (CA236).
+- Documento 1.76: Sprint 12, P8.
 
 ## marco-2026-12-25 · Sprint 4, Pedidos
 

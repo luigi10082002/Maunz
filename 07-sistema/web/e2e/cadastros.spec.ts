@@ -155,7 +155,7 @@ test('CA81: papel cliente só vê o catálogo no menu e a URL direta não chama 
   const chamadas: string[] = []
   await entrar(page, 'cliente.dev')
   page.on('request', (r) => r.url().includes(':5080/api/v1/clientes') && chamadas.push(r.url()))
-  await expect(page.getByRole('navigation', { name: 'Principal' }).getByRole('link')).toHaveText(['Modelos'])
+  await expect(page.getByRole('navigation', { name: 'Principal' }).getByRole('link')).toHaveText(['Modelos', 'Meus pedidos'])
   await page.goto('/clientes')
   await expect(page.getByRole('alert')).toContainText('Você não tem acesso')
   expect(chamadas).toEqual([])

@@ -15,6 +15,8 @@ Desde 31/12/2026 a etiqueta e o fechamento do milestone saem junto com o último
 
 ## Para a sprint de front
 
+- S12 P8: link "Meus pedidos" dentro da frase de `ResumoEnvio.tsx` tem menos de 44 px; aceito como exceção de link dentro de texto (WCAG 2.5.8). Pedido de outro cliente só testado no navegador com id inexistente; o cruzamento fica com o xUnit.
+- S12 P8 → P9: o rascunho devolvido não mostra o comentário da devolução e ainda diz "Confira o resumo e envie"; "Apagar" só falha depois de confirmar. Propor `devolvido` em `PedidoResumo` (arquiteto).
 - S12 P7: preço da estampa e da cor com foto nas duas faces segue cobrado até a questão 48; BUG27 (500 sem papelaria em `GET /papelaria/fotos`); sobraram no banco de dev pedidos de teste enviados e modelo/papel "QA F…".
 - S12 P6: o editor não tem escrita direto na peça (escreve-se no campo), duplicar, camadas nem guias. Fontes propostas até a questão 18.
 - S12 P6: escrever o texto direto na peça 3D (parte do RF36) ficou para depois; 9 fontes da capa Propostas até a questão 18; sobra no banco de dev o modelo "E2E P6 Caderno".
@@ -103,8 +105,8 @@ A lista completa e detalhada dos defeitos, com códigos BUG01 em diante, fica em
 | S12 | P4 | #96 | Pronto (PR #118) | 4bdabca |
 | S12 | P5 | #97 | Pronto (PR #119) | ae9a5d3 |
 | S12 | P6 | #98 | Pronto (PR #120) | e47d6b9 |
-| S12 | P7 | #99 | Em revisão (PR) | |
-| S12 | P8 | #100 | A fazer | |
+| S12 | P7 | #99 | Pronto (PR #121) | 516d7fa |
+| S12 | P8 | #100 | Em revisão (PR) | |
 | S12 | P9 | #101 | A fazer | |
 | S12 | P10 | #102 | A fazer | |
 | S12 | P11 | #103 | A fazer | |
