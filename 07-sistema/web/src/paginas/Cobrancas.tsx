@@ -16,7 +16,7 @@ import { nomeDaSituacao } from '../componentes/situacoes'
 import type { Recado } from '../componentes/useAcaoNoPedido'
 import { useConsulta } from '../componentes/useConsulta'
 import { useEnvio, type Falha } from '../componentes/useEnvio'
-import { avisoDeNumero, dia, emReais, lerNumero } from '../numeros'
+import { avisoDeNumero, dia, emReais, hoje, lerNumero } from '../numeros'
 import { podeAcessar, useSessao } from '../sessao'
 
 const TAMANHO = 20
@@ -28,8 +28,6 @@ const CAUSAS: Record<string, string> = {
   desistencia_depois_compra: 'Desistência depois da compra dos insumos',
 }
 const nomeDoTipo = (tipo: string) => (tipo === 'sinal' ? 'Sinal' : 'Saldo')
-// A data do aparelho, só para o calendário; quem decide o que é futuro é o servidor.
-const hoje = () => new Date().toLocaleDateString('en-CA')
 
 function useTitulo(titulo: string) {
   useEffect(() => {

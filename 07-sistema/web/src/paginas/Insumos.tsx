@@ -71,11 +71,11 @@ export function FormularioInsumo() {
   )
 }
 
-type Ligacao = { fornecedorId: string; codigoFornecedor: string; ultimoCusto: string; preferido: boolean }
+type Ligacao = { fornecedorId: string; codigoFornecedor: string; ultimoCusto: string; quantidadePorEmbalagem: string; preferido: boolean }
 type Ligacoes = { fornecedores: Ligacao[] }
 
 const paraLigacoes = (i: Insumo): Ligacoes => ({
-  fornecedores: i.fornecedores.map((f) => ({ fornecedorId: f.fornecedorId, codigoFornecedor: f.codigoFornecedor ?? '', ultimoCusto: paraCampo(f.ultimoCusto, 2), preferido: f.preferido })),
+  fornecedores: i.fornecedores.map((f) => ({ fornecedorId: f.fornecedorId, codigoFornecedor: f.codigoFornecedor ?? '', ultimoCusto: paraCampo(f.ultimoCusto, 2), quantidadePorEmbalagem: paraCampo(f.quantidadePorEmbalagem), preferido: f.preferido })),
 })
 
 function FornecedoresDoInsumo(props: Extra<Insumo>) {
@@ -120,7 +120,11 @@ function Ligar({ registro, versao, setVersao, setSujo, aoRecarregar, todos }: Ex
         const custo = lerNumero(f.ultimoCusto, 4)
         if (!f.fornecedorId) falha(`fornecedores.${i}.fornecedorId`, 'Escolha o fornecedor.')
         if (custo === undefined) falha(`fornecedores.${i}.ultimoCusto`, avisoDeNumero(f.ultimoCusto, '2,50', true))
-        return { fornecedorId: f.fornecedorId, codigoFornecedor: f.codigoFornecedor, ultimoCusto: custo, preferido: f.preferido }
+        const embalagem = lerNumero(f.quantidadePorEmbalagem, 3)
+        if (embalagem === undefined) falha(`fornecedores.${i}.quantidadePorEmbalagem`, avisoDeNumero(f.quantidadePorEmbalagem, '2,5'))
+        else if (embalagem !== null && embalagem <= 0) falha(`fornecedores.${i}.quantidadePorEmbalagem`, 'Informe um número maior que zero.')
+        // Vazia não vai: o servidor mantém a gravada (ou 1, no vínculo novo).
+        return { fornecedorId: f.fornecedorId, codigoFornecedor: f.codigoFornecedor, ultimoCusto: custo, quantidadePorEmbalagem: embalagem ?? undefined, preferido: f.preferido }
       }),
     }),
     async (t, corpo) => {
@@ -153,6 +157,7 @@ function Ligar({ registro, versao, setVersao, setSujo, aoRecarregar, todos }: Ex
           <Campo campo={{ nome: `fornecedores.${i}.fornecedorId`, rotulo: 'Fornecedor', tipo: 'lista', opcoes: escolhas }} registro={form.register(`fornecedores.${i}.fornecedorId`)} erro={errors.fornecedores?.[i]?.fornecedorId} />
           <Campo campo={{ nome: `fornecedores.${i}.codigoFornecedor`, rotulo: 'Código no fornecedor', maxLength: 40 }} registro={form.register(`fornecedores.${i}.codigoFornecedor`)} erro={errors.fornecedores?.[i]?.codigoFornecedor} />
           <Campo campo={{ nome: `fornecedores.${i}.ultimoCusto`, rotulo: 'Último custo (R$)', inputMode: 'decimal' }} registro={form.register(`fornecedores.${i}.ultimoCusto`)} erro={errors.fornecedores?.[i]?.ultimoCusto} />
+          <Campo campo={{ nome: `fornecedores.${i}.quantidadePorEmbalagem`, rotulo: 'Quantidade por embalagem', inputMode: 'decimal', dica: 'Quanto vem na embalagem comprada, na unidade do insumo. Em branco vale 1.' }} registro={form.register(`fornecedores.${i}.quantidadePorEmbalagem`)} erro={errors.fornecedores?.[i]?.quantidadePorEmbalagem} />
           <label className="marca-linha">
             <input type="radio" name="principal" checked={atuais[i]?.preferido ?? false} onChange={() => marcar(i)} />
             Principal
@@ -163,7 +168,7 @@ function Ligar({ registro, versao, setVersao, setSujo, aoRecarregar, todos }: Ex
         </fieldset>
       ))}
       <div className="acoes">
-        <button type="button" className="secundario" onClick={() => append({ fornecedorId: '', codigoFornecedor: '', ultimoCusto: '', preferido: fields.length === 0 })}>
+        <button type="button" className="secundario" onClick={() => append({ fornecedorId: '', codigoFornecedor: '', ultimoCusto: '', quantidadePorEmbalagem: '', preferido: fields.length === 0 })}>
           Adicionar fornecedor
         </button>
         <button type="submit" disabled={envio.enviando || envio.conflito || !isDirty}>

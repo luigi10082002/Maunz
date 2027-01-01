@@ -203,6 +203,8 @@ Complemento de servidor (proposto): `PATCH /api/v1/pedidos/{id}/entrega-prevista
 
 - CA244: Dada uma falha no meio de "compra já recebida", quando a tela volta, então mostra em que passo parou e continua sem duplicar. Testes: `compra_ja_recebida`, `retoma_sem_duplicar`, `texto_para_copiar`.
 
+**Feito (01/01/2027, versão 1.84).** Só a web: `/compras`, `/compras/nova`, `/compras/recebida`, `/compras/:id` e `/compras/:id/editar`, e quantidade por embalagem no insumo. Decisões propostas: criar compra segue sem `Idempotency-Key` (andamento no aparelho, com referência na observação); enviar segue a situação e receber repete a chave; texto do WhatsApp sem preço nem observação; pedidos da sugestão ligados, com caixa para desligar.
+
 ### P17 · Estoque e inventário
 `modulo:estoque`, `tipo:historia`. Saldo com destaque do baixo, extrato, saída, perda, sobra, estorno e contagem no celular.
 

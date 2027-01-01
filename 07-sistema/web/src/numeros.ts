@@ -22,6 +22,9 @@ export const emReais = (valor: number | string) => Number(valor).toLocaleString(
 /** A data sem hora ("2027-01-20"), sem passar pelo fuso do aparelho. */
 export const dia = (data: string) => data.split('-').reverse().join('/')
 
+/** A data do aparelho, só para o calendário; quem decide o que é futuro é o servidor. */
+export const hoje = () => new Date().toLocaleDateString('en-CA')
+
 // O banco guarda milímetros com 2 casas, ou seja, centímetros com até 3.
 export function cmParaMm(texto: string): number | null | undefined {
   const cm = lerNumero(texto, 3)

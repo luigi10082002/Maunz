@@ -7,12 +7,12 @@ import { SessaoContexto, type Sessao } from './sessao'
 const papeis = ['cliente', 'papeleiro', 'estoque', 'financeiro', 'admin']
 const menus: Record<string, string[]> = {
   cliente: ['Modelos', 'Meus pedidos', 'Minha conta'],
-  papeleiro: ['Pedidos', 'Produção', 'Cobranças', 'Clientes', 'Fornecedores', 'Insumos', 'Papéis', 'Modelos', 'Aparência', 'Configurações'],
-  estoque: ['Fornecedores', 'Insumos'],
+  papeleiro: ['Pedidos', 'Produção', 'Cobranças', 'Compras', 'Clientes', 'Fornecedores', 'Insumos', 'Papéis', 'Modelos', 'Aparência', 'Configurações'],
+  estoque: ['Compras', 'Fornecedores', 'Insumos'],
   financeiro: ['Cobranças'],
   admin: [],
 }
-const enderecos: Record<string, string> = { Pedidos: '/pedidos', 'Produção': '/producao', 'Cobranças': '/cobrancas', 'Meus pedidos': '/meus-pedidos', 'Minha conta': '/minha-conta', Clientes: '/clientes', Fornecedores: '/fornecedores', Insumos: '/insumos', 'Papéis': '/papeis', Modelos: '/modelos', 'Aparência': '/aparencia', 'Configurações': '/configuracoes' }
+const enderecos: Record<string, string> = { Pedidos: '/pedidos', 'Produção': '/producao', 'Cobranças': '/cobrancas', Compras: '/compras', 'Meus pedidos': '/meus-pedidos', 'Minha conta': '/minha-conta', Clientes: '/clientes', Fornecedores: '/fornecedores', Insumos: '/insumos', 'Papéis': '/papeis', Modelos: '/modelos', 'Aparência': '/aparencia', 'Configurações': '/configuracoes' }
 
 const buscar = vi.fn(async () => new Response(JSON.stringify({ itens: [], total: 0, pagina: 1, tamanho: 20 })))
 
