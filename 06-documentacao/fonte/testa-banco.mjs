@@ -20,6 +20,8 @@ await falha('versão vigente de outro pedido', `update pedido set versao_vigente
 const ins = `insert into solicitacao(pedido_id,versao_base_id,tipo) select p.id,p.versao_vigente_id,'alteracao' from pedido p where numero=1`;
 await db.exec(ins); await falha('duas solicitações abertas', ins);
 await falha('negar sem motivo', `update solicitacao set status='negada'`);
+await ok('itens pedidos na solicitação', `update solicitacao set itens='{"versao_formato":1,"itens":[]}'`);
+await falha('itens que não são JSON', `update solicitacao set itens='x'`);
 await db.exec(`update solicitacao set status='negada',resposta='x'`); await db.exec(ins); console.log('ok, nova solicitação após resposta');
 
 await db.exec(`insert into papel(nome,gramatura,espessura_folha_mm) values('Sulfite 75',75,0.1);

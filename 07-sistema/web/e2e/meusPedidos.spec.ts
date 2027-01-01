@@ -191,6 +191,8 @@ test('proposta_antes_e_depois', async ({ page, browser }) => {
   await page.getByRole('button', { name: 'Enviar à papelaria' }).click()
   await expect(page.getByRole('heading', { name: 'Seu pedido de alteração está com a papelaria' })).toBeVisible()
   await expect(page.getByText('Quantidade: de 1 para 2')).toBeVisible()
+  // O item montado vai junto: o antes e o depois aparecem já na espera.
+  await expect(page.getByRole('group', { name: 'Como fica' })).toContainText(`2 x ${PREFIXO}Caderno`)
 
   const [aberta] = (await api(page, 'GET', `/api/v1/pedidos/${pedido.id}/solicitacoes`)).corpo
   const resposta = await api(modelo.papeleiro, 'POST', `/api/v1/solicitacoes/${aberta.id}/resposta`, { decisao: 'aceitar', resposta: 'Tem acréscimo.', novoTotal: 95, versao: aberta.versaoPedido })
@@ -201,6 +203,7 @@ test('proposta_antes_e_depois', async ({ page, browser }) => {
   const depois = page.getByRole('group', { name: 'Como fica' })
   await expect(antes).toContainText('50,00')
   await expect(depois).toContainText('95,00')
+  await expect(depois).toContainText(`2 x ${PREFIXO}Caderno`)
   await expect(depois).toContainText(`${PREFIXO}Caderno`)
   await expect(depois).toContainText('Entrega prevista')
   expect(await semRolagemLateral(page)).toBe(true)

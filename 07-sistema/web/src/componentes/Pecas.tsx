@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { chamar, type Modelo, type Pedido } from '../api/cliente'
 import { emReais } from '../numeros'
 import { Previa } from '../personalizador/Blocos'
@@ -19,9 +19,10 @@ type Item = Pedido['itens'][number]
 export function Pecas({ itens, total, titulo = 'O que você pediu', extra }: { itens: Item[]; total: Pedido['total']; titulo?: string; extra?: (item: Item) => ReactNode }) {
   const [escolhido, setEscolhido] = useState(0)
   const item = itens[escolhido]
+  const tituloId = useId()
   return (
-    <section aria-labelledby="titulo-pecas">
-      <h2 id="titulo-pecas">{titulo}</h2>
+    <section aria-labelledby={tituloId}>
+      <h2 id={tituloId}>{titulo}</h2>
       {item && (
         <QuandoAparecer>
           <Peca3d key={item.id} item={item} />

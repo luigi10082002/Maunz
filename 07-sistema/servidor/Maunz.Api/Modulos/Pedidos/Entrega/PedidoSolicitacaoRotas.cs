@@ -1,3 +1,4 @@
+using FluentValidation;
 using FluentValidation.Results;
 using Maunz.Api.Infra;
 using Maunz.Api.Infra.Banco;
@@ -129,9 +130,55 @@ public sealed class PedidoSolicitacaoRotas : IRotas
         var anexos = (await banco.SolicitacaoArquivos.AsNoTracking().Where(a => ids.Contains(a.SolicitacaoId)).ToListAsync(ct))
             .ToLookup(a => a.SolicitacaoId, a => a.ArquivoId);
         var propostos = await PropostosAsync(banco, linhas.Where(x => x.S.Status == StatusSolicitacao.AguardandoCliente).Select(x => x.S.VersaoPropostaId!.Value).ToList(), ct);
-        return [.. linhas.Select(x => new SolicitacaoResposta(x.S.Id, x.S.PedidoId, PedidoRotas.Texto(x.S.Tipo), PedidoRotas.Texto(x.S.Status), x.S.Descricao,
-            x.Atual, x.Novo, x.S.NovaEntrega, x.S.Resposta, x.S.CriadoEm, x.S.RespondidoEm, x.Versao, anexos[x.S.Id].ToList(), alerta,
-            x.S.VersaoPropostaId is { } v ? propostos.GetValueOrDefault(v) : null))];
+        var respostas = new List<SolicitacaoResposta>();
+        foreach (var x in linhas)
+        {
+            var pedidos = x.S.Status == StatusSolicitacao.Pendente ? ItensDaSolicitacao.Ler(x.S.Itens) : null;
+            var previa = pedidos is null ? null : await PreviaAsync(banco, usuario, pedidoId, pedidos, ct);
+            respostas.Add(new(x.S.Id, x.S.PedidoId, PedidoRotas.Texto(x.S.Tipo), PedidoRotas.Texto(x.S.Status), x.S.Descricao,
+                x.Atual, previa?.Total ?? x.Novo, x.S.NovaEntrega, x.S.Resposta, x.S.CriadoEm, x.S.RespondidoEm, x.Versao, anexos[x.S.Id].ToList(), alerta,
+                previa?.Itens ?? (x.S.VersaoPropostaId is { } v ? propostos.GetValueOrDefault(v) : null), pedidos));
+        }
+        return respostas;
+    }
+
+    /// <summary>Os itens pedidos como ficariam hoje; nulo quando o catálogo ou as fotos já não deixam montar. Nada é gravado.</summary>
+    private static async Task<(decimal Total, List<ItemResposta> Itens)?> PreviaAsync(MaunzDbContext banco, UsuarioAtual usuario, Guid pedidoId,
+        List<ItemEntrada> pedidos, CancellationToken ct)
+    {
+        var pedido = await banco.Pedidos.AsNoTracking().SingleAsync(p => p.Id == pedidoId, ct);
+        var ajuste = await banco.PedidoVersoes.Where(v => v.Id == pedido.VersaoVigenteId).Select(v => v.Ajuste).SingleAsync(ct);
+        var validacao = new ValidationResult();
+        var (itens, _) = await MontarAlteracaoAsync(banco, usuario, pedido, pedidos, validacao, ct);
+        if (!validacao.IsValid || Precos.Total(itens.Select(i => (i.PrecoUnitario, (int)i.Quantidade)), ajuste) is not { } total) return null;
+        return (total, itens.Select(i => ItemResposta.De(i, null, [])).ToList());
+    }
+
+    /// <summary>
+    /// Os itens de uma alteração montados como no rascunho. O que não mudou fica com a cópia e o preço já combinados;
+    /// o resto sai com o catálogo de agora.
+    /// </summary>
+    private static async Task<(List<ItemVersao> Itens, FotosDoPedido Fotos)> MontarAlteracaoAsync(MaunzDbContext banco, UsuarioAtual usuario,
+        Pedido pedido, List<ItemEntrada> pedidos, ValidationResult validacao, CancellationToken ct)
+    {
+        var gravados = await banco.Itens.AsNoTracking().Include(i => i.Opcoes).Where(i => i.VersaoId == pedido.VersaoVigenteId).ToDictionaryAsync(i => i.Id, ct);
+        var fotos = new FotosDoPedido(banco, usuario, pedido.ClienteId, pedido.Id);
+        var itens = await PedidoRotas.MontarAsync(banco, fotos, pedidos, gravados, validacao, ct, manterIguais: true);
+        return (itens, fotos);
+    }
+
+    /// <summary>Monta e confere os itens como no envio (CA100) e segura as fotos até o fim da transação.</summary>
+    private static async Task<List<ItemVersao>> ConferirItensAsync(MaunzDbContext banco, UsuarioAtual usuario, Pedido pedido, List<ItemEntrada> pedidos,
+        IValidator<ItensEntrada> validador, ValidationResult validacao, CancellationToken ct)
+    {
+        if (pedidos.Count == 0) validacao.Errors.Add(new("itens", "O pedido não pode ficar sem itens."));
+        else validacao.Errors.AddRange((await validador.ValidateAsync(new ItensEntrada(pedidos), ct)).Errors);
+        if (!validacao.IsValid) return [];
+        var (itens, fotos) = await MontarAlteracaoAsync(banco, usuario, pedido, pedidos, validacao, ct);
+        if (!validacao.IsValid) return [];
+        validacao.Errors.AddRange((await FotosDoPedido.BorradasAsync(banco, itens, ct)).Select(e => new ValidationFailure(e.Campo, e.Mensagem)));
+        if (validacao.IsValid && !await fotos.SegurarAsync(ct)) validacao.Errors.Add(new("itens", "Uma das fotos não está mais disponível. Envie de novo."));
+        return itens;
     }
 
     /// <summary>Os itens de cada versão proposta, para o antes e depois (CA238). Sem custo nem consumo.</summary>
@@ -162,7 +209,7 @@ public sealed class PedidoSolicitacaoRotas : IRotas
     }
 
     private static async Task<IResult> Solicitar(Guid id, SolicitacaoEntrada corpo, [FromHeader(Name = "If-Match")] string? seNaoMudou,
-        MaunzDbContext banco, UsuarioAtual usuario, TimeProvider relogio, CancellationToken ct)
+        IValidator<ItensEntrada> validador, MaunzDbContext banco, UsuarioAtual usuario, TimeProvider relogio, CancellationToken ct)
     {
         var validacao = new ValidationResult();
         var versao = CadastroComum.LerVersao(seNaoMudou) ?? corpo.Versao;
@@ -184,8 +231,18 @@ public sealed class PedidoSolicitacaoRotas : IRotas
             validacao.Errors.Add(new("arquivos", "Imagem não encontrada."));
             return Respostas.Invalido(validacao);
         }
+        var montados = corpo.Itens is null ? [] : await ConferirItensAsync(banco, usuario, pedido, corpo.Itens, validador, validacao, ct);
+        if (!validacao.IsValid) return Respostas.Invalido(validacao);
 
         var solicitacao = await AbrirAsync(banco, pedido, TipoSolicitacao.Alteracao, descricao!, usuario.Id, relogio.GetUtcNow(), ct);
+        if (corpo.Itens is not null)
+        {
+            solicitacao.PedirItens(new ItensDaSolicitacao(corpo.Itens).Escrever());
+            // As fotos novas dos itens ficam ligadas à solicitação: valem para o prazo de guarda e a anonimização.
+            var dosItens = montados.SelectMany(i => i.Arquivos.Select(a => a.ArquivoId)).ToList();
+            var minhas = await banco.Arquivos.Where(a => dosItens.Contains(a.Id) && a.UsuarioId == usuario.Id).Select(a => a.Id).ToListAsync(ct);
+            anexos = anexos.Union(minhas).ToList();
+        }
         banco.AddRange(anexos.Select(a => new SolicitacaoArquivo(solicitacao.Id, a)));
         await banco.SaveChangesAsync(ct);
         await transacao.CommitAsync(ct);
@@ -254,7 +311,7 @@ public sealed class PedidoSolicitacaoRotas : IRotas
     }
 
     private static async Task<IResult> Responder(Guid id, RespostaEntrada corpo, [FromHeader(Name = "If-Match")] string? seNaoMudou,
-        MaunzDbContext banco, UsuarioAtual usuario, TimeProvider relogio, CancellationToken ct)
+        IValidator<ItensEntrada> validador, MaunzDbContext banco, UsuarioAtual usuario, TimeProvider relogio, CancellationToken ct)
     {
         var validacao = new ValidationResult();
         var versao = CadastroComum.LerVersao(seNaoMudou) ?? corpo.Versao;
@@ -263,8 +320,8 @@ public sealed class PedidoSolicitacaoRotas : IRotas
         if (!negar && corpo.Decisao != "aceitar") validacao.Errors.Add(new("decisao", "A decisão é aceitar ou negar."));
         var texto = ValidarTexto(validacao, "resposta", corpo.Resposta, negar ? "Informe o motivo da negativa." : null);
         if (corpo.NovoTotal is < 0 or >= 10_000_000_000m) validacao.Errors.Add(new("novoTotal", "O total ficou fora do limite."));
-        var propoe = corpo.NovoTotal is not null || corpo.NovaEntrega is not null;
-        if (negar && propoe) validacao.Errors.Add(new("decisao", "Negativa não leva preço nem prazo."));
+        var propoe = corpo.NovoTotal is not null || corpo.NovaEntrega is not null || corpo.Itens is not null;
+        if (negar && propoe) validacao.Errors.Add(new("decisao", "Negativa não leva preço, prazo nem itens."));
         if (!validacao.IsValid) return Respostas.Invalido(validacao);
 
         await using var transacao = await banco.Database.BeginTransactionAsync(ct);
@@ -276,27 +333,33 @@ public sealed class PedidoSolicitacaoRotas : IRotas
 
         var agora = relogio.GetUtcNow();
         var cancelamento = solicitacao.Tipo == TipoSolicitacao.Cancelamento;
-        if (cancelamento && propoe) return Campo("decisao", "Cancelamento não leva preço nem prazo.");
+        if (cancelamento && propoe) return Campo("decisao", "Cancelamento não leva preço, prazo nem itens.");
 
+        var pedidos = negar || cancelamento ? null : corpo.Itens ?? ItensDaSolicitacao.Ler(solicitacao.Itens);
         if (negar) solicitacao.Negar(texto!, usuario.Id, agora);
         else if (cancelamento)
         {
             solicitacao.Aceitar(texto, usuario.Id, agora);
             if (await CancelarPedidoAsync(banco, pedido, solicitacao.Descricao!, usuario, agora, ct) is { } recusa) return Recusado(recusa);
         }
-        else if (!propoe) solicitacao.Aceitar(texto, usuario.Id, agora);
+        else if (!propoe && pedidos is null) solicitacao.Aceitar(texto, usuario.Id, agora);
         else
         {
             var papelaria = await banco.Papelarias.AsNoTracking().SingleAsync(ct);
             if (corpo.NovaEntrega < papelaria.Hoje(agora)) return Campo("novaEntrega", "A entrega não pode ficar no passado.");
             var vigente = await VigenteAsync(banco, pedido, ct);
-            var total = corpo.NovoTotal is { } novo ? Precos.Centavos(novo) : vigente.Total;
+            var itens = pedidos is null
+                ? vigente.Itens.Select(i => i.Repetir(i.Sequencia)).ToList()
+                : await ConferirItensAsync(banco, usuario, pedido, pedidos, validador, validacao, ct);
+            if (!validacao.IsValid) return Respostas.Invalido(validacao);
+            var soma = Precos.Total(itens.Select(i => (i.PrecoUnitario, (int)i.Quantidade)), 0m)!.Value;
+            // O ajuste combinado na versão vigente continua quando a papelaria não diz o total.
+            var total = corpo.NovoTotal is { } novo ? Precos.Centavos(novo) : soma + vigente.Ajuste;
+            if (total >= 10_000_000_000m) return Campo("novoTotal", "O total ficou fora do limite.");
             var sinal = await banco.ContasReceber.Where(c => c.PedidoId == pedido.Id && c.Tipo == TipoCobranca.Sinal && c.CanceladaEm == null).SumAsync(c => c.Valor, ct);
             // Devolver dinheiro é do módulo 4: o total não desce abaixo do sinal cobrado.
             if (total < sinal) return Campo("novoTotal", "O total não pode ficar abaixo do sinal cobrado.");
             var numero = await banco.PedidoVersoes.Where(v => v.PedidoId == pedido.Id).MaxAsync(v => v.Numero, ct);
-            var itens = vigente.Itens.Select(i => i.Repetir(i.Sequencia)).ToList();
-            var soma = vigente.Total - vigente.Ajuste;
             var proposta = PedidoVersao.Montar(pedido.Id, (short)(numero + 1), usuario.Id!.Value, total - soma, itens, agora)!;
             banco.Add(proposta);
             solicitacao.Propor(proposta.Id, corpo.NovaEntrega, texto, usuario.Id, agora);
@@ -343,13 +406,23 @@ public sealed class PedidoSolicitacaoRotas : IRotas
         DateTimeOffset agora, CancellationToken ct)
     {
         var vigente = await VigenteAsync(banco, pedido, ct);
-        var proposta = await banco.PedidoVersoes.Include(v => v.Itens).SingleAsync(v => v.Id == solicitacao.VersaoPropostaId, ct);
-        // Os itens são os mesmos: o consumo e o custo congelados no aceite são repetidos, antes de a versão ficar imutável.
-        var antigos = vigente.Itens.ToDictionary(i => i.Id, i => i.Sequencia);
-        var novos = proposta.Itens.ToDictionary(i => i.Sequencia, i => i.Id);
-        var ids = antigos.Keys.ToList();
-        var consumos = await banco.ItemConsumos.AsNoTracking().Where(c => ids.Contains(c.ItemId)).ToListAsync(ct);
-        banco.AddRange(consumos.Select(c => new ItemConsumo(novos[antigos[c.ItemId]], c.InsumoId, c.Quantidade, c.CustoUnitario)));
+        var proposta = await banco.PedidoVersoes.Include(v => v.Itens).ThenInclude(i => i.Opcoes).SingleAsync(v => v.Id == solicitacao.VersaoPropostaId, ct);
+        // Antes de a versão ficar imutável: a peça que não mudou repete o consumo e o custo congelados no aceite;
+        // a nova ou alterada calcula pela ficha de agora (RN39).
+        var ids = vigente.Itens.Select(i => i.Id).ToList();
+        var consumos = (await banco.ItemConsumos.AsNoTracking().Where(c => ids.Contains(c.ItemId)).ToListAsync(ct)).ToLookup(c => c.ItemId);
+        var livres = vigente.Itens.ToList();
+        var mudados = new List<ItemVersao>();
+        foreach (var item in proposta.Itens)
+        {
+            if (livres.FirstOrDefault(item.MesmaPeca) is not { } igual) mudados.Add(item);
+            else
+            {
+                livres.Remove(igual);
+                banco.AddRange(consumos[igual.Id].Select(c => new ItemConsumo(item.Id, c.InsumoId, c.Quantidade, c.CustoUnitario)));
+            }
+        }
+        await GravarConsumoAsync(banco, mudados, ct);
         await banco.SaveChangesAsync(ct);
 
         proposta.RegistrarAceiteDoCliente(vigente.PercentualSinal!.Value, agora);

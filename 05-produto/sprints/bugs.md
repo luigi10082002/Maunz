@@ -11,7 +11,7 @@ Lista para corrigir ao final do desenvolvimento, um por um. Cada defeito tem um 
 - **Média:** comportamento inconsistente ou falha em situação rara, com contorno.
 - **Baixa:** acabamento, desempenho ou processo.
 
-Situação em 01/01/2027: corrigido o BUG01; os demais continuam abertos.
+Situação em 01/01/2027: corrigidos o BUG01 e o BUG30; os demais continuam abertos.
 
 ## Resumo
 
@@ -43,6 +43,7 @@ Situação em 01/01/2027: corrigido o BUG01; os demais continuam abertos.
 | BUG24 | Baixa | Processo | Os tipos gerados da web trazem a rota de teste `/teste/papeleiro` (corrigido) |
 | BUG25 | Baixa | Processo | `painel_volume` depende da máquina, e a suíte leva cerca de 55 min no WSL |
 | BUG26 | Baixa | Usuários | A API aceita apagar os termos já salvos (só a tela recusa) |
+| BUG30 | Alta | Pedidos | A alteração aceita não muda os itens nem a ficha (corrigido no S12 P13, commit a registrar) |
 
 ---
 
@@ -341,6 +342,7 @@ Situação em 01/01/2027: corrigido o BUG01; os demais continuam abertos.
 - **Impacto:** o cliente lê "aceito" e a peça pode ser produzida como antes. Fere a RN07.
 - **Correção recomendada (proposta, junto do P13):** `solicitacao.itens` jsonb com `versao_formato` e `itens` opcional na criação; `itens` opcional na resposta, montados como no rascunho; a versão proposta usa esses itens, recalcula preço e consumo (sem repetir o antigo) e sempre espera a confirmação do cliente. Atualizar `schema.js`.
 - **Teste a acrescentar:** `proposta_com_itens_novos_muda_ficha_e_consumo` e um caso no `testa-banco.mjs`.
+- **Corrigido em 01/01/2027, S12 P13 (commit a registrar):** a solicitação guarda os itens em `solicitacao.itens`, a proposta é montada com eles e o consumo da peça alterada usa a ficha de hoje.
 
 ---
 

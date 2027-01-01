@@ -248,6 +248,7 @@ END $$;`, ...['item_versao', 'item_opcao', 'item_consumo'].map((t) => `CREATE TR
       ['status', 'status_solicitacao', "NOT NULL DEFAULT 'pendente'", 'Situação da solicitação.'],
       ['descricao', 'text', "CHECK (trim(descricao) <> '')", 'Explicação do cliente.'],
       ['nova_entrega', 'date', '', 'Prazo proposto pelo papeleiro.'],
+      ['itens', 'jsonb', '', 'Itens que o cliente montou para a alteração, com versao_formato 1; o formato é conferido pelo código. Vazio quando vai só o texto.'],
       ['resposta', 'text', "CHECK (trim(resposta) <> '')", 'Motivo ou condição informada.'], fk('respondido_por', 'usuario', 'Papeleiro que respondeu.', true),
       ['respondido_em', 'timestamptz', '', 'Data da resposta.'], criado],
       extra: ["CHECK (status <> 'negada' OR resposta IS NOT NULL)"],

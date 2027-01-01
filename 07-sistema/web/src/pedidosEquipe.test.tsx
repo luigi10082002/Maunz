@@ -26,6 +26,13 @@ const abrir = (caminho: string) => {
 
 beforeEach(() => {
   vi.stubGlobal('matchMedia', () => ({ matches: false, addEventListener() {}, removeEventListener() {} }))
+  // O jsdom não abre <dialog>.
+  HTMLDialogElement.prototype.showModal ??= function (this: HTMLDialogElement) {
+    this.open = true
+  }
+  HTMLDialogElement.prototype.close ??= function (this: HTMLDialogElement) {
+    this.open = false
+  }
 })
 
 afterEach(() => {
@@ -115,4 +122,51 @@ it('filtro_data_invertida_marca_campo: marca o campo, sem chamar a API', async (
   fireEvent.change(screen.getByLabelText('Criado de'), { target: { value: '2027-01-01' } })
   await screen.findByText('Data inválida (ISO 8601).')
   expect(screen.getByLabelText('Criado de').getAttribute('aria-invalid')).toBe('true')
+})
+
+const fechado = { ...pedido, situacao: 'aguardando_sinal' }
+const solicitacao = {
+  id: 's', pedidoId: '1', tipo: 'alteracao', situacao: 'pendente', descricao: '<b>Elástico azul</b>', totalAtual: 100, novoTotal: null, novaEntrega: null,
+  resposta: null, versaoPedido: 3, arquivos: [], alertaCompra: true, itensPropostos: null, itensPedidos: null,
+}
+
+/** A API de um pedido fechado com uma solicitação aberta; devolve as respostas enviadas. */
+function comSolicitacao() {
+  const respostas: unknown[] = []
+  vi.stubGlobal('fetch', async (url: string, opcoes: RequestInit) => {
+    if (url.includes('/modelos/')) return json({}, 404)
+    if (url.endsWith('/comentarios')) return json([])
+    if (url.endsWith('/cobrancas')) return json({ entregaPrevista: null, cobrancas: [], recebido: 0, aPagar: 0 })
+    if (url.endsWith('/solicitacoes')) return json([solicitacao])
+    if (url.endsWith('/resposta')) {
+      respostas.push(JSON.parse(opcoes.body as string))
+      return json(solicitacao)
+    }
+    return json(fechado)
+  })
+  abrir('/pedidos/1')
+  return respostas
+}
+
+// CA241.
+it('alerta_compra_antes_da_resposta: o alerta vem antes das ações, e o texto do cliente sai como texto', async () => {
+  comSolicitacao()
+  const alerta = await screen.findByText(/Já houve compra de insumos/)
+  for (const nome of ['Negar', 'Aceitar a alteração']) {
+    expect(alerta.compareDocumentPosition(screen.getByRole('button', { name: nome })) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  }
+  expect(screen.getByText('<b>Elástico azul</b>')).toBeTruthy()
+})
+
+it('propor_preco_e_prazo: manda o total e a data só depois da confirmação; negar exige motivo', async () => {
+  const respostas = comSolicitacao()
+  fireEvent.click(await screen.findByRole('button', { name: 'Negar' }))
+  expect(await screen.findByText('Informe o motivo da negativa.')).toBeTruthy()
+  fireEvent.change(screen.getByLabelText('Novo total (R$)'), { target: { value: '1.095,50' } })
+  fireEvent.change(screen.getByLabelText('Nova entrega'), { target: { value: '2027-02-10' } })
+  fireEvent.change(screen.getByLabelText('Resposta ao cliente'), { target: { value: 'Tem acréscimo.' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Enviar proposta ao cliente' }))
+  expect(respostas).toEqual([])
+  fireEvent.click(screen.getByRole('button', { name: 'Sim, enviar' }))
+  await waitFor(() => expect(respostas).toEqual([{ decisao: 'aceitar', resposta: 'Tem acréscimo.', versao: 3, novoTotal: 1095.5, novaEntrega: '2027-02-10' }]))
 })

@@ -419,6 +419,7 @@ CREATE TABLE solicitacao (
   status status_solicitacao NOT NULL DEFAULT 'pendente',
   descricao text CHECK (trim(descricao) <> ''),
   nova_entrega date,
+  itens jsonb,
   resposta text CHECK (trim(resposta) <> ''),
   respondido_por uuid REFERENCES usuario(id),
   respondido_em timestamptz,

@@ -1,9 +1,9 @@
 // Alteração e cancelamento pelo cliente, na tela do pedido (CA238).
 import { useState } from 'react'
 import { chamar, ErroDaApi, type Cancelamento, type Cobrancas, type Pedido, type Solicitacao } from '../api/cliente'
+import { AntesEDepois } from '../componentes/AntesEDepois'
 import { Botao } from '../componentes/Botao'
 import { Espera } from '../componentes/Consulta'
-import { DadosDoItem } from '../componentes/DadosDoItem'
 import { DialogoConfirmacao } from '../componentes/DialogoConfirmacao'
 import { useConsulta } from '../componentes/useConsulta'
 import { emReais } from '../numeros'
@@ -12,8 +12,6 @@ import { useSessao } from '../sessao'
 export type Digitado = { diferente: string; motivo: string }
 
 const MAXIMO = 1000
-
-const dia = (data?: string | null) => (data ? data.split('-').reverse().join('/') : 'sem data')
 
 const fechado = (situacao: string) => situacao === 'aguardando_sinal' || situacao === 'sinal_pago'
 
@@ -62,6 +60,12 @@ export function SolicitacaoAberta({ pedido, solicitacao: s, mudou }: { pedido: P
         <Proposta pedido={pedido} solicitacao={s} mudou={mudou} />
       ) : (
         <>
+          {s.itensPropostos && (
+            <>
+              <AntesEDepois antes={{ itens: pedido.itens, total: s.totalAtual }} depois={{ itens: s.itensPropostos, total: s.novoTotal ?? s.totalAtual }} />
+              <p className="dica">Preço pelo catálogo de hoje. O que vale é a proposta da papelaria.</p>
+            </>
+          )}
           <p>Enquanto não houver resposta, vale o pedido como está. Para pedir outra coisa, retire esta.</p>
           <Falha texto={falha} />
           <Botao variante="secundario" disabled={enviando} onClick={() => setRetirando(true)}>Retirar a solicitação</Botao>
@@ -80,11 +84,7 @@ function Proposta({ pedido, solicitacao: s, mudou }: { pedido: Pedido; solicitac
   const { mandar, enviando, falha } = useMandar(mudou)
   const [decisao, setDecisao] = useState<boolean | null>(null)
   if (!dados) return <Espera erro={erro} repetir={repetir} />
-  const lados = [
-    { nome: 'Como está', itens: pedido.itens, total: s.totalAtual, entrega: dados.entregaPrevista },
-    { nome: 'Como fica', itens: s.itensPropostos ?? [], total: s.novoTotal ?? s.totalAtual, entrega: s.novaEntrega ?? dados.entregaPrevista },
-  ]
-
+  const total = s.novoTotal ?? s.totalAtual
   function responder(confirma: boolean) {
     setDecisao(null)
     void mandar(async (t) => {
@@ -96,16 +96,10 @@ function Proposta({ pedido, solicitacao: s, mudou }: { pedido: Pedido; solicitac
   return (
     <>
       {s.resposta && <p className="texto-livre">A papelaria respondeu: {s.resposta}</p>}
-      {lados.map((lado) => (
-        <div key={lado.nome} className="cartao" role="group" aria-label={lado.nome}>
-          <strong>{lado.nome}</strong>
-          {lado.itens.map((i) => (
-            <DadosDoItem key={i.id} item={i} />
-          ))}
-          <span>Total: {emReais(lado.total)}</span>
-          <span>Entrega prevista: {dia(lado.entrega)}</span>
-        </div>
-      ))}
+      <AntesEDepois
+        antes={{ itens: pedido.itens, total: s.totalAtual, entrega: dados.entregaPrevista }}
+        depois={{ itens: s.itensPropostos ?? [], total, entrega: s.novaEntrega ?? dados.entregaPrevista }}
+      />
       <p>O sinal já combinado não muda; a diferença vai para o saldo.</p>
       <Falha texto={falha} />
       <div className="acoes">
@@ -120,7 +114,7 @@ function Proposta({ pedido, solicitacao: s, mudou }: { pedido: Pedido; solicitac
         aoConfirmar={() => responder(decisao!)}
         aoFechar={() => setDecisao(null)}
       >
-        <p>{decisao ? `O pedido passa a ser o da proposta, com total de ${emReais(lados[1].total)}. Não dá para desfazer.` : 'O pedido continua como estava e esta solicitação é encerrada.'}</p>
+        <p>{decisao ? `O pedido passa a ser o da proposta, com total de ${emReais(total)}. Não dá para desfazer.` : 'O pedido continua como estava e esta solicitação é encerrada.'}</p>
       </DialogoConfirmacao>
     </>
   )

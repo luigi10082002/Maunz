@@ -212,7 +212,7 @@ public sealed class PedidoFluxoRotas : IRotas
 
         var vigente = await VigenteAsync(banco, pedido, ct);
         // O consumo entra antes de a versão ser marcada como aceita: depois disso o banco não deixa incluir.
-        await GravarConsumoAsync(banco, vigente, ct);
+        await GravarConsumoAsync(banco, vigente.Itens, ct);
         await banco.SaveChangesAsync(ct);
 
         var historico = pedido.MudarSituacao(StatusPedido.AguardandoSinal, QuemMuda.Papeleiro, condicoes, usuario.Id, agora).Historico;
@@ -281,14 +281,14 @@ public sealed class PedidoFluxoRotas : IRotas
         return falta > 0 ? $"{motivo}: faltam R$ {falta.ToString("N2", System.Globalization.CultureInfo.GetCultureInfo("pt-BR"))}." : null;
     }
 
-    private static async Task GravarConsumoAsync(MaunzDbContext banco, PedidoVersao versao, CancellationToken ct)
+    internal static async Task GravarConsumoAsync(MaunzDbContext banco, IReadOnlyCollection<ItemVersao> itens, CancellationToken ct)
     {
-        var modelos = versao.Itens.Select(i => i.ModeloId).ToList();
+        var modelos = itens.Select(i => i.ModeloId).ToList();
         var fichas = (await (from f in banco.Fichas
                              join i in banco.FichaItens on f.Id equals i.FichaId
                              where f.Vigente && modelos.Contains(f.ModeloId)
                              select new { f.ModeloId, Linha = i }).AsNoTracking().ToListAsync(ct)).ToLookup(x => x.ModeloId, x => x.Linha);
-        var consumos = versao.Itens.Select(i => (i.Id, Insumos: Consumo.Do(i, fichas[i.ModeloId]))).ToList();
+        var consumos = itens.Select(i => (i.Id, Insumos: Consumo.Do(i, fichas[i.ModeloId]))).ToList();
         var usados = consumos.SelectMany(c => c.Insumos.Keys).ToList();
         // O insumo excluído depois de entrar na ficha continua tendo custo.
         var custos = await banco.Insumos.IgnoreQueryFilters().Where(i => usados.Contains(i.Id)).ToDictionaryAsync(i => i.Id, i => i.CustoUnitario, ct);

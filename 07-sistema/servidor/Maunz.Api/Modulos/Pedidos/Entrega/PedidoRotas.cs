@@ -255,8 +255,8 @@ public sealed class PedidoRotas : IRotas
     }
 
     /// <summary>Monta cada peça com o catálogo de agora; o que não der vira erro em <c>itens[n]</c>.</summary>
-    private static async Task<List<ItemVersao>> MontarAsync(MaunzDbContext banco, FotosDoPedido fotos, List<ItemEntrada> pedidos, Dictionary<Guid, ItemVersao> gravados,
-        ValidationResult validacao, CancellationToken ct)
+    internal static async Task<List<ItemVersao>> MontarAsync(MaunzDbContext banco, FotosDoPedido fotos, List<ItemEntrada> pedidos, Dictionary<Guid, ItemVersao> gravados,
+        ValidationResult validacao, CancellationToken ct, bool manterIguais = false)
     {
         var catalogos = new CatalogoDosItens(banco);
         var itens = new List<ItemVersao>();
@@ -272,7 +272,7 @@ public sealed class PedidoRotas : IRotas
             // O mesmo para os textos: sem "itens" ficam os gravados; lista vazia apaga.
             var textosMantidos = gravado is not null && pedida.Personalizacao?.Itens is null;
             if (textosMantidos) personalizacao = personalizacao with { Itens = PersonalizacaoGravada.Ler(gravado!.Personalizacao).Itens };
-            if (gravado is not null && await ContinuaForaAsync(catalogos, gravado, pedida, personalizacao, ct))
+            if (gravado is not null && await FicaComoEstaAsync(catalogos, gravado, pedida, personalizacao, manterIguais, ct))
             {
                 itens.Add(gravado.Repetir(sequencia));
                 continue;
@@ -300,17 +300,17 @@ public sealed class PedidoRotas : IRotas
     }
 
     /// <summary>
-    /// Item que já não vale e veio sem mudança: fica como está, para não travar o resto do rascunho
-    /// (senão, com dois itens assim, não daria nem para remover um).
+    /// Item que veio sem mudança fica com a cópia e o preço que tinha quando já não vale, para não travar o resto do rascunho
+    /// (senão, com dois itens assim, não daria nem para remover um), e sempre na alteração de pedido fechado.
     /// </summary>
-    private static async Task<bool> ContinuaForaAsync(CatalogoDosItens catalogos, ItemVersao gravado, ItemEntrada pedida,
-        PersonalizacaoGravada personalizacao, CancellationToken ct)
+    private static async Task<bool> FicaComoEstaAsync(CatalogoDosItens catalogos, ItemVersao gravado, ItemEntrada pedida,
+        PersonalizacaoGravada personalizacao, bool manterIguais, CancellationToken ct)
     {
         var agora = await catalogos.AvaliarAsync(gravado, ct);
-        return agora.Motivo is not null
+        return (manterIguais || agora.Motivo is not null)
             && pedida.ModeloId == gravado.ModeloId
             && pedida.Quantidade == gravado.Quantidade
-            && (pedida.Opcoes ?? []).ToHashSet().SetEquals(gravado.Opcoes.Select(o => o.OpcaoId).Where(o => !agora.Fixas.Contains(o)))
+            && (pedida.Opcoes ?? []).Where(o => !agora.Fixas.Contains(o)).ToHashSet().SetEquals(gravado.Opcoes.Select(o => o.OpcaoId).Where(o => !agora.Fixas.Contains(o)))
             && personalizacao.SemTextosVazios().MesmoConteudo(PersonalizacaoGravada.Ler(gravado.Personalizacao));
     }
 

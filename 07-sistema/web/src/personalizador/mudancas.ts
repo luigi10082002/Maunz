@@ -1,10 +1,9 @@
-// O que o cliente mudou no personalizador vira o texto da solicitação: a API de alteração leva texto e imagens.
+// O que o cliente mudou no personalizador, em texto: é o resumo que acompanha os itens na solicitação.
 import type { Modelo, Pedido } from '../api/cliente'
-import type { Face, Fundos } from './fotos'
-import { selecionadas, type Escolhas } from './regras'
+import type { Estado } from './alteracao'
+import type { Face } from './fotos'
+import { selecionadas } from './regras'
 import type { Texto } from './textos'
-
-type Estado = { escolhas: Escolhas; quantidade: number; textos: Texto[]; fundos: Fundos }
 
 const escritos = (textos: Texto[]) => textos.filter((t) => t.conteudo.trim()).map((t) => `"${t.conteudo}"`).join(' / ') || 'nenhum'
 

@@ -22,6 +22,11 @@ public sealed class Solicitacao(Guid pedidoId, Guid versaoBaseId, TipoSolicitaca
     public DateTimeOffset? RespondidoEm { get; private set; }
     public DateTimeOffset CriadoEm { get; private set; } = criadoEm;
 
+    /// <summary>jsonb: os itens que o cliente montou para a alteração; nulo quando o pedido é só em texto.</summary>
+    public string? Itens { get; private set; }
+
+    public void PedirItens(string itens) => Itens = itens;
+
     /// <summary>Espera o papeleiro ou o cliente (o mesmo filtro do índice único no banco).</summary>
     public bool Aberta => Status is StatusSolicitacao.Pendente or StatusSolicitacao.AguardandoCliente;
 

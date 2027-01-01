@@ -176,6 +176,8 @@ Todo pacote: branch `sprint/s12-front`, PR próprio, testes no celular e no comp
 ### P13 · Avaliar solicitação de alteração
 `modulo:pedidos`, `tipo:historia`. Antes e depois, diferença de preço, alerta de insumos comprados (RN131), aceitar, negar ou propor.
 
+**Feito (01/01/2027, versão 1.81).** Decisões propostas: RN175 e RN176; seção em "Avaliar pedido", também para o cancelamento; sem prévia de preço do servidor para itens refeitos pela papelaria. BUG30 corrigido.
+
 Complemento de servidor (proposto, BUG30): `solicitacao.itens` (jsonb com `versao_formato`) e `itens` opcional na criação da solicitação; `itens` opcional na resposta, que monta a versão proposta com eles, recalcula preço e consumo e sempre espera o cliente. A tela do papeleiro abre o personalizador com os itens pedidos.
 
 - CA241: Dada uma solicitação com compra já feita, quando o papeleiro avalia, então o alerta aparece antes das ações. Testes: `alerta_compra_antes_da_resposta`, `propor_preco_e_prazo`.

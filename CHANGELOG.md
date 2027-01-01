@@ -130,3 +130,5 @@ Cada pacote de alterações entra aqui, do mais novo para o mais antigo, com a s
 - Documento 1.79: Sprint 12, P11.
 - S12 P12 (#104): telas Pedidos e Avaliar pedido da equipe (filtros, 3D, qualidade das fotos, aceitar, devolver, cancelar, comentários e envio do rascunho de balcão ou WhatsApp) e `de`/`ate` em `GET /api/v1/pedidos`.
 - Documento 1.80: Sprint 12, P12.
+- S12 P13 (#105): avaliação da solicitação de alteração pela papelaria, `itens` na solicitação e na resposta (migração `ItensDaSolicitacao`), antes e depois para o cliente e correção do BUG30.
+- Documento 1.81: Sprint 12, P13.

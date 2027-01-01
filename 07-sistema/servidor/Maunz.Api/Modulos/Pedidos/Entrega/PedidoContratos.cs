@@ -169,13 +169,25 @@ public sealed class ItensValidador : AbstractValidator<ItensEntrada>
 }
 
 /// <summary>O que o cliente quer mudar no pedido fechado. <c>Arquivos</c>: imagens de referência já enviadas por quem solicita.</summary>
-public sealed record SolicitacaoEntrada(string? Descricao, int? Versao = null, List<Guid>? Arquivos = null);
+/// <summary><c>Itens</c>: a lista inteira do pedido como o cliente quer que fique, montada no personalizador (como no rascunho).</summary>
+public sealed record SolicitacaoEntrada(string? Descricao, int? Versao = null, List<Guid>? Arquivos = null, List<ItemEntrada>? Itens = null);
+
+/// <summary>O jsonb <c>solicitacao.itens</c>.</summary>
+public sealed record ItensDaSolicitacao(List<ItemEntrada> Itens, [property: JsonPropertyName("versao_formato")] int VersaoFormato = 1)
+{
+    public string Escrever() => JsonSerializer.Serialize(this, JsonSerializerOptions.Web);
+
+    public static List<ItemEntrada>? Ler(string? gravado) =>
+        gravado is null ? null : JsonSerializer.Deserialize<ItensDaSolicitacao>(gravado, JsonSerializerOptions.Web)!.Itens;
+}
 
 /// <summary>
 /// <c>Decisao</c> é "aceitar" ou "negar". Negar exige a <c>Resposta</c> (motivo). Ao aceitar uma alteração,
-/// <c>NovoTotal</c> ou <c>NovaEntrega</c> fazem a proposta esperar o cliente.
+/// <c>NovoTotal</c>, <c>NovaEntrega</c> ou <c>Itens</c> fazem a proposta esperar o cliente. Sem <c>Itens</c>, valem os
+/// pedidos na solicitação.
 /// </summary>
-public sealed record RespostaEntrada(string? Decisao, string? Resposta = null, decimal? NovoTotal = null, DateOnly? NovaEntrega = null, int? Versao = null);
+public sealed record RespostaEntrada(string? Decisao, string? Resposta = null, decimal? NovoTotal = null, DateOnly? NovaEntrega = null, int? Versao = null,
+    List<ItemEntrada>? Itens = null);
 
 public sealed record ConfirmacaoEntrada(bool? Confirma, int? Versao = null);
 
@@ -186,11 +198,14 @@ public sealed record ComentarioEntrada(string? Texto);
 
 /// <summary>
 /// <c>VersaoPedido</c> é a versão para a próxima gravação no pedido. <c>AlertaCompra</c>: já houve compra de insumos para o
-/// pedido (UC10); só a papelaria recebe, o cliente vê nulo. <c>ItensPropostos</c>: só na proposta que espera o cliente.
+/// pedido (UC10); só a papelaria recebe, o cliente vê nulo. <c>ItensPropostos</c>: os da proposta que espera o cliente ou, na
+/// pendente, os pedidos montados com o catálogo de agora, com o total em <c>NovoTotal</c> (nulos se já não dá para montar).
+/// <c>ItensPedidos</c>: só na pendente com itens, como o cliente os mandou.
 /// </summary>
 public sealed record SolicitacaoResposta(Guid Id, Guid PedidoId, string Tipo, string Situacao, string? Descricao, decimal TotalAtual, decimal? NovoTotal,
     DateOnly? NovaEntrega, string? Resposta, DateTimeOffset CriadoEm, DateTimeOffset? RespondidoEm, int VersaoPedido, IReadOnlyList<Guid> Arquivos,
-    bool? AlertaCompra = null, IReadOnlyList<ItemResposta>? ItensPropostos = null);
+    bool? AlertaCompra = null, IReadOnlyList<ItemResposta>? ItensPropostos = null,
+    IReadOnlyList<ItemEntrada>? ItensPedidos = null);
 
 /// <summary><c>Solicitacao</c> preenchida: o pedido já estava fechado e o cancelamento espera a resposta.</summary>
 public sealed record CancelamentoResposta(PedidoResposta Pedido, SolicitacaoResposta? Solicitacao);

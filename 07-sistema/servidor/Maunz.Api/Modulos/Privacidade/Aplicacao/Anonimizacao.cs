@@ -142,7 +142,7 @@ public sealed class Anonimizacao(MaunzDbContext banco, Armazenamento armazenamen
             UPDATE item_versao SET personalizacao = jsonb_strip_nulls(jsonb_build_object('versao_formato', personalizacao->'versao_formato'))
             WHERE versao_id IN (SELECT id FROM pedido_versao WHERE pedido_id = ANY ({pedidos}));
             UPDATE comentario SET texto = {Removido} WHERE pedido_id = ANY ({pedidos});
-            UPDATE solicitacao SET descricao = NULL, resposta = CASE WHEN resposta IS NOT NULL THEN {Removido} END WHERE pedido_id = ANY ({pedidos});
+            UPDATE solicitacao SET descricao = NULL, itens = NULL, resposta = CASE WHEN resposta IS NOT NULL THEN {Removido} END WHERE pedido_id = ANY ({pedidos});
             UPDATE historico_status SET observacao = NULL WHERE observacao IS NOT NULL AND pedido_id = ANY ({pedidos});
             UPDATE recebimento SET motivo_estorno = {Removido}
             WHERE motivo_estorno IS NOT NULL AND conta_id IN (SELECT id FROM conta_receber WHERE pedido_id = ANY ({pedidos}));

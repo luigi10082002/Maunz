@@ -25,6 +25,11 @@ public sealed class ItemVersao
     public ItemVersao Repetir(short sequencia) => new(ModeloId, sequencia, Quantidade, ModeloCopia, Personalizacao, GrossuraMm, CorteElasticoMm, PrecoUnitario,
         Opcoes.Select(o => new ItemOpcao(o.ParteCodigo, o.OpcaoId, o.NomeOpcao, o.Acrescimo)));
 
+    /// <summary>A mesma peça, já com cópia e preço: o consumo congelado de uma vale para a outra.</summary>
+    public bool MesmaPeca(ItemVersao outra) => (ModeloId, Quantidade, ModeloCopia, Personalizacao, PrecoUnitario)
+        == (outra.ModeloId, outra.Quantidade, outra.ModeloCopia, outra.Personalizacao, outra.PrecoUnitario)
+        && Opcoes.Select(o => o.OpcaoId).ToHashSet().SetEquals(outra.Opcoes.Select(o => o.OpcaoId));
+
     public Guid Id { get; private set; } = Guid.CreateVersion7();
     public Guid VersaoId { get; private set; }
     public Guid ModeloId { get; private set; }
