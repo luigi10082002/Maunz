@@ -23,6 +23,11 @@ export type Comentario = components['schemas']['ComentarioResposta']
 export type Solicitacao = components['schemas']['SolicitacaoResposta']
 export type Cancelamento = components['schemas']['CancelamentoResposta']
 export type FormaAceita = components['schemas']['FormaAceitaResposta']
+export type CobrancaNaLista = components['schemas']['CobrancaNaListaResposta']
+export type Cobranca = components['schemas']['CobrancaResposta']
+export type Recebimento = components['schemas']['RecebimentoResposta']
+export type RecebimentoRegistrado = components['schemas']['RecebimentoRegistradoResposta']
+export type DevolucaoRegistrada = components['schemas']['DevolucaoRegistradaResposta']
 export type PedidoDeDados = components['schemas']['PedidoDeDadosResposta']
 export type Privacidade = components['schemas']['PrivacidadeResposta']
 
@@ -59,23 +64,26 @@ function mensagemDeEspera(status: number, retryAfter: string | null): string {
 export const SESSAO_ACABOU = 'maunz:sessao-acabou'
 export const avisarSessaoAcabou = () => window.dispatchEvent(new Event(SESSAO_ACABOU))
 
-/** Chama a API com o token (vazio nas rotas públicas); devolve o JSON (ou nada, no 204) e lança ErroDaApi nas falhas. */
-export async function chamar<T>(token: string, metodo: string, caminho: string, corpo?: unknown, sinal?: AbortSignal): Promise<T> {
-  const resposta = await pedir(token, metodo, caminho, corpo, sinal)
+/**
+ * Chama a API com o token (vazio nas rotas públicas); devolve o JSON (ou nada, no 204) e lança ErroDaApi nas falhas.
+ * `chave` vai no Idempotency-Key, para o que não pode ser gravado duas vezes.
+ */
+export async function chamar<T>(token: string, metodo: string, caminho: string, corpo?: unknown, sinal?: AbortSignal, chave?: string): Promise<T> {
+  const resposta = await pedir(token, metodo, caminho, corpo, sinal, chave)
   return resposta.status === 204 ? (undefined as T) : resposta.json()
 }
 
 /** Um arquivo protegido pelo token, que um link comum não abriria. */
 export const baixar = async (token: string, caminho: string, metodo = 'GET') => (await pedir(token, metodo, caminho)).blob()
 
-async function pedir(token: string, metodo: string, caminho: string, corpo?: unknown, sinal?: AbortSignal): Promise<Response> {
+async function pedir(token: string, metodo: string, caminho: string, corpo?: unknown, sinal?: AbortSignal, chave?: string): Promise<Response> {
   let resposta: Response
   const formulario = corpo instanceof FormData // o navegador põe o Content-Type com o separador
   try {
     resposta = await fetch(`${config.apiUrl}${caminho}`, {
       method: metodo,
       signal: sinal,
-      headers: { ...(token ? { Authorization: `Bearer ${token}` } : {}), ...(corpo === undefined || formulario ? {} : { 'Content-Type': 'application/json' }) },
+      headers: { ...(token ? { Authorization: `Bearer ${token}` } : {}), ...(corpo === undefined || formulario ? {} : { 'Content-Type': 'application/json' }), ...(chave ? { 'Idempotency-Key': chave } : {}) },
       body: corpo === undefined ? undefined : formulario ? corpo : JSON.stringify(corpo),
     })
   } catch (erro) {

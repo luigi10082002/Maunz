@@ -196,6 +196,8 @@ Complemento de servidor (proposto): `PATCH /api/v1/pedidos/{id}/entrega-prevista
 
 - CA243: Dado um recebimento enviado duas vezes (toque duplo ou nova tentativa), quando o servidor responde, então há um só lançamento e a tela mostra o saldo novo. Testes: `toque_duplo_um_recebimento`, `estorno_pede_motivo`.
 
+**Feito (01/01/2027, versão 1.83).** Só a web: `/cobrancas` e `/cobrancas/:pedidoId`. Decisões propostas: em aberto junta vencidas e a vencer; sem filtro por cliente; número e nome vêm da lista; valor diferente confirmado pelo 422, com a mesma chave; devolução só com excedente ou pedido cancelado; "Abrir o pedido" só para o papeleiro.
+
 ### P16 · Compras
 `modulo:compras`, `tipo:historia`. O que comprar, montar, enviar, copiar para o WhatsApp, receber tudo ou parte, "compra já recebida" (criar, enviar, receber) e embalagem no insumo.
 

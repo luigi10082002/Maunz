@@ -280,3 +280,54 @@ test('fila_ordem_na_tela, ficha_baixa_pdf e iniciar_confirma_baixa', async ({ pa
   await conferir(page, 'pedido-remarcado')
   expect(erros).toEqual([])
 })
+
+/** Pedido aceito, com os termos aceitos e nada pago. */
+async function aceito(page: Page) {
+  const pedido = await enviar(page, await rascunho(page))
+  expect((await api(page, 'POST', `/api/v1/pedidos/${pedido.id}/aceite`, { prazoProducaoDias: 10, versao: pedido.versao })).status).toBe(200)
+  const termos = (await api(page, 'GET', `/api/v1/pedidos/${pedido.id}/termos`)).corpo
+  expect((await api(page, 'POST', `/api/v1/pedidos/${pedido.id}/termos/aceite`, { versao: termos.versao })).status).toBe(200)
+  return pedido
+}
+
+const recebimentos = (pedido: { id: string }) =>
+  sql(`SELECT count(*), count(*) FILTER (WHERE r.estornado_em IS NOT NULL) FROM recebimento r JOIN conta_receber c ON c.id = r.conta_id WHERE c.pedido_id = '${pedido.id}'`)
+
+// CA243.
+test('toque_duplo_um_recebimento', async ({ page }) => {
+  await entrar(page, 'papeleiro.dev')
+  const pedido = await aceito(page)
+  await page.getByRole('navigation', { name: 'Principal' }).getByRole('link', { name: 'Cobranças' }).click()
+  await page.getByRole('link', { name: `Sinal do pedido ${pedido.numero}` }).click()
+  await page.getByRole('button', { name: 'Registrar recebimento do sinal' }).click()
+  await page.getByLabel('Valor recebido (R$)').fill('10,00')
+  await page.getByLabel('Forma de pagamento').selectOption('pix')
+  await page.getByRole('button', { name: 'Registrar', exact: true }).dblclick()
+  // Menos que o sinal: o servidor pede confirmação, e o toque duplo nela também grava uma vez só.
+  await page.getByRole('dialog').getByRole('button', { name: 'Registrar assim' }).dblclick()
+  await expect(page.getByText('registrado.')).toBeVisible()
+  await expect(page.getByRole('list', { name: 'Recebimentos do sinal' }).getByRole('listitem')).toHaveCount(1)
+  await expect(page.getByRole('region', { name: 'Saldo do pedido' })).toContainText('10,00')
+  expect(recebimentos(pedido)).toBe('1|0')
+  await conferir(page, 'cobrancas-pagamentos')
+  await page.getByRole('link', { name: 'Voltar para as cobranças' }).click()
+  await expect(page.getByRole('link', { name: `Sinal do pedido ${pedido.numero}` })).toBeVisible()
+  await conferir(page, 'cobrancas-lista')
+})
+
+// CA243.
+test('estorno_pede_motivo', async ({ page }) => {
+  await entrar(page, 'papeleiro.dev')
+  const pedido = await comSinalPago(page)
+  await page.goto(`/cobrancas/${pedido.id}`)
+  await page.getByRole('button', { name: /^Estornar/ }).click()
+  const dialogo = page.getByRole('dialog')
+  await dialogo.getByRole('button', { name: 'Estornar' }).click()
+  await expect(dialogo.getByText('Informe o motivo do estorno.')).toBeVisible()
+  expect(recebimentos(pedido)).toBe('1|0')
+  await dialogo.getByLabel('Motivo do estorno').fill('Lançado no pedido errado')
+  await dialogo.getByRole('button', { name: 'Estornar' }).click()
+  await expect(page.getByText('Estornado: não conta.')).toBeVisible()
+  await expect(page.getByText('Situação do pedido: Aguardando sinal')).toBeVisible()
+  expect(recebimentos(pedido)).toBe('1|1')
+})

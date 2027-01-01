@@ -25,6 +25,7 @@ it.each([
   ['/clientes/novo', 'papeleiro', 'Salvar'],
   ['/pedidos', 'papeleiro', 'Pedido 1'],
   ['/producao', 'papeleiro', 'Entrega atrasada.'],
+  ['/cobrancas', 'financeiro', 'Nenhuma cobrança com este filtro.'],
   ['/pedidos', 'cliente', 'Você não tem acesso a esta tela.'],
   ['/meus-pedidos', 'cliente', 'Confira o resumo e envie'],
 ])('axe_telas_base: %s (%s)', async (caminho, papel, esperado) => {

@@ -34,6 +34,12 @@ Definido pelo usuário em 20/12/2026: uma sprint por módulo do ERP (ordem no ca
 - **Cada pacote de alterações** (uma issue ou um grupo pequeno): branch `sprint/sN-modulo`, commits que citam a issue (`#n`) e um *pull request* para `main` com `Closes #n`, usando `.github/pull_request_template.md`. Só entra em `main` com o GitHub Actions verde e o QA de acordo; cumpridas essas duas condições, a sessão principal faz o merge sem pedir de novo (autorizado pelo usuário em 20/12/2026).
 - **Registro:** cada pacote entra no `CHANGELOG.md` e numa nova versão do documento.
 - **Fim da sprint:** quando o último pacote entra em `main` (GitHub Actions verde e QA de acordo), a sessão principal cria a etiqueta `marco-AAAA-MM-DD` e fecha o milestone sem pedir de novo (autorizado pelo usuário em 31/12/2026). A revisão com o usuário vem depois, sem bloquear a próxima sprint.
+- **Limpeza do Docker (definido pelo usuário em 01/01/2027):** ao fim de cada sprint e de cada defeito (BUG) corrigido, depois do merge, a sessão principal limpa o que os testes deixaram, sem pedir de novo:
+  - contêineres de teste parados (rótulo `org.testcontainers`): `docker ps -aq -f label=org.testcontainers -f status=exited | xargs -r docker rm -v`;
+  - volumes anônimos soltos (nome de 64 caracteres hexadecimais): `docker volume ls -qf dangling=true | grep -E '^[0-9a-f]{64}$' | xargs -r docker volume rm`;
+  - volumes de ambientes montados a partir de cópias (prefixo `qa_` ou `dev_`) e as cópias de `07-sistema` no scratchpad;
+  - nunca apagar volumes com nome do ambiente de dev (`07-sistema_*`) nem de outros projetos, nem imagens;
+  - registrar no relatório quanto espaço foi liberado (`docker system df` antes e depois).
 
 ## Equipe de subagentes
 
