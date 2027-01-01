@@ -15,6 +15,7 @@ Desde 31/12/2026 a etiqueta e o fechamento do milestone saem junto com o último
 
 ## Para a sprint de front
 
+- S12 P18: nova despesa sem `Idempotency-Key` (dívida, 10.6: a tela relê e avisa; a duplicada se cancela antes de paga); editar conta e categoria foi para o P18b (#132); QA não testou os filtros de vencimento de/até nem mediu alvos fora da lista.
 - S12 P17: a chave do lançamento vale só com o formulário aberto (se a resposta se perder e a pessoa voltar, conferir o extrato antes de relançar); estorno sem `Idempotency-Key` (a rota não aceita); chunk do build acima de 500 kB; sem teste de teclado nem medição do RNF03; CA78 no celular teve um timeout no login uma vez (instabilidade).
 - S12 P16: o andamento da "compra já recebida" fica no `localStorage` sem o usuário (outro login no mesmo aparelho vê o aviso); a busca da compra perdida olha só as 20 mais recentes do fornecedor. BUG31 registrado (`textos.spec` local).
 - S12 P15: falta um e2e próprio de cobranças no repositório (o roteiro do QA ficou fora); nenhuma forma do seed tem parcelas > 1; Esc do diálogo de estorno não conferido no navegador; `textos.spec` falhou uma vez por 429 do limite de pedidos do papeleiro (instabilidade de ambiente).
@@ -124,8 +125,9 @@ A lista completa e detalhada dos defeitos, com códigos BUG01 em diante, fica em
 | S12 | P14 | #106 | Pronto (PR #128) | 8d31356 |
 | S12 | P15 | #107 | Pronto (PR #129) | 0250f6a |
 | S12 | P16 | #108 | Pronto (PR #130) | 6483e9d |
-| S12 | P17 | #109 | Em revisão (PR) | |
-| S12 | P18 | #110 | A fazer | |
+| S12 | P17 | #109 | Pronto (PR #131) | ce296c6 |
+| S12 | P18 | #110 | Em revisão (PR) | |
+| S12 | P18b | #132 | A fazer | |
 | S12 | P19 | #111 | A fazer | |
 | S12 | P20 | #112 | A fazer | |
 | S12 | P21 | #113 | A fazer | |
