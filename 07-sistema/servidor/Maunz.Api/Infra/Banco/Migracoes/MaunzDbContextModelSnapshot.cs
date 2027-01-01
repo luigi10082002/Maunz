@@ -2797,6 +2797,13 @@ namespace Maunz.Api.Infra.Banco.Migracoes
                         .HasColumnType("text")
                         .HasColumnName("texto_confirmacao");
 
+                    b.Property<string>("TextoPrivacidade")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("text")
+                        .HasDefaultValue("")
+                        .HasColumnName("texto_privacidade");
+
                     b.Property<string>("TextoTermos")
                         .IsRequired()
                         .ValueGeneratedOnAdd()

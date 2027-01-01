@@ -47,6 +47,19 @@ public sealed class CopiaDosDadosTestes(BancoFixture banco, MinioFixture minio) 
 
     public async Task DisposeAsync() => await _api.DisposeAsync();
 
+    [Fact]
+    public async Task Lista_so_os_meus_pedidos_de_dados()
+    {
+        var meu = await PedirAsync(_ana);
+        await PedirAsync(_bia);
+
+        var lista = await _ana.GetFromJsonAsync<PedidoDeDadosResposta[]>(Meus);
+
+        Assert.Equal([meu.Id], lista!.Select(p => p.Id));
+        var semConfirmar = _api.ClienteCom(GeradorDeToken.Gerar(Guid.NewGuid(), "Caio", "caio@exemplo.com", "cliente"));
+        Assert.Equal(HttpStatusCode.Forbidden, (await semConfirmar.GetAsync(Meus)).StatusCode);
+    }
+
     private static async Task<Guid> FotoAsync(HttpClient quem)
     {
         using var preta = Image.Black(40, 30, bands: 3);

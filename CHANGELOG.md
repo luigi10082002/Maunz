@@ -126,3 +126,5 @@ Cada pacote de alterações entra aqui, do mais novo para o mais antigo, com a s
 - Documento 1.64: Sprint 11, P1.
 - S11 P2 (#87): relatório de vendas, custo e margem no servidor (`GET /api/v1/relatorios/vendas`, por dia, semana, mês ou modelo), com a mesma conta de vendas do painel.
 - Documento 1.65: Sprint 11, P2.
+- S12 P11 (#103): tela Minha conta (cópia, exclusão e política de privacidade), `GET /api/v1/eu/dados`, `GET /api/v1/papelaria/privacidade`, coluna `texto_privacidade` e correção do BUG01 (409 no e-mail já usado).
+- Documento 1.79: Sprint 12, P11.

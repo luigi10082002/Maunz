@@ -75,6 +75,42 @@ public sealed class EuTestes(BancoFixture banco) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task mesmo_email_outro_sub_nao_da_500()
+    {
+        var antiga = _api.ClienteCom(GeradorDeToken.GerarCliente(Guid.NewGuid(), "Ana", "ana@exemplo.com"));
+        var nova = Guid.NewGuid();
+        var outra = _api.ClienteCom(GeradorDeToken.GerarCliente(nova, "Outra", "ANA@exemplo.com"));
+        Assert.Equal(HttpStatusCode.OK, (await antiga.GetAsync("/api/v1/eu")).StatusCode);
+
+        foreach (var caminho in new[] { "/api/v1/eu", "/api/v1/eu/dados" })
+        {
+            var resposta = await outra.GetAsync(caminho);
+
+            Assert.Equal(HttpStatusCode.Conflict, resposta.StatusCode);
+            Assert.Equal("application/problem+json", resposta.Content.Headers.ContentType?.MediaType);
+            Assert.Contains("Entre pela forma que usou antes", (await resposta.Content.ReadFromJsonAsync<Microsoft.AspNetCore.Mvc.ProblemDetails>())!.Title);
+        }
+        Assert.Equal(0, await _api.NoBancoAsync(b => b.Usuarios.CountAsync(u => u.KeycloakSub == nova))); // nada vinculado
+        Assert.Equal(HttpStatusCode.OK, (await antiga.GetAsync("/api/v1/eu")).StatusCode);
+    }
+
+    [Fact]
+    public async Task Politica_de_privacidade_e_publica_e_a_papelaria_escreve()
+    {
+        var anonimo = _api.CreateClient();
+        Assert.Equal("", (await anonimo.GetFromJsonAsync<PrivacidadeResposta>("/api/v1/papelaria/privacidade"))!.Texto);
+        var papeleiro = _api.ClienteCom(GeradorDeToken.Gerar(Guid.NewGuid(), "Beto", "beto@exemplo.com", "papeleiro"));
+        var p = (await papeleiro.GetFromJsonAsync<PapelariaResposta>("/api/v1/papelaria"))!;
+
+        var salvo = await papeleiro.PatchAsJsonAsync("/api/v1/papelaria", new PapelariaEntrada("P", null, 50m, null, 5, 3, "ok", p.Versao,
+            TextoPrivacidade: "  Guardamos <b>pouco</b>.\r\nFim. "));
+
+        Assert.Equal(HttpStatusCode.OK, salvo.StatusCode);
+        Assert.Equal("Guardamos <b>pouco</b>.\nFim.", (await anonimo.GetFromJsonAsync<PrivacidadeResposta>("/api/v1/papelaria/privacidade"))!.Texto);
+        Assert.Equal(p.VersaoTermos, (await salvo.Content.ReadFromJsonAsync<PapelariaResposta>())!.VersaoTermos); // não são os termos
+    }
+
+    [Fact]
     public async Task Token_sem_email_devolve_400_em_problem_details()
     {
         var cliente = _api.ClienteCom(GeradorDeToken.Gerar(Guid.NewGuid(), "Ana", null, "cliente"));

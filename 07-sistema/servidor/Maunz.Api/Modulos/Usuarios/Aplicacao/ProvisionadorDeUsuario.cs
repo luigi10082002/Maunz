@@ -1,11 +1,15 @@
 using System.Security.Claims;
 using Maunz.Api.Infra.Banco;
+using Maunz.Api.Infra.Entrega;
 using Maunz.Api.Modulos.Usuarios.Dominio;
 using Microsoft.EntityFrameworkCore;
 
 namespace Maunz.Api.Modulos.Usuarios.Aplicacao;
 
 public sealed class TokenInvalidoException(string mensagem) : Exception(mensagem);
+
+/// <summary>BUG01: o e-mail já é de outro <c>sub</c>. Ligar as contas sozinho permitiria tomar a conta alheia: a pessoa usa a forma antiga.</summary>
+public sealed class EmailJaTemContaException() : Exception("Este e-mail já tem conta. Entre pela forma que usou antes.");
 
 public sealed class ContaExcluidaException() : Exception("Os dados desta conta foram excluídos.");
 
@@ -30,7 +34,14 @@ public sealed class ProvisionadorDeUsuario(MaunzDbContext banco, TimeProvider re
             // Duas primeiras chamadas ao mesmo tempo: a outra criou a linha. Tenta de novo, agora só atualizando.
             // Se o erro era outro, a segunda tentativa falha de novo e o erro sobe.
             banco.ChangeTracker.Clear();
-            return await SincronizarAsync(sub, nome, email, papeis, ct);
+            try
+            {
+                return await SincronizarAsync(sub, nome, email, papeis, ct);
+            }
+            catch (DbUpdateException erro) when (Respostas.ViolouIndice(erro, "usuario_email_unico"))
+            {
+                throw new EmailJaTemContaException();
+            }
         }
     }
 

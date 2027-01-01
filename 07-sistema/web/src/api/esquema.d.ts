@@ -38,6 +38,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/papelaria/privacidade": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A política de privacidade da papelaria, texto livre; vazia se não foi publicada. */
+        get: operations["ObterPoliticaDePrivacidade"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/formas-pagamento/aceitas": {
         parameters: {
             query?: never;
@@ -1381,7 +1398,8 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /** Os últimos pedidos de dados do próprio cliente, o mais novo primeiro. 403 sem o e-mail confirmado. */
+        get: operations["ListarMeusPedidosDeDados"];
         put?: never;
         /** Pede a cópia (tipo "copia", já atendida) ou a exclusão ("exclusao", pendente) dos próprios dados. */
         post: operations["PedirMeusDados"];
@@ -2777,6 +2795,7 @@ export interface components {
             versao?: null | number | string;
             fuso?: null | string;
             textoTermos?: null | string;
+            textoPrivacidade?: null | string;
         };
         PapelariaResposta: {
             nome: string;
@@ -2796,6 +2815,7 @@ export interface components {
             /** Format: uint32 */
             versao: number | string;
             textoTermos: string;
+            textoPrivacidade: string;
         };
         PapelDoModelo: {
             /** Format: uuid */
@@ -3002,6 +3022,9 @@ export interface components {
             prioridade: null | number | string;
             /** Format: int32 */
             versao?: null | number | string;
+        };
+        PrivacidadeResposta: {
+            texto: string;
         };
         ProblemDetails: {
             type?: null | string;
@@ -3256,6 +3279,15 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
         };
     };
     ObterGuardaDasFotos: {
@@ -3274,6 +3306,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["GuardaDasFotosResposta"];
+                };
+            };
+        };
+    };
+    ObterPoliticaDePrivacidade: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PrivacidadeResposta"];
                 };
             };
         };
@@ -9340,6 +9392,44 @@ export interface operations {
             };
             /** @description Not Found */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    ListarMeusPedidosDeDados: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PedidoDeDadosResposta"][];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };

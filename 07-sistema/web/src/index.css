@@ -8,7 +8,7 @@ h2 { font-size: var(--fs-titulo-2); }
 h3 { font-size: var(--fs-titulo-3); }
 ul { padding-left: 1.25rem; }
 a { color: var(--cor-marca-forte); }
-.voltar { display: inline-flex; align-items: center; min-height: var(--alvo-toque); }
+.voltar, .link-alvo { display: inline-flex; align-items: center; min-height: var(--alvo-toque); }
 a:focus-visible, button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-visible { outline: 3px solid var(--cor-acento-forte); outline-offset: 2px; }
 
 button, .botao { display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; min-height: var(--alvo-toque); min-width: var(--alvo-toque); padding: 0 calc(var(--espaco) * 2.5); font: inherit; font-weight: 700; color: var(--cor-superficie); background: var(--cor-marca-forte); border: 2px solid var(--cor-marca-forte); border-radius: var(--raio-botao); cursor: pointer; text-decoration: none; }

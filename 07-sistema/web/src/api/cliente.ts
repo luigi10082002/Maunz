@@ -22,6 +22,8 @@ export type Comentario = components['schemas']['ComentarioResposta']
 export type Solicitacao = components['schemas']['SolicitacaoResposta']
 export type Cancelamento = components['schemas']['CancelamentoResposta']
 export type FormaAceita = components['schemas']['FormaAceitaResposta']
+export type PedidoDeDados = components['schemas']['PedidoDeDadosResposta']
+export type Privacidade = components['schemas']['PrivacidadeResposta']
 
 /** Falha da API em Problem Details; `erros` traz as mensagens por campo (422 e 409 de repetido). */
 export class ErroDaApi extends Error {
@@ -58,6 +60,14 @@ export const avisarSessaoAcabou = () => window.dispatchEvent(new Event(SESSAO_AC
 
 /** Chama a API com o token (vazio nas rotas públicas); devolve o JSON (ou nada, no 204) e lança ErroDaApi nas falhas. */
 export async function chamar<T>(token: string, metodo: string, caminho: string, corpo?: unknown, sinal?: AbortSignal): Promise<T> {
+  const resposta = await pedir(token, metodo, caminho, corpo, sinal)
+  return resposta.status === 204 ? (undefined as T) : resposta.json()
+}
+
+/** Um arquivo protegido pelo token, que um link comum não abriria. */
+export const baixar = async (token: string, caminho: string) => (await pedir(token, 'GET', caminho)).blob()
+
+async function pedir(token: string, metodo: string, caminho: string, corpo?: unknown, sinal?: AbortSignal): Promise<Response> {
   let resposta: Response
   const formulario = corpo instanceof FormData // o navegador põe o Content-Type com o separador
   try {
@@ -80,7 +90,7 @@ export async function chamar<T>(token: string, metodo: string, caminho: string, 
     const mensagem = espera ? mensagemDeEspera(resposta.status, resposta.headers.get('Retry-After')) : util && problema?.title ? problema.title : mensagemPadrao(resposta.status)
     throw new ErroDaApi(resposta.status, mensagem, erros)
   }
-  return resposta.status === 204 ? (undefined as T) : resposta.json()
+  return resposta
 }
 
 export const obterEu = (token: string) => chamar<Eu>(token, 'GET', '/api/v1/eu')
