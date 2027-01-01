@@ -16,6 +16,8 @@ public sealed class Papelaria
     public string TextoConfirmacao { get; private set; } = "";
     /// <summary>Regras de cancelamento que o cliente aceita (RN63); vazio até a papelaria escrever.</summary>
     public string TextoTermos { get; private set; } = "";
+    /// <summary>Política de privacidade, texto livre; vazio enquanto não for publicada.</summary>
+    public string TextoPrivacidade { get; private set; } = "";
     public const string FusoPadrao = "America/Sao_Paulo";
 
     /// <summary>Fuso IANA em que a papelaria conta os dias.</summary>
@@ -28,7 +30,7 @@ public sealed class Papelaria
     public uint Versao { get; private set; }
 
     public void Atualizar(string nome, string? telefone, decimal percentualSinal, short? diasRetencaoFoto, short anosRetencaoFinanceiro,
-        short diasLembreteSinal, string textoConfirmacao, string fuso, string textoTermos)
+        short diasLembreteSinal, string textoConfirmacao, string fuso, string textoTermos, string textoPrivacidade)
     {
         // Texto novo é versão nova: quem ainda não pagou o sinal pode aceitar de novo (RN63).
         if (textoTermos != TextoTermos)
@@ -36,6 +38,7 @@ public sealed class Papelaria
             TextoTermos = textoTermos;
             VersaoTermos++;
         }
+        TextoPrivacidade = textoPrivacidade;
         Fuso = fuso;
         Nome = nome;
         Telefone = telefone;

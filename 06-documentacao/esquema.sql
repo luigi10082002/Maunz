@@ -51,6 +51,7 @@ CREATE TABLE papelaria (
   versao_termos smallint NOT NULL DEFAULT 1 CHECK (versao_termos > 0),
   texto_confirmacao text NOT NULL,
   texto_termos text NOT NULL DEFAULT '',
+  texto_privacidade text NOT NULL DEFAULT '',
   fuso varchar(60) NOT NULL DEFAULT 'America/Sao_Paulo',
   tema jsonb,
   logo_chave varchar(80)

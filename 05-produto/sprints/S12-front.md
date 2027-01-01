@@ -164,6 +164,8 @@ Todo pacote: branch `sprint/s12-front`, PR próprio, testes no celular e no comp
 
 - CA239: Dado um cliente com conta, quando pede cópia ou exclusão, então vê a situação do pedido e baixa o ZIP quando pronto; sem e-mail confirmado, vê como confirmar. Testes: `copia_baixa`, `exclusao_pendente`, `mesmo_email_outro_sub_nao_da_500`.
 
+**Feito (01/01/2027, versão 1.79).** Decisões propostas: `/minha-conta` só do cliente; nome e e-mail só para leitura; cópia já pedida mostra "Baixar ZIP" (gerado na hora); política em `papelaria.texto_privacidade`; BUG01 responde 409 sem vincular contas. A política também tem a página pública `/privacidade`, com link nas páginas iniciais (`privacidade_sem_login`).
+
 ### P12 · Pedidos e avaliação (equipe)
 `modulo:pedidos`, `tipo:historia`. Lista com filtros, 3D, escolhas, qualidade das fotos, aceitar com prazo, devolver, cancelar e lançar pedido de balcão ou WhatsApp.
 

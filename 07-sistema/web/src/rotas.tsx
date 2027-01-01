@@ -29,6 +29,10 @@ const MeuPedido = lazy(() => import('./paginas/MeuPedido').then((m) => ({ defaul
 
 const AlterarItem = lazy(() => import('./paginas/AlterarItem').then((m) => ({ default: m.AlterarItem })))
 
+const MinhaConta = lazy(() => import('./paginas/MinhaConta').then((m) => ({ default: m.MinhaConta })))
+
+const Politica = lazy(() => import('./paginas/MinhaConta').then((m) => ({ default: m.Politica })))
+
 const Aparencia = lazy(() => import('./paginas/Aparencia').then((m) => ({ default: m.Aparencia })))
 
 const Configuracoes = lazy(() => import('./paginas/Configuracoes').then((m) => ({ default: m.Configuracoes })))
@@ -36,6 +40,7 @@ const Configuracoes = lazy(() => import('./paginas/Configuracoes').then((m) => (
 const abertas: RouteObject[] = [
   { path: 'catalogo', element: <Catalogo /> },
   { path: 'catalogo/:id', element: <Montagem /> },
+  { path: 'privacidade', element: <Politica Titulo="h1" /> },
 ]
 
 const protegida = (area: Area, path: string, tela: ReactNode): RouteObject => ({ path, element: <Protegida area={area}>{tela}</Protegida> })
@@ -49,6 +54,7 @@ export const rotas: RouteObject[] = [
       protegida('meusPedidos', 'meus-pedidos', <MeusPedidos />),
       protegida('meusPedidos', 'meus-pedidos/:id', <MeuPedido />),
       protegida('meusPedidos', 'meus-pedidos/:id/alterar/:itemId', <AlterarItem />),
+      protegida('minhaConta', 'minha-conta', <MinhaConta />),
       protegida('clientes', 'clientes', <ListaClientes />),
       protegida('clientes', 'clientes/novo', <FormularioCliente />),
       protegida('clientes', 'clientes/:id', <FormularioCliente />),
@@ -103,6 +109,7 @@ function Inicio() {
         Olá, <strong>{eu.nome}</strong>
       </p>
       <p>{eu.email}</p>
+      <p><Link className="link-alvo" to="/privacidade">Privacidade</Link></p>
       <h2>Papéis</h2>
       <ul aria-label="Papéis">
         {eu.papeis.map((papel) => (

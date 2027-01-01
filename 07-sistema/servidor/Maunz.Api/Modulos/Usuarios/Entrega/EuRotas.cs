@@ -22,6 +22,7 @@ public sealed class EuRotas : IRotas
             .WithSummary("Pessoa autenticada: cria o usuário no primeiro acesso e devolve nome, e-mail e papéis.")
             .Produces<EuResposta>()
             .ProducesProblem(StatusCodes.Status400BadRequest)
-            .ProducesProblem(StatusCodes.Status401Unauthorized);
+            .ProducesProblem(StatusCodes.Status401Unauthorized)
+            .ProducesProblem(StatusCodes.Status409Conflict);
     }
 }

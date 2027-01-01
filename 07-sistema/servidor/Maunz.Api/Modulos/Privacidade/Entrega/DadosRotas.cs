@@ -53,6 +53,11 @@ public sealed class DadosRotas : IRotas
             .ProducesProblem(StatusCodes.Status409Conflict)
             .ProducesValidationProblem(StatusCodes.Status422UnprocessableEntity);
 
+        eu.MapGet("/", Meus)
+            .WithName("ListarMeusPedidosDeDados")
+            .WithSummary("Os últimos pedidos de dados do próprio cliente, o mais novo primeiro. 403 sem o e-mail confirmado.")
+            .Produces<PedidoDeDadosResposta[]>();
+
         eu.MapGet("/{id:guid}", Obter)
             .WithName("ObterPedidoDeDados")
             .WithSummary("Um pedido de dados do próprio cliente.")
@@ -163,8 +168,7 @@ public sealed class DadosRotas : IRotas
 
     private static async Task<IResult> Pedir(PedidoDeDadosEntrada corpo, MaunzDbContext banco, UsuarioAtual usuario, TimeProvider relogio, CancellationToken ct)
     {
-        if (usuario.ClienteId is not { } cliente)
-            return Results.Problem(title: "Confirme seu e-mail para pedir seus dados.", statusCode: StatusCodes.Status403Forbidden);
+        if (usuario.ClienteId is not { } cliente) return SemEmailConfirmado();
         if (corpo.Tipo is not (PedidoTitular.Copia or PedidoTitular.Exclusao)) return PedidoFluxoRotas.Campo("tipo", "O tipo é copia ou exclusao.");
         var agora = relogio.GetUtcNow();
         var pedido = corpo.Tipo == PedidoTitular.Copia
@@ -180,6 +184,17 @@ public sealed class DadosRotas : IRotas
         }
         return Results.Created($"/api/v1/eu/dados/{pedido.Id}", PedidoDeDadosResposta.De(pedido));
     }
+
+    private static async Task<IResult> Meus(MaunzDbContext banco, UsuarioAtual usuario, CancellationToken ct)
+    {
+        if (usuario.ClienteId is not { } cliente) return SemEmailConfirmado();
+        var pedidos = await banco.PedidosTitular.AsNoTracking().Where(p => p.ClienteId == cliente)
+            .OrderByDescending(p => p.PedidoEm).ThenByDescending(p => p.Id).Take(20).ToListAsync(ct);
+        return Results.Ok(pedidos.Select(PedidoDeDadosResposta.De).ToArray());
+    }
+
+    private static IResult SemEmailConfirmado() =>
+        Results.Problem(title: "Confirme seu e-mail para pedir seus dados.", statusCode: StatusCodes.Status403Forbidden);
 
     private static async Task<IResult> Obter(Guid id, MaunzDbContext banco, UsuarioAtual usuario, CancellationToken ct) =>
         await MeuAsync(banco, id, usuario, ct) is { } pedido ? Results.Ok(PedidoDeDadosResposta.De(pedido)) : NaoEncontrado();

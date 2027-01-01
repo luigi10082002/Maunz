@@ -24,6 +24,15 @@ public sealed class PapelariaRotas : IRotas
             .WithSummary("Por quantos dias depois da entrega as fotos ficam guardadas; nulo é sem prazo definido.")
             .Produces<GuardaDasFotosResposta>();
 
+        // Pública: a política se lê antes de criar a conta.
+        rotas.MapGet("/api/v1/papelaria/privacidade", async (MaunzDbContext banco, CancellationToken ct) =>
+                Results.Ok(new PrivacidadeResposta(await banco.Papelarias.Select(p => p.TextoPrivacidade).SingleAsync(ct))))
+            .AllowAnonymous()
+            .WithTags("Papelaria")
+            .WithName("ObterPoliticaDePrivacidade")
+            .WithSummary("A política de privacidade da papelaria, texto livre; vazia se não foi publicada.")
+            .Produces<PrivacidadeResposta>();
+
         var grupo = rotas.MapGroup("/api/v1/papelaria")
             .WithTags("Papelaria")
             .RequireAuthorization("papeleiro")
@@ -59,7 +68,7 @@ public sealed class PapelariaRotas : IRotas
 
         papelaria.Atualizar(dados.Nome!, dados.Telefone, dados.PercentualSinal!.Value, (short?)dados.DiasRetencaoFoto,
             (short)dados.AnosRetencaoFinanceiro!.Value, (short)dados.DiasLembreteSinal!.Value, dados.TextoConfirmacao!, dados.Fuso ?? papelaria.Fuso,
-            dados.TextoTermos ?? papelaria.TextoTermos);
+            dados.TextoTermos ?? papelaria.TextoTermos, dados.TextoPrivacidade ?? papelaria.TextoPrivacidade);
         var mudados = banco.Entry(papelaria).Properties.Where(p => p.IsModified).Select(p => p.Metadata.GetColumnName()).ToList();
         if (mudados.Count == 0) return Results.Ok(PapelariaResposta.De(papelaria));
         // A papelaria é a única linha e não tem id em uuid: a auditoria usa o id vazio.

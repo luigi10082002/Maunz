@@ -135,6 +135,8 @@ await ok('saldo sem vencimento até o sinal ser pago', `insert into conta_recebe
 await ok('termos aceitos no pedido', `update pedido set termos_aceitos_em=now(),termos_versao=1 where numero=1`);
 await ok('texto dos termos', `update papelaria set texto_termos='Regras'`);
 await falha('texto dos termos nulo', `update papelaria set texto_termos=null`);
+await ok('política de privacidade', `update papelaria set texto_privacidade='Política'`);
+await falha('política de privacidade nula', `update papelaria set texto_privacidade=null`);
 await ok('tema e logotipo', `update papelaria set tema='{"versao_formato":1}', logo_chave='tema/logo-a.png'`);
 await falha('tema que não é JSON', `update papelaria set tema='{'`);
 await falha('chave do logotipo longa demais', `update papelaria set logo_chave=repeat('a',81)`);

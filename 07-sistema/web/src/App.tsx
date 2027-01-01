@@ -1,6 +1,6 @@
 import type { User } from 'oidc-client-ts'
 import { useEffect, useMemo, useState } from 'react'
-import { createBrowserRouter, RouterProvider } from 'react-router'
+import { createBrowserRouter, Link, RouterProvider } from 'react-router'
 import { ErroDaApi, obterEu, type Eu } from './api/cliente'
 import { concluirLoginSeHouver, entrar, gerenteDeLogin, tokenValido } from './auth'
 import { Botao } from './componentes/Botao'
@@ -12,7 +12,7 @@ type Estado =
   | { tipo: 'carregando' }
   | { tipo: 'anonimo' }
   | { tipo: 'logado'; eu: Eu }
-  | { tipo: 'erro'; mensagem: string; sessaoAcabou: boolean }
+  | { tipo: 'erro'; mensagem: string; status?: number }
 
 export default function App() {
   const [estado, setEstado] = useState<Estado>({ tipo: 'carregando' })
@@ -30,7 +30,7 @@ export default function App() {
         const eu = await obterEu(pessoa.access_token)
         if (ativo) setEstado({ tipo: 'logado', eu })
       } catch (erro) {
-        if (ativo) setEstado({ tipo: 'erro', mensagem: erro instanceof Error ? erro.message : 'Algo deu errado.', sessaoAcabou: erro instanceof ErroDaApi && erro.status === 401 })
+        if (ativo) setEstado({ tipo: 'erro', mensagem: erro instanceof Error ? erro.message : 'Algo deu errado.', status: erro instanceof ErroDaApi ? erro.status : undefined })
       }
     }
     void iniciar()
@@ -54,17 +54,22 @@ export default function App() {
       {estado.tipo === 'erro' && (
         <>
           <p role="alert">{estado.mensagem}</p>
-          {/* Só descarta o login se ele acabou: com a API fora do ar, a pessoa continua dentro. */}
-          <Botao onClick={() => void (estado.sessaoAcabou ? gerenteDeLogin.removeUser() : Promise.resolve()).then(() => window.location.reload())}>
-            {estado.sessaoAcabou ? 'Entrar de novo' : 'Tentar de novo'}
-          </Botao>
+          {/* O e-mail é de outra conta (409): sai também do Keycloak, para escolher a forma de entrar. */}
+          {estado.status === 409 ? (
+            <Botao onClick={() => void gerenteDeLogin.signoutRedirect()}>Sair e entrar de outra forma</Botao>
+          ) : (
+            // Só descarta o login se ele acabou: com a API fora do ar, a pessoa continua dentro.
+            <Botao onClick={() => void (estado.status === 401 ? gerenteDeLogin.removeUser() : Promise.resolve()).then(() => window.location.reload())}>
+              {estado.status === 401 ? 'Entrar de novo' : 'Tentar de novo'}
+            </Botao>
+          )}
         </>
       )}
     </main>
   )
 }
 
-function Entrada() {
+export function Entrada() {
   return (
     <main>
       <h1 className="marca-inicial">
@@ -75,6 +80,7 @@ function Entrada() {
         <Botao para="/catalogo">Ver os modelos</Botao>
         <Botao variante="secundario" onClick={() => void entrar()}>Entrar</Botao>
       </div>
+      <p><Link className="link-alvo" to="/privacidade">Privacidade</Link></p>
     </main>
   )
 }

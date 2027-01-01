@@ -39,7 +39,7 @@ export function Configuracoes() {
 type Marcar = (chave: string, sujo: boolean) => void
 
 type Valores = Record<
-  'nome' | 'telefone' | 'fuso' | 'percentualSinal' | 'diasLembreteSinal' | 'diasRetencaoFoto' | 'anosRetencaoFinanceiro' | 'textoConfirmacao' | 'textoTermos',
+  'nome' | 'telefone' | 'fuso' | 'percentualSinal' | 'diasLembreteSinal' | 'diasRetencaoFoto' | 'anosRetencaoFinanceiro' | 'textoConfirmacao' | 'textoTermos' | 'textoPrivacidade',
   string
 >
 
@@ -53,6 +53,7 @@ const deResposta = (p: Papelaria): Valores => ({
   anosRetencaoFinanceiro: paraCampo(p.anosRetencaoFinanceiro),
   textoConfirmacao: p.textoConfirmacao,
   textoTermos: p.textoTermos,
+  textoPrivacidade: p.textoPrivacidade,
 })
 
 function montar(v: Valores, falha: Falha, termosSalvos: string) {
@@ -147,6 +148,13 @@ function DadosDaPapelaria({ inicial, marcar }: { inicial: Papelaria; marcar: Mar
           tipo: 'area',
           maxLength: 10_000,
           dica: `Versão ${salvo.versaoTermos}. O cliente aceita este texto antes do sinal; mudar o texto cria a versão ${nova}.`,
+        })}
+        {campo({
+          nome: 'textoPrivacidade',
+          rotulo: 'Política de privacidade',
+          tipo: 'area',
+          maxLength: 20_000,
+          dica: 'O cliente lê em "Minha conta". Vazio: aparece como não publicada.',
         })}
         {!comoNoServidor(salvo.textoTermos) && (
           <p role="status" className="aviso-escolha">

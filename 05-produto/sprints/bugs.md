@@ -11,13 +11,13 @@ Lista para corrigir ao final do desenvolvimento, um por um. Cada defeito tem um 
 - **Média:** comportamento inconsistente ou falha em situação rara, com contorno.
 - **Baixa:** acabamento, desempenho ou processo.
 
-Situação em 31/12/2026: nenhum dos defeitos abaixo foi corrigido.
+Situação em 01/01/2027: corrigido o BUG01; os demais continuam abertos.
 
 ## Resumo
 
 | Código | Prioridade | Módulo | Defeito |
 |---|---|---|---|
-| BUG01 | Alta | Usuários | Dois logins com o mesmo e-mail dão erro 500 |
+| BUG01 | Alta | Usuários | Dois logins com o mesmo e-mail dão erro 500 (corrigido no S12 P11) |
 | BUG02 | Alta | Segurança | O filtro de log não redige os escopos (`BeginScope`) |
 | BUG03 | Média | Arquivos | A rotina apaga a foto do armazenamento antes de gravar no banco |
 | BUG04 | Média | Privacidade | Qualquer código na mesma transação pode ligar `maunz.anonimizacao` |
@@ -63,6 +63,7 @@ Situação em 31/12/2026: nenhum dos defeitos abaixo foi corrigido.
 
   Nas duas, capturar a violação do índice único em vez de deixar virar 500.
 - **Teste a acrescentar:** `mesmo_email_outro_sub_nao_da_500`.
+- **Corrigido em 01/01/2027, S12 P11 (commit a registrar):** o e-mail de outra conta responde 409 com a explicação, sem vincular; teste `mesmo_email_outro_sub_nao_da_500`. Se a conta antiga não existir mais no Keycloak, o vínculo continua exigindo acerto no banco.
 
 ### BUG02 · O filtro de log não redige os escopos
 

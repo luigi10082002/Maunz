@@ -53,6 +53,7 @@ const grupos = [
       ['versao_termos', 'smallint', 'NOT NULL DEFAULT 1 CHECK (versao_termos > 0)', 'Versão das regras de cancelamento em vigor.'],
       ['texto_confirmacao', 'text', 'NOT NULL', 'Texto que o cliente confirma ao enviar.'],
       ['texto_termos', 'text', "NOT NULL DEFAULT ''", 'Regras de cancelamento que o cliente aceita. Mudar o texto sobe a versão dos termos.'],
+      ['texto_privacidade', 'text', "NOT NULL DEFAULT ''", 'Política de privacidade, texto livre de até 20 mil caracteres (conferidos pela API). Vazio é não publicada.'],
       ['fuso', 'varchar(60)', "NOT NULL DEFAULT 'America/Sao_Paulo'", 'Fuso horário (IANA) das datas de entrega e vencimento.'],
       ['tema', 'jsonb', '', 'Tema do site, com versao_formato 1; o formato é conferido pelo código. Vazio usa o neutro.'],
       ['logo_chave', 'varchar(80)', '', 'Chave do logotipo (PNG) no armazenamento.']], idx: [`INSERT INTO papelaria (id, nome, texto_confirmacao) VALUES (1, 'Minha papelaria', 'Conferi nomes, datas, cores e fotos, e confirmo o pedido.') ON CONFLICT (id) DO NOTHING;`] },

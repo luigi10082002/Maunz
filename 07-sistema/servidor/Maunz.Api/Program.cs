@@ -79,6 +79,7 @@ app.UseExceptionHandler(erro => erro.Run(async http =>
     {
         TokenInvalidoException => (StatusCodes.Status400BadRequest, excecao.Message),
         ContaExcluidaException => (StatusCodes.Status403Forbidden, excecao.Message),
+        EmailJaTemContaException => (StatusCodes.Status409Conflict, excecao.Message),
         BadHttpRequestException pedido => (pedido.StatusCode, "Pedido inválido."),
         _ when BancoOcupado(excecao) => (StatusCodes.Status503ServiceUnavailable, "O sistema está ocupado. Tente de novo em instantes."),
         _ => (StatusCodes.Status500InternalServerError, "Erro inesperado."),

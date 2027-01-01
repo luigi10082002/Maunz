@@ -22,6 +22,7 @@ export function useSessao(): Sessao {
 export const acessos = {
   catalogo: ['cliente'],
   meusPedidos: ['cliente'],
+  minhaConta: ['cliente'],
   clientes: ['papeleiro'],
   fornecedores: ['papeleiro', 'estoque'],
   insumos: ['papeleiro', 'estoque'],
@@ -40,6 +41,7 @@ export const podeAcessar = (papeis: readonly string[], area: Area) => acessos[ar
 const menu: { area: Area; para: string; texto: string }[] = [
   { area: 'catalogo', para: '/catalogo', texto: 'Modelos' },
   { area: 'meusPedidos', para: '/meus-pedidos', texto: 'Meus pedidos' },
+  { area: 'minhaConta', para: '/minha-conta', texto: 'Minha conta' },
   { area: 'pedidos', para: '/pedidos', texto: 'Pedidos' },
   { area: 'clientes', para: '/clientes', texto: 'Clientes' },
   { area: 'fornecedores', para: '/fornecedores', texto: 'Fornecedores' },
@@ -51,7 +53,7 @@ const menu: { area: Area; para: string; texto: string }[] = [
 ]
 
 // Quem também é papeleiro fica com um "Modelos" só, o do cadastro, e um "Pedidos" só, o da papelaria.
-const trocadas: Partial<Record<Area, Area>> = { catalogo: 'modelos', meusPedidos: 'pedidos' }
+const trocadas: Partial<Record<Area, Area>> = { catalogo: 'modelos', meusPedidos: 'pedidos', minhaConta: 'pedidos' }
 
 export const menuDe = (papeis: readonly string[]) =>
   menu.filter((i) => {
