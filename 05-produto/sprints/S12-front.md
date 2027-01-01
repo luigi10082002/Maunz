@@ -157,6 +157,8 @@ Todo pacote: branch `sprint/s12-front`, PR próprio, testes no celular e no comp
 
 - CA238: Dada uma proposta com preço ou prazo novo, quando o cliente abre, então vê antes e depois e só então confirma ou recusa. Testes: `proposta_antes_e_depois`, `retirar_sem_resposta`.
 
+**Feito (01/01/2027, versão 1.78).** Decisões propostas: o personalizador não grava itens (vai descrição de até 1000 caracteres e a foto nova); cancelamento com motivo e diálogo; em produção, falar com a papelaria; o 409 relê sem perder o digitado; `itensPropostos` só em `aguardando_cliente`. Lacuna: BUG30, complemento de servidor no P13.
+
 ### P11 · Minha conta e privacidade
 `modulo:privacidade`, `tipo:historia`. Dados, cópia, exclusão, política de privacidade (texto da papelaria) e correção do BUG01 (409 com explicação).
 
@@ -169,6 +171,8 @@ Todo pacote: branch `sprint/s12-front`, PR próprio, testes no celular e no comp
 
 ### P13 · Avaliar solicitação de alteração
 `modulo:pedidos`, `tipo:historia`. Antes e depois, diferença de preço, alerta de insumos comprados (RN131), aceitar, negar ou propor.
+
+Complemento de servidor (proposto, BUG30): `solicitacao.itens` (jsonb com `versao_formato`) e `itens` opcional na criação da solicitação; `itens` opcional na resposta, que monta a versão proposta com eles, recalcula preço e consumo e sempre espera o cliente. A tela do papeleiro abre o personalizador com os itens pedidos.
 
 - CA241: Dada uma solicitação com compra já feita, quando o papeleiro avalia, então o alerta aparece antes das ações. Testes: `alerta_compra_antes_da_resposta`, `propor_preco_e_prazo`.
 

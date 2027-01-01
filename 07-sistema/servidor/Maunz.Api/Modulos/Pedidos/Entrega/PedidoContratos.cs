@@ -186,11 +186,11 @@ public sealed record ComentarioEntrada(string? Texto);
 
 /// <summary>
 /// <c>VersaoPedido</c> é a versão para a próxima gravação no pedido. <c>AlertaCompra</c>: já houve compra de insumos para o
-/// pedido (UC10); só a papelaria recebe, o cliente vê nulo.
+/// pedido (UC10); só a papelaria recebe, o cliente vê nulo. <c>ItensPropostos</c>: só na proposta que espera o cliente.
 /// </summary>
 public sealed record SolicitacaoResposta(Guid Id, Guid PedidoId, string Tipo, string Situacao, string? Descricao, decimal TotalAtual, decimal? NovoTotal,
     DateOnly? NovaEntrega, string? Resposta, DateTimeOffset CriadoEm, DateTimeOffset? RespondidoEm, int VersaoPedido, IReadOnlyList<Guid> Arquivos,
-    bool? AlertaCompra = null);
+    bool? AlertaCompra = null, IReadOnlyList<ItemResposta>? ItensPropostos = null);
 
 /// <summary><c>Solicitacao</c> preenchida: o pedido já estava fechado e o cancelamento espera a resposta.</summary>
 public sealed record CancelamentoResposta(PedidoResposta Pedido, SolicitacaoResposta? Solicitacao);

@@ -2,7 +2,7 @@ import { execFileSync } from 'node:child_process'
 import { expect, test, type Browser, type Page } from '@playwright/test'
 import { api, entrar, semRolagemLateral } from './apoio'
 
-// CA236 e CA237. Prefixo só destes testes: a limpeza apaga de verdade.
+// CA236 a CA238. Prefixo só destes testes: a limpeza apaga de verdade.
 const PREFIXO = 'E2E Env '
 
 function sql(comando: string) {
@@ -20,7 +20,9 @@ function limpar() {
     DELETE FROM item_versao WHERE versao_id IN (SELECT id FROM pedido_versao WHERE pedido_id IN (SELECT * FROM apagar));
     DELETE FROM historico_status WHERE pedido_id IN (SELECT * FROM apagar);
     DELETE FROM notificacao WHERE pedido_id IN (SELECT * FROM apagar);
+    DELETE FROM solicitacao WHERE pedido_id IN (SELECT * FROM apagar);
     DELETE FROM comentario WHERE pedido_id IN (SELECT * FROM apagar);
+    DELETE FROM recebimento WHERE conta_id IN (SELECT id FROM conta_receber WHERE pedido_id IN (SELECT * FROM apagar));
     DELETE FROM conta_receber WHERE pedido_id IN (SELECT * FROM apagar);
     DELETE FROM pedido_versao WHERE pedido_id IN (SELECT * FROM apagar);
     DELETE FROM pedido WHERE id IN (SELECT * FROM apagar);
@@ -140,9 +142,99 @@ test('cliente_aceita_termos', async ({ page, browser }) => {
   await regras.getByRole('button', { name: 'Aceitar as regras' }).click()
   await expect(regras).toContainText(/Você aceitou em \d{2}\/\d{2}\/\d{4}/)
 
+  // O aceite sobe a versão do pedido: a tela segue pedindo mudança sem 409.
+  await page.getByRole('button', { name: 'Pedir alteração' }).click()
+  await page.getByLabel('Quero algo diferente').fill('Outra fita')
+  await page.getByRole('button', { name: 'Enviar à papelaria' }).click()
+  await expect(page.getByRole('heading', { name: 'Seu pedido de alteração está com a papelaria' })).toBeVisible()
+
+  // CA44: o aceite dado na tela libera o sinal.
+  const cobrancas = (await api(modelo.papeleiro, 'GET', `/api/v1/pedidos/${novo.id}/cobrancas`)).corpo.cobrancas
+  const sinal = cobrancas.find((c: { tipo: string }) => c.tipo === 'sinal')
+  const hoje = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(new Date())
+  const recebido = await api(modelo.papeleiro, 'POST', `/api/v1/cobrancas/${sinal.id}/recebimentos`, { valor: sinal.valor, forma: 'pix', recebidoEm: hoje }, { 'Idempotency-Key': crypto.randomUUID() })
+  expect(recebido.status, JSON.stringify(recebido.corpo)).toBe(201)
+  expect(recebido.corpo.pedido.situacao).toBe('sinal_pago')
+
   await page.getByLabel('Escrever para a papelaria').fill('<b>Oi</b>')
   await page.getByRole('button', { name: 'Enviar comentário' }).click()
   await expect(page.getByRole('list', { name: 'Comentários' })).toContainText('<b>Oi</b>')
+  expect(await semRolagemLateral(page)).toBe(true)
+  await modelo.fechar()
+  expect(erros).toEqual([])
+})
+
+/** Pedido enviado e aceito: fechado, aguardando o sinal. */
+async function fechar(page: Page, papeleiro: Page, modeloId: string) {
+  const novo = await criar(page, modeloId)
+  const enviado = await api(page, 'POST', `/api/v1/pedidos/${novo.id}/envio`, { conferencia: true, total: novo.total, versao: novo.versao })
+  expect(enviado.status).toBe(200)
+  const aceito = await api(papeleiro, 'POST', `/api/v1/pedidos/${novo.id}/aceite`, { prazoProducaoDias: 10, versao: enviado.corpo.versao })
+  expect(aceito.status).toBe(200)
+  return aceito.corpo
+}
+
+test('proposta_antes_e_depois', async ({ page, browser }) => {
+  test.slow() // o 3D desenhado por software é lento
+  const erros: string[] = []
+  page.on('pageerror', (e) => erros.push(e.message))
+  const modelo = await preparar(browser)
+  await entrar(page, 'cliente.dev')
+  const pedido = await fechar(page, modelo.papeleiro, modelo.id)
+
+  // Pelo personalizador: o que mudou vai descrito para a papelaria.
+  await page.goto(`/meus-pedidos/${pedido.id}`)
+  await page.getByRole('button', { name: 'Pedir alteração' }).click()
+  await page.getByRole('link', { name: 'Mudar no personalizador' }).click()
+  await page.getByLabel('Quantidade').fill('2')
+  expect(await semRolagemLateral(page)).toBe(true)
+  await page.getByRole('button', { name: 'Enviar à papelaria' }).click()
+  await expect(page.getByRole('heading', { name: 'Seu pedido de alteração está com a papelaria' })).toBeVisible()
+  await expect(page.getByText('Quantidade: de 1 para 2')).toBeVisible()
+
+  const [aberta] = (await api(page, 'GET', `/api/v1/pedidos/${pedido.id}/solicitacoes`)).corpo
+  const resposta = await api(modelo.papeleiro, 'POST', `/api/v1/solicitacoes/${aberta.id}/resposta`, { decisao: 'aceitar', resposta: 'Tem acréscimo.', novoTotal: 95, versao: aberta.versaoPedido })
+  expect(resposta.status).toBe(200)
+
+  await page.reload()
+  const antes = page.getByRole('group', { name: 'Como está' })
+  const depois = page.getByRole('group', { name: 'Como fica' })
+  await expect(antes).toContainText('50,00')
+  await expect(depois).toContainText('95,00')
+  await expect(depois).toContainText(`${PREFIXO}Caderno`)
+  await expect(depois).toContainText('Entrega prevista')
+  expect(await semRolagemLateral(page)).toBe(true)
+  await page.getByRole('button', { name: 'Confirmar a proposta' }).click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Sim, confirmar' }).click()
+  await expect(page.getByText('Proposta confirmada. O pedido foi atualizado.')).toBeVisible()
+  await expect(page.getByRole('region', { name: 'O que você pediu' })).toContainText('Total: R$\u00a095,00')
+  await modelo.fechar()
+  expect(erros).toEqual([])
+})
+
+test('retirar_sem_resposta', async ({ page, browser }) => {
+  test.slow() // o 3D desenhado por software é lento
+  const erros: string[] = []
+  page.on('pageerror', (e) => erros.push(e.message))
+  const modelo = await preparar(browser)
+  await entrar(page, 'cliente.dev')
+  const pedido = await fechar(page, modelo.papeleiro, modelo.id)
+
+  await page.goto(`/meus-pedidos/${pedido.id}`)
+  await page.getByRole('button', { name: 'Pedir alteração' }).click()
+  await page.getByLabel('Quero algo diferente').fill('<b>Fita</b> no lugar do elástico')
+  await page.getByRole('button', { name: 'Enviar à papelaria' }).click()
+  await expect(page.getByText('Você escreveu: <b>Fita</b> no lugar do elástico')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Cancelar o pedido' })).toHaveCount(0)
+  await page.getByRole('button', { name: 'Retirar a solicitação' }).click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Retirar', exact: true }).click()
+  await expect(page.getByText('Solicitação retirada.')).toBeVisible()
+
+  // Pedido fechado: o cancelamento vira solicitação e também pode ser retirado.
+  await page.getByLabel('Motivo do cancelamento').fill('Desisti')
+  await page.getByRole('button', { name: 'Cancelar o pedido' }).click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Sim, cancelar' }).click()
+  await expect(page.getByRole('heading', { name: 'Seu pedido de cancelamento está com a papelaria' })).toBeVisible()
   expect(await semRolagemLateral(page)).toBe(true)
   await modelo.fechar()
   expect(erros).toEqual([])

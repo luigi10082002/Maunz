@@ -128,8 +128,21 @@ public sealed class PedidoSolicitacaoRotas : IRotas
         var ids = linhas.Select(x => x.S.Id).ToList();
         var anexos = (await banco.SolicitacaoArquivos.AsNoTracking().Where(a => ids.Contains(a.SolicitacaoId)).ToListAsync(ct))
             .ToLookup(a => a.SolicitacaoId, a => a.ArquivoId);
+        var propostos = await PropostosAsync(banco, linhas.Where(x => x.S.Status == StatusSolicitacao.AguardandoCliente).Select(x => x.S.VersaoPropostaId!.Value).ToList(), ct);
         return [.. linhas.Select(x => new SolicitacaoResposta(x.S.Id, x.S.PedidoId, PedidoRotas.Texto(x.S.Tipo), PedidoRotas.Texto(x.S.Status), x.S.Descricao,
-            x.Atual, x.Novo, x.S.NovaEntrega, x.S.Resposta, x.S.CriadoEm, x.S.RespondidoEm, x.Versao, anexos[x.S.Id].ToList(), alerta))];
+            x.Atual, x.Novo, x.S.NovaEntrega, x.S.Resposta, x.S.CriadoEm, x.S.RespondidoEm, x.Versao, anexos[x.S.Id].ToList(), alerta,
+            x.S.VersaoPropostaId is { } v ? propostos.GetValueOrDefault(v) : null))];
+    }
+
+    /// <summary>Os itens de cada versão proposta, para o antes e depois (CA238). Sem custo nem consumo.</summary>
+    private static async Task<Dictionary<Guid, List<ItemResposta>>> PropostosAsync(MaunzDbContext banco, List<Guid> versoes, CancellationToken ct)
+    {
+        if (versoes.Count == 0) return [];
+        var propostas = await banco.PedidoVersoes.AsNoTracking().Include(v => v.Itens).ThenInclude(i => i.Opcoes)
+            .Where(v => versoes.Contains(v.Id)).ToListAsync(ct);
+        var fotos = propostas.SelectMany(v => v.Itens).SelectMany(i => PersonalizacaoGravada.Ler(i.Personalizacao).ArquivoIds()).Distinct().ToList();
+        var removidas = await banco.Arquivos.Where(a => fotos.Contains(a.Id) && a.ExcluidoEm != null).Select(a => a.Id).ToListAsync(ct);
+        return propostas.ToDictionary(v => v.Id, v => v.Itens.OrderBy(i => i.Sequencia).Select(i => ItemResposta.De(i, null, removidas)).ToList());
     }
 
     private static async Task<SolicitacaoResposta> UmaAsync(MaunzDbContext banco, Solicitacao s, UsuarioAtual usuario, CancellationToken ct) =>

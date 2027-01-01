@@ -27,6 +27,8 @@ const Montagem = lazy(() => import('./paginas/Montagem').then((m) => ({ default:
 const MeusPedidos = lazy(() => import('./paginas/MeusPedidos').then((m) => ({ default: m.MeusPedidos })))
 const MeuPedido = lazy(() => import('./paginas/MeuPedido').then((m) => ({ default: m.MeuPedido })))
 
+const AlterarItem = lazy(() => import('./paginas/AlterarItem').then((m) => ({ default: m.AlterarItem })))
+
 const Aparencia = lazy(() => import('./paginas/Aparencia').then((m) => ({ default: m.Aparencia })))
 
 const Configuracoes = lazy(() => import('./paginas/Configuracoes').then((m) => ({ default: m.Configuracoes })))
@@ -46,6 +48,7 @@ export const rotas: RouteObject[] = [
       ...abertas,
       protegida('meusPedidos', 'meus-pedidos', <MeusPedidos />),
       protegida('meusPedidos', 'meus-pedidos/:id', <MeuPedido />),
+      protegida('meusPedidos', 'meus-pedidos/:id/alterar/:itemId', <AlterarItem />),
       protegida('clientes', 'clientes', <ListaClientes />),
       protegida('clientes', 'clientes/novo', <FormularioCliente />),
       protegida('clientes', 'clientes/:id', <FormularioCliente />),

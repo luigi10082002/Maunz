@@ -59,6 +59,8 @@ Cada pacote de alterações entra aqui, do mais novo para o mais antigo, com a s
 - Documento 1.76: Sprint 12, P8.
 - S12 P9 (#101): o cliente acompanha o pedido, vê valores e formas aceitas, aceita as regras e comenta (UC25, CA237); rota `GET /formas-pagamento/aceitas` e campo `devolucao`.
 - Documento 1.77: Sprint 12, P9.
+- S12 P10 (#102): o cliente pede alteração (personalizador ou texto), retira, confirma ou recusa a proposta com antes e depois e cancela com motivo; `itensPropostos` na solicitação; BUG30 registrado.
+- Documento 1.78: Sprint 12, P10.
 
 ## marco-2026-12-25 · Sprint 4, Pedidos
 

@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
-import { Link, useNavigate, useParams } from 'react-router'
-import { chamar, ErroDaApi, type Cobrancas, type Comentario, type FormaAceita, type Modelo, type Pedido, type Termos } from '../api/cliente'
+import { Link, useLocation, useNavigate, useParams } from 'react-router'
+import { chamar, ErroDaApi, type Cobrancas, type Comentario, type FormaAceita, type Modelo, type Pedido, type Solicitacao, type Termos } from '../api/cliente'
 import { Botao } from '../componentes/Botao'
 import { Espera } from '../componentes/Consulta'
+import { DadosDoItem } from '../componentes/DadosDoItem'
 import { SeloSituacao } from '../componentes/SeloSituacao'
 import { proximoPasso } from '../componentes/situacoes'
 import { useConsulta } from '../componentes/useConsulta'
@@ -14,6 +15,7 @@ import { daApi } from '../personalizador/textos'
 import { useFotos } from '../personalizador/usarFotos'
 import { useTextos } from '../personalizador/usarTextos'
 import { useSessao } from '../sessao'
+import { PedirMudanca, SolicitacaoAberta, UltimaResposta, type Digitado } from './Mudancas'
 import { ResumoEnvio } from './ResumoEnvio'
 
 type Item = Pedido['itens'][number]
@@ -30,6 +32,13 @@ export function MeuPedido() {
   const { id = '' } = useParams()
   const navegar = useNavigate()
   const { dados, erro, repetir } = useConsulta(`meu pedido ${id}`, (t, sinal) => chamar<Pedido>(t, 'GET', `/api/v1/pedidos/${id}`, undefined, sinal))
+  // Fica aqui para valer depois de reler o pedido (409): o recado e o que já foi digitado.
+  const [aviso, setAviso] = useState<string>((useLocation().state as { aviso?: string } | null)?.aviso ?? '')
+  const [digitado, setDigitado] = useState<Digitado>({ diferente: '', motivo: '' })
+  const mudou = (recado: string) => {
+    setAviso(recado)
+    repetir()
+  }
   const titulo = !dados ? 'Pedido' : dados.situacao === 'rascunho' ? 'Conferir e enviar' : `Pedido ${dados.numero}`
   useEffect(() => {
     document.title = `${titulo} - Maunz`
@@ -39,6 +48,7 @@ export function MeuPedido() {
     <>
       <Link className="voltar" to="/meus-pedidos">Voltar para meus pedidos</Link>
       <h1>{titulo}</h1>
+      <div aria-live="polite" className={aviso ? 'aviso-ok' : undefined}>{aviso}</div>
       {!dados && (erro?.status === 404 ? <p>Não encontramos este pedido.</p> : <Espera erro={erro} repetir={repetir} />)}
       {dados?.situacao === 'rascunho' && (
         <>
@@ -52,19 +62,31 @@ export function MeuPedido() {
           {dados.devolucao && <Conversa id={id} />}
         </>
       )}
-      {dados && dados.situacao !== 'rascunho' && <Acompanhamento pedido={dados} />}
+      {dados && dados.situacao !== 'rascunho' && <Acompanhamento pedido={dados} digitado={digitado} anotar={setDigitado} mudou={mudou} />}
     </>
   )
 }
 
-function Acompanhamento({ pedido }: { pedido: Pedido }) {
+function Acompanhamento({ pedido, digitado, anotar, mudou }: { pedido: Pedido; digitado: Digitado; anotar: (d: Digitado) => void; mudou: (recado: string) => void }) {
+  const { dados, erro, repetir } = useConsulta(`solicitações ${pedido.id}`, (t, sinal) => chamar<Solicitacao[]>(t, 'GET', `/api/v1/pedidos/${pedido.id}/solicitacoes`, undefined, sinal))
+  const aberta = dados?.find((s) => s.situacao === 'pendente' || s.situacao === 'aguardando_cliente')
+  // O aceite das regras sobe a versão do pedido: as mudanças seguintes usam a nova, sem recarregar a tela.
+  const { token } = useSessao()
+  const [versao, setVersao] = useState(pedido.versao)
+  async function reler() {
+    setVersao((await chamar<Pedido>(await token(), 'GET', `/api/v1/pedidos/${pedido.id}`)).versao)
+  }
   return (
     <>
       <SeloSituacao situacao={pedido.situacao} />
       <p className="proximo-passo">{proximoPasso(pedido.situacao)}</p>
+      {!dados && <Espera erro={erro} repetir={repetir} />}
+      {aberta && <SolicitacaoAberta key={aberta.id} pedido={pedido} solicitacao={aberta} mudou={mudou} />}
+      {dados && !aberta && <UltimaResposta solicitacao={dados[0]} />}
       <Pecas itens={pedido.itens} total={pedido.total} />
       <Pagamento id={pedido.id} cancelado={pedido.situacao === 'cancelado'} />
-      <TermosDoPedido id={pedido.id} situacao={pedido.situacao} />
+      <TermosDoPedido id={pedido.id} situacao={pedido.situacao} aoAceitar={reler} />
+      {dados && !aberta && <PedirMudanca pedido={{ ...pedido, versao }} digitado={digitado} anotar={anotar} mudou={mudou} />}
       <Conversa id={pedido.id} />
     </>
   )
@@ -83,22 +105,14 @@ function Pecas({ itens, total }: { itens: Item[]; total: Pedido['total'] }) {
         </QuandoAparecer>
       )}
       <ul className="cartoes" aria-label="Itens do pedido">
-        {itens.map((i, n) => {
-          const textos = i.personalizacao.itens?.map((t) => t.conteudo).join(' / ')
-          return (
-            <li key={i.id} className="cartao">
-              <span>
-                {i.quantidade} x {i.modelo}: {emReais(Number(i.quantidade) * Number(i.precoUnitario))}
-              </span>
-              {i.opcoes.length > 0 && <span>Opções: {i.opcoes.map((o) => o.nome).join(', ')}</span>}
-              {textos && <span>Textos: {textos}</span>}
-              {i.personalizacao.queroAlgoDiferente && <span className="texto-livre">Quero algo diferente: {i.personalizacao.queroAlgoDiferente}</span>}
-              {itens.length > 1 && (
-                <Botao variante="secundario" aria-pressed={n === escolhido} aria-label={`Ver em 3D o item ${n + 1}`} onClick={() => setEscolhido(n)}>Ver em 3D</Botao>
-              )}
-            </li>
-          )
-        })}
+        {itens.map((i, n) => (
+          <li key={i.id} className="cartao">
+            <DadosDoItem item={i} />
+            {itens.length > 1 && (
+              <Botao variante="secundario" aria-pressed={n === escolhido} aria-label={`Ver em 3D o item ${n + 1}`} onClick={() => setEscolhido(n)}>Ver em 3D</Botao>
+            )}
+          </li>
+        ))}
       </ul>
       <p className="total">Total: {emReais(total)}</p>
     </section>
@@ -204,7 +218,7 @@ function Pagamento({ id, cancelado }: { id: string; cancelado: boolean }) {
   )
 }
 
-function TermosDoPedido({ id, situacao }: { id: string; situacao: string }) {
+function TermosDoPedido({ id, situacao, aoAceitar }: { id: string; situacao: string; aoAceitar: () => Promise<void> }) {
   const { token } = useSessao()
   const { dados, erro, repetir } = useConsulta(`termos ${id}`, (t, sinal) => chamar<Termos>(t, 'GET', `/api/v1/pedidos/${id}/termos`, undefined, sinal))
   const [falha, setFalha] = useState('')
@@ -219,6 +233,7 @@ function TermosDoPedido({ id, situacao }: { id: string; situacao: string }) {
     setFalha('')
     try {
       await chamar<Termos>(await token(), 'POST', `/api/v1/pedidos/${id}/termos/aceite`, { versao })
+      await aoAceitar()
       repetir()
     } catch (e) {
       // As regras mudaram enquanto eram lidas: busca o texto novo.

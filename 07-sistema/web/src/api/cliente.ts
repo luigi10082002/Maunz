@@ -19,6 +19,8 @@ export type Resumo = components['schemas']['ResumoResposta']
 export type Cobrancas = components['schemas']['CobrancasDoPedidoResposta']
 export type Termos = components['schemas']['TermosResposta']
 export type Comentario = components['schemas']['ComentarioResposta']
+export type Solicitacao = components['schemas']['SolicitacaoResposta']
+export type Cancelamento = components['schemas']['CancelamentoResposta']
 export type FormaAceita = components['schemas']['FormaAceitaResposta']
 
 /** Falha da API em Problem Details; `erros` traz as mensagens por campo (422 e 409 de repetido). */

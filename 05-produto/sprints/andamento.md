@@ -15,6 +15,7 @@ Desde 31/12/2026 a etiqueta e o fechamento do milestone saem junto com o último
 
 ## Para a sprint de front
 
+- S12 P10: BUG30 (alteração aceita não muda itens nem ficha) entra no P13. O 422 "Falta o aceite" visto pelo QA não se reproduziu; o fluxo ficou coberto por `aceite_do_cliente_libera_o_sinal` e pelo e2e `cliente_aceita_termos`. Corrigido o 409 ao alterar ou cancelar logo depois do aceite. Tela "Fale com a papelaria" em produção testada com resposta simulada; 409 da alteração sem asserção do status.
 - S12 P9: BUG28 (3D de pedido antigo pelo catálogo atual) e BUG29 (aceite de termos vazios) em bugs.md; CA237 alinhado à RN39 (sinal sem vencimento); pixels do 3D com textos e foto no pedido enviado não conferidos; sobraram no banco de dev os pedidos 450 a 458 "QA P9 Caderno" e um texto de termos de dev.
 - S12 P8: link "Meus pedidos" dentro da frase de `ResumoEnvio.tsx` tem menos de 44 px; aceito como exceção de link dentro de texto (WCAG 2.5.8). Pedido de outro cliente só testado no navegador com id inexistente; o cruzamento fica com o xUnit.
 - S12 P8 → P9: o rascunho devolvido não mostra o comentário da devolução e ainda diz "Confira o resumo e envie"; "Apagar" só falha depois de confirmar. Propor `devolvido` em `PedidoResumo` (arquiteto).
@@ -108,8 +109,8 @@ A lista completa e detalhada dos defeitos, com códigos BUG01 em diante, fica em
 | S12 | P6 | #98 | Pronto (PR #120) | e47d6b9 |
 | S12 | P7 | #99 | Pronto (PR #121) | 516d7fa |
 | S12 | P8 | #100 | Pronto (PR #122) | 14f019a |
-| S12 | P9 | #101 | Em revisão (PR) | |
-| S12 | P10 | #102 | A fazer | |
+| S12 | P9 | #101 | Pronto (PR #123) | b14d4d6 |
+| S12 | P10 | #102 | Em revisão (PR) | |
 | S12 | P11 | #103 | A fazer | |
 | S12 | P12 | #104 | A fazer | |
 | S12 | P13 | #105 | A fazer | |
