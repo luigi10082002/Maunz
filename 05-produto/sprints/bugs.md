@@ -360,6 +360,7 @@ Situação em 01/01/2027: corrigidos o BUG01 e o BUG30; os demais continuam aber
 - **Impacto:** só a validação local do QA; gera falso alarme.
 - **Correção recomendada:** `preparar()` falhar na hora se o POST não for 201 (e esperar o `Retry-After` no 429), ou usar um usuário de teste próprio para o spec.
 - **Visto de novo no S12 P17:** `textos_reabrem_iguais` falhou também rodando sozinho, nos dois projetos (celular e computador).
+- **Visto de novo no S12 P18:** os dois testes falham nos dois projetos, mesmo rodando só `textos.spec`, ao procurar "Modelo" em `/pedidos/:id/itens/novo`. A causa pode não ser só o 429: investigar o estado do banco de dev (modelos publicados) na correção.
 - **Teste a acrescentar:** rodar a suíte inteira duas vezes seguidas no dev sem falha.
 
 ---

@@ -140,3 +140,5 @@ Cada pacote de alterações entra aqui, do mais novo para o mais antigo, com a s
 - Documento 1.84: Sprint 12, P16.
 - S12 P17 (#109): telas de estoque na web (`/estoque`, `/estoque/:id` e `/estoque/contagem`) para papeleiro e estoque: saldo, extrato, saída, perda, sobra, estorno e contagem guardada no aparelho.
 - Documento 1.85: Sprint 12, P17.
+- S12 P18 (#110): telas de contas a pagar na web (`/contas-pagar` e `/contas-pagar/categorias`) para papeleiro e financeiro: lista, despesa com parcelas, pagamento, estorno, cancelamento e categorias.
+- Documento 1.86: Sprint 12, P18.

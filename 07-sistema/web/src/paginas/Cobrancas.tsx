@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useForm, useWatch } from 'react-hook-form'
 import { Link, useLocation, useParams, useSearchParams } from 'react-router'
 import {
@@ -12,11 +12,12 @@ import { Espera } from '../componentes/Consulta'
 import { Dialogo } from '../componentes/Dialogo'
 import { DialogoConfirmacao } from '../componentes/DialogoConfirmacao'
 import { Gerais } from '../componentes/Gerais'
+import { aoEsc, lerValor, opcoesDeForma, useChaves, type Chaves } from '../componentes/lancamento'
 import { nomeDaSituacao } from '../componentes/situacoes'
 import type { Recado } from '../componentes/useAcaoNoPedido'
 import { useConsulta } from '../componentes/useConsulta'
-import { useEnvio, type Falha } from '../componentes/useEnvio'
-import { avisoDeNumero, dia, emReais, hoje, lerNumero } from '../numeros'
+import { useEnvio } from '../componentes/useEnvio'
+import { dia, emReais, hoje } from '../numeros'
 import { podeAcessar, useSessao } from '../sessao'
 
 const TAMANHO = 20
@@ -113,20 +114,6 @@ export function ListaCobrancas() {
       )}
     </>
   )
-}
-
-/** A mesma chave vale para toda nova tentativa do mesmo lançamento; só muda depois que o servidor resolve. */
-type Chaves = { de: (lancamento: string) => string; renovar: (lancamento: string) => void }
-
-function useChaves(): Chaves {
-  const chaves = useRef(new Map<string, string>())
-  return {
-    de: (lancamento) => {
-      if (!chaves.current.has(lancamento)) chaves.current.set(lancamento, crypto.randomUUID())
-      return chaves.current.get(lancamento)!
-    },
-    renovar: (lancamento) => void chaves.current.delete(lancamento),
-  }
 }
 
 type PropsDoLancamento = {
@@ -299,22 +286,6 @@ function Conteudo({ aberto, abrir, estornar, ...props }: PropsDoConteudo) {
       )}
     </>
   )
-}
-
-function lerValor(texto: string, campo: string, falha: Falha) {
-  const valor = lerNumero(texto, 2)
-  if (valor === undefined) falha(campo, avisoDeNumero(texto, '49,90', true))
-  return valor
-}
-
-const opcoesDeForma = (formas: FormaPagamento[]) => [
-  { valor: '', texto: 'Escolha' },
-  ...formas.filter((f) => f.ativo).map((f) => ({ valor: f.forma, texto: f.nome })),
-]
-
-/** Esc desiste do formulário na página; dentro de um diálogo, o Esc é dele. */
-const aoEsc = (fechar: () => void) => (e: KeyboardEvent) => {
-  if (e.key === 'Escape' && !(e.target as Element).closest('dialog')) fechar()
 }
 
 type CorpoDoRecebimento = { valor: number | null | undefined; forma: string; parcelas: number; recebidoEm: string | null; confirmarDiferenca: boolean }

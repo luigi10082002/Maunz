@@ -217,6 +217,11 @@ Complemento de servidor (proposto): `PATCH /api/v1/pedidos/{id}/entrega-prevista
 
 - CA246: Dada uma conta parcial e vencida, quando aparece na lista, então mostra as duas coisas e o histórico de pagamentos. Testes: `selo_vencida_e_parcial`, `pagar_sem_duplicar`.
 
+**Feito (01/01/2027, versão 1.86).** Só a web: `/contas-pagar` e `/contas-pagar/categorias`. Decisões propostas: tudo na lista (não há GET de uma conta); começa em "Em aberto", 20 por página; pagamento já com o que falta; cancelar só sem pagamento ativo; categorias listam e cadastram; financeiro lança sem fornecedor. Fica para o pacote seguinte (P18b, só a web): editar a conta sem pagamento (`PATCH`, UC22 passo 2) e renomear ou desativar categoria. Dívida: `POST /contas-pagar` sem `Idempotency-Key`.
+
+### P18b · Editar conta e categoria
+`modulo:financeiro`, `tipo:historia`. Proposto. `PATCH /contas-pagar/:id` (com `versao`, 409 relê) e `PATCH /categorias-despesa/:id`. Importa porque a conta da compra nasce com vencimento sugerido (RN147).
+
 ### P19 · Caixa e fluxo
 `modulo:financeiro`, `tipo:historia`. Caixa do mês, lançamento avulso e estorno, fluxo por semana (a tela agrupa).
 
