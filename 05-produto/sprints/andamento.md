@@ -15,6 +15,7 @@ Desde 31/12/2026 a etiqueta e o fechamento do milestone saem junto com o último
 
 ## Para a sprint de front
 
+- S12 P14: RNF03 não medido na produção; o cliente vendo a data remarcada não foi testado no navegador (o pedido de teste não tinha conta ligada); Tab e foco não testados; iniciar, pronto e entregue cobertos só pelo e2e. Sobraram no dev os pedidos 798 a 801 "QA Prod".
 - S12 P13: BUG30 corrigido. No navegador, a troca de texto e de capa numa alteração não foi conferida (o modelo de teste não tem texto na frente nem foto); o consumo novo está coberto só pelo xUnit `proposta_com_itens_novos_muda_ficha_e_consumo`.
 - S12 P12: remarcar a entrega à mão (papeleiro) entra no P14, com `PATCH /pedidos/{id}/entrega-prevista`, RN e CA novos.
 - S12 P11: BUG01 corrigido (409 sem vínculo); se a conta antiga sumir do Keycloak, a pessoa fica no 409 até acertar `keycloak_sub`. Tela "Confirme seu e-mail" não conferida (o Keycloak bloqueia antes; a tela de verificação dele tem rolagem lateral a 360 px). Sobrou no dev o cliente "Excl QA" com pedido recusado.
@@ -100,7 +101,7 @@ A lista completa e detalhada dos defeitos, com códigos BUG01 em diante, fica em
 | S10 | P1 · Contas a pagar e despesas | #79 | Pronto (PR #83) | 183d70c |
 | S10 | P2 · Pagamento e estorno | #80 | Pronto (PR #84) | 1776c3b |
 | S10 | P3 · Caixa e fluxo | #81 | Pronto (PR #85) | 1db1f73 |
-| S10 | P4 · Taxa do cartão (só se a questão 1 for "sim") | #82 | Backlog (fora do milestone, aguarda a questão 29) | |
+| S10 | P4 · Taxa do cartão (só se a questão 1 for "sim") | #82 | Cancelado em 01/01/2027 (a taxa entra no preço do produto; questão 29) | |
 | S11 | P1 · Painel | #86 | Pronto (PR #89) | 412d2fa |
 | S11 | P2 · Vendas, custo e margem | #87 | Pronto (PR #90) | 42d1f7e |
 | S11 | P3 · Relatórios de pedidos e consumo, CSV e indicadores | #88 | Pronto (PR #91) | d2d5c37 |
@@ -116,8 +117,8 @@ A lista completa e detalhada dos defeitos, com códigos BUG01 em diante, fica em
 | S12 | P10 | #102 | Pronto (PR #124) | 033aaba |
 | S12 | P11 | #103 | Pronto (PR #125) | 6da84db |
 | S12 | P12 | #104 | Pronto (PR #126) | efbcf50 |
-| S12 | P13 | #105 | Em revisão (PR) | |
-| S12 | P14 | #106 | A fazer | |
+| S12 | P13 | #105 | Pronto (PR #127) | 3f3ceff |
+| S12 | P14 | #106 | Em revisão (PR) | |
 | S12 | P15 | #107 | A fazer | |
 | S12 | P16 | #108 | A fazer | |
 | S12 | P17 | #109 | A fazer | |

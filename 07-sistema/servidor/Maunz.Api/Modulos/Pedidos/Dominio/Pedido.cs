@@ -44,6 +44,12 @@ public sealed class Pedido : RegistroComRastro
         Alterar(usuarioId, agora);
     }
 
+    public void Remarcar(DateOnly entrega, Guid? usuarioId, DateTimeOffset agora)
+    {
+        EntregaPrevista = entrega;
+        Alterar(usuarioId, agora);
+    }
+
     public void ApontarVersao(Guid versaoId, DateTimeOffset agora)
     {
         VersaoVigenteId = versaoId;

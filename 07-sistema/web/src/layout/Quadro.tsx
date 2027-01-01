@@ -15,7 +15,7 @@ export function Quadro() {
   const { pathname } = useLocation()
   // As telas de pedido e do catálogo põem o próprio título na aba; nas outras, volta o do site.
   useEffect(() => {
-    if (!pathname.startsWith('/pedidos') && !pathname.startsWith('/catalogo')) document.title = 'Maunz'
+    if (!pathname.startsWith('/pedidos') && !pathname.startsWith('/catalogo') && pathname !== '/producao') document.title = 'Maunz'
   }, [pathname])
   return (
     <>

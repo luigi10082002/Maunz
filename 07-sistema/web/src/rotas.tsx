@@ -19,6 +19,7 @@ const FormularioPapel = lazy(() => import('./paginas/Papeis').then((m) => ({ def
 const ListaPedidos = lazy(() => import('./paginas/Pedidos').then((m) => ({ default: m.ListaPedidos })))
 const NovoPedido = lazy(() => import('./paginas/Pedidos').then((m) => ({ default: m.NovoPedido })))
 const TelaPedido = lazy(() => import('./paginas/Pedidos').then((m) => ({ default: m.TelaPedido })))
+const Producao = lazy(() => import('./paginas/Producao').then((m) => ({ default: m.Producao })))
 const Personalizador = lazy(() => import('./paginas/Personalizador').then((m) => ({ default: m.Personalizador })))
 
 const Catalogo = lazy(() => import('./paginas/Catalogo').then((m) => ({ default: m.Catalogo })))
@@ -75,6 +76,7 @@ export const rotas: RouteObject[] = [
       protegida('pedidos', 'pedidos/:id', <TelaPedido />),
       protegida('pedidos', 'pedidos/:id/itens/novo', <Personalizador />),
       protegida('pedidos', 'pedidos/:id/itens/:itemId', <Personalizador />),
+      protegida('producao', 'producao', <Producao />),
       protegida('aparencia', 'aparencia', <Aparencia />),
       protegida('configuracoes', 'configuracoes', <Configuracoes />),
       { path: '*', element: <p>Esta página não existe. <Link to="/">Ir para o início</Link></p> },

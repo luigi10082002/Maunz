@@ -5,6 +5,7 @@ using Maunz.Api.Infra.Entrega;
 using Maunz.Api.Modulos.Cadastros.Dominio;
 using Maunz.Api.Modulos.Pedidos.Dominio;
 using Maunz.Api.Modulos.Producao.Entrega;
+using Maunz.Api.Modulos.Receber.Dominio;
 using Maunz.Api.Testes.Apoio;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
@@ -142,6 +143,56 @@ public sealed class ProducaoTestes(BancoFixture banco) : IAsyncLifetime
         Assert.Equal((1, 100, 1), (fila.Pagina, fila.Tamanho, fila.Itens.Count));
         Assert.Empty((await FilaAsync($"pagina={int.MaxValue}")).Itens);
         Assert.Equal(HttpStatusCode.BadRequest, (await _papeleiro.GetAsync($"{Fila}?pagina=abc")).StatusCode);
+    }
+
+    private static Task<HttpResponseMessage> RemarcarAsync(HttpClient quem, Guid pedido, DateOnly? data, int? versao) =>
+        quem.PatchAsJsonAsync($"/api/v1/pedidos/{pedido}/entrega-prevista", new EntregaPrevistaEntrada(data, versao));
+
+    [Theory]
+    [InlineData(StatusPedido.SinalPago)]
+    [InlineData(StatusPedido.EmProducao)]
+    [InlineData(StatusPedido.Pronto)]
+    public async Task remarca_entrega_e_saldo(StatusPedido situacao)
+    {
+        var id = await PedidoAsync(situacao, Hoje.AddDays(5));
+        await _api.NoBancoAsync(async b =>
+        {
+            b.Add(new ContaReceber(id, TipoCobranca.Saldo, 40m, Hoje.AddDays(5), null, Agora));
+            return await b.SaveChangesAsync();
+        });
+
+        // Hoje, no fuso da papelaria, ainda vale.
+        var remarcado = await CenarioDePedido.LerAsync<PedidoNaFilaResposta>(await RemarcarAsync(_papeleiro, id, Hoje, 1), HttpStatusCode.OK);
+
+        Assert.Equal((Hoje, false, 2), (remarcado.EntregaPrevista, remarcado.Atrasado, remarcado.Versao));
+        var saldo = await _api.NoBancoAsync(b => b.ContasReceber.AsNoTracking().SingleAsync(c => c.PedidoId == id));
+        Assert.Equal((40m, (DateOnly?)Hoje), (saldo.Valor, saldo.Vencimento));
+    }
+
+    [Fact]
+    public async Task remarcar_recusa()
+    {
+        var pedido = await PedidoAsync(StatusPedido.SinalPago, Hoje.AddDays(5));
+
+        foreach (var (data, versao) in new (DateOnly?, int?)[] { (Hoje.AddDays(-1), 1), (null, 1), (Hoje.AddDays(4000), 1), (Hoje, null) })
+            Assert.Equal(HttpStatusCode.UnprocessableEntity, (await RemarcarAsync(_papeleiro, pedido, data, versao)).StatusCode);
+        Assert.Equal(HttpStatusCode.Conflict, (await RemarcarAsync(_papeleiro, pedido, Hoje, 9)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await RemarcarAsync(_papeleiro, Guid.NewGuid(), Hoje, 1)).StatusCode);
+        foreach (var situacao in Enum.GetValues<StatusPedido>().Except(Pedido.NaFila))
+            Assert.Equal(HttpStatusCode.Conflict, (await RemarcarAsync(_papeleiro, await PedidoAsync(situacao, Hoje), Hoje.AddDays(1), 1)).StatusCode);
+        Assert.Equal(Hoje.AddDays(5), Assert.Single((await FilaAsync()).Itens).EntregaPrevista);
+    }
+
+    [Theory]
+    [InlineData("estoque")]
+    [InlineData("financeiro")]
+    [InlineData("cliente")]
+    public async Task remarcar_403(string papel)
+    {
+        var pedido = await PedidoAsync(StatusPedido.SinalPago, Hoje);
+        var outro = _api.ClienteCom(GeradorDeToken.Gerar(Guid.NewGuid(), "Eva", "eva@exemplo.com", papel));
+
+        Assert.Equal(HttpStatusCode.Forbidden, (await RemarcarAsync(outro, pedido, Hoje.AddDays(1), 1)).StatusCode);
     }
 
     [Fact]

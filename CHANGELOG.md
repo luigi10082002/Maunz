@@ -132,3 +132,5 @@ Cada pacote de alterações entra aqui, do mais novo para o mais antigo, com a s
 - Documento 1.80: Sprint 12, P12.
 - S12 P13 (#105): avaliação da solicitação de alteração pela papelaria, `itens` na solicitação e na resposta (migração `ItensDaSolicitacao`), antes e depois para o cliente e correção do BUG30.
 - Documento 1.81: Sprint 12, P13.
+- S12 P14 (#106): tela Produção do papeleiro (fila, prioridade, ficha, situação) e remarcação da entrega (`PATCH /api/v1/pedidos/{id}/entrega-prevista`), com aviso por e-mail e vencimento do saldo atualizado.
+- Documento 1.82: Sprint 12, P14.

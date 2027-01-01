@@ -17,6 +17,7 @@ public static class ModeloDeEmail
             "pedido_em_producao" => "entrou em produção",
             "pedido_pronto" => "está pronto",
             "pedido_entregue" => "foi entregue",
+            "entrega_remarcada" => "teve a entrega remarcada",
             "solicitacao_criada" => "recebeu uma solicitação",
             "solicitacao_respondida" => "teve a solicitação respondida",
             "solicitacao_confirmada" => "teve a proposta confirmada",

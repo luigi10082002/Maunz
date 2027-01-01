@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Http.Json;
+using Maunz.Api.Modulos.Producao.Entrega;
 using Maunz.Api.Modulos.Pedidos.Dominio;
 using Maunz.Api.Modulos.Pedidos.Entrega;
 using Maunz.Api.Modulos.Receber.Entrega;
@@ -89,6 +90,21 @@ public sealed partial class ReceberRecebimentoTestes
 
         Assert.Equal(("aguardando_sinal", (DateOnly?)combinada), (depois.Situacao, depois.EntregaPrevista));
         Assert.Equal(combinada, depois.Cobrancas.Single(c => c.Tipo == "saldo").Vencimento);
+    }
+
+    // RN71: a data remarcada pelo papeleiro não é uma nova entrega aceita; cai junto com o sinal.
+    [Fact]
+    public async Task estorno_descarta_entrega_remarcada()
+    {
+        var (pedido, recebimento) = await SinalPagoAsync();
+        var remarcada = await _papeleiro.PatchAsJsonAsync($"{Rota}/{pedido}/entrega-prevista",
+            new EntregaPrevistaEntrada(new DateOnly(2030, 1, 10), await VersaoAsync(pedido)));
+        Assert.Equal(HttpStatusCode.OK, remarcada.StatusCode);
+
+        var depois = (await LerAsync<RecebimentoRegistradoResposta>(await EstornarAsync(recebimento))).Pedido;
+
+        Assert.Equal(("aguardando_sinal", (DateOnly?)null), (depois.Situacao, depois.EntregaPrevista));
+        Assert.All(depois.Cobrancas, c => Assert.Null(c.Vencimento));
     }
 
     // CA107, RN71

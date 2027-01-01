@@ -6,3 +6,6 @@ public sealed record PedidoNaFilaResposta(Guid Id, int Numero, Guid ClienteId, s
 
 /// <summary>Prioridade de 0 (normal) a 9; quanto maior, antes na fila.</summary>
 public sealed record PrioridadeEntrada(int? Prioridade, int? Versao = null);
+
+/// <summary>A nova data da entrega, combinada pelo papeleiro.</summary>
+public sealed record EntregaPrevistaEntrada(DateOnly? Data, int? Versao = null);
