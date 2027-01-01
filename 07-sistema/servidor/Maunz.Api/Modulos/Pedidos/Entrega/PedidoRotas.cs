@@ -33,8 +33,9 @@ public sealed class PedidoRotas : IRotas
 
         grupo.MapGet("/", Listar)
             .WithName("ListarPedidos")
-            .WithSummary("Pedidos do mais novo para o mais antigo (q busca pelo número ou pelo nome do cliente; tamanho até 100). O cliente vê só os próprios.")
-            .Produces<ListaPaginada<PedidoResumo>>();
+            .WithSummary("Pedidos do mais novo para o mais antigo (q busca pelo número ou pelo nome do cliente; situacao filtra por uma situação; tamanho até 100). O cliente vê só os próprios.")
+            .Produces<ListaPaginada<PedidoResumo>>()
+            .ProducesValidationProblem(StatusCodes.Status422UnprocessableEntity);
 
         grupo.MapPost("/", Criar)
             .RequireRateLimiting(LimitesDeTaxa.Pedidos)
@@ -69,7 +70,7 @@ public sealed class PedidoRotas : IRotas
 
     internal static IResult NaoEncontrado() => Results.Problem(title: "Pedido não encontrado.", statusCode: StatusCodes.Status404NotFound);
 
-    private static async Task<IResult> Listar(MaunzDbContext banco, UsuarioAtual usuario, CancellationToken ct, string? q = null, int? pagina = null, int? tamanho = null)
+    private static async Task<IResult> Listar(MaunzDbContext banco, UsuarioAtual usuario, CancellationToken ct, string? q = null, int? pagina = null, int? tamanho = null, string? situacao = null)
     {
         var (numero, itensPorPagina) = Respostas.Limites(pagina, tamanho);
         // O nome continua aparecendo mesmo que o cliente tenha sido excluído depois.
@@ -78,6 +79,12 @@ public sealed class PedidoRotas : IRotas
                        join v in banco.PedidoVersoes on p.VersaoVigenteId equals (Guid?)v.Id
                        select new { p, c.Nome, v.Total, v.Ajuste };
         if (!usuario.Papeleiro) consulta = consulta.Where(x => x.p.ClienteId == usuario.ClienteId);
+        if (Normalizacao.TextoOuNulo(situacao) is { } filtro)
+        {
+            var status = Enum.GetValues<StatusPedido>().Where(s => Texto(s) == filtro).Cast<StatusPedido?>().FirstOrDefault();
+            if (status is null) return PedidoFluxoRotas.Campo("situacao", "Situação desconhecida.");
+            consulta = consulta.Where(x => x.p.Status == status);
+        }
         if (Normalizacao.TextoOuNulo(q) is { } busca)
         {
             var padrao = Respostas.Contem(busca);

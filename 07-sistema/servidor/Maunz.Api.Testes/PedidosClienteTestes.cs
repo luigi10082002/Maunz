@@ -116,6 +116,22 @@ public sealed class PedidosClienteTestes(BancoFixture banco) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Ca236_lista_do_cliente_filtra_por_situacao_so_nos_proprios()
+    {
+        var rascunho = await CriarAsync(_ana);
+        var enviado = await EnviarAsync(_ana, await CriarAsync(_ana));
+        await CriarAsync(_bia);
+
+        async Task<IEnumerable<Guid>> ListarAsync(string situacao) =>
+            (await LerAsync<ListaPaginada<PedidoResumo>>(await _ana.GetAsync($"{Rota}?situacao={situacao}"))).Itens.Select(p => p.Id);
+
+        Assert.Equal([rascunho.Id], await ListarAsync("rascunho"));
+        Assert.Equal([enviado.Id], await ListarAsync("enviado"));
+        Assert.Empty(await ListarAsync("aguardando_sinal"));
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, (await _ana.GetAsync($"{Rota}?situacao=qualquer")).StatusCode);
+    }
+
+    [Fact]
     public async Task Ca97_item_invalido_nao_cria_o_rascunho()
     {
         var resposta = await _ana.PostAsJsonAsync(Rota, new PedidoEntrada(Itens: [_c.Item(), new ItemEntrada(_c.Modelo, 0, [])]));

@@ -143,6 +143,8 @@ Todo pacote: branch `sprint/s12-front`, PR próprio, testes no celular e no comp
 
 - CA236: Dado um preço que mudou desde o resumo, quando envia, então a tela mostra o total novo e pede nova conferência. Testes: `envio_preco_mudou`, `meus_pedidos_proximo_passo`.
 
+**Feito (01/01/2027, versão 1.76).** Decisões propostas: resumo na etapa Resumo depois de salvar o rascunho; `/meus-pedidos/:id` confere e envia o rascunho (pedido completo no P9); em qualquer 409 o resumo é relido, mostra o total antigo e o novo e desmarca a conferência; no rascunho devolvido, "Apagar" aparece e o servidor recusa com a mensagem dele; quem também é papeleiro vê um só "Pedidos" no menu. A versão do pedido basta contra o envio repetido.
+
 ### P9 · Acompanhamento e pagamento do cliente
 `modulo:receber`, `tipo:historia`. Pedido com 3D da versão vigente, situação, entrega prevista, sinal e saldo, aceite dos termos e comentários. O pagamento acontece fora do sistema: a tela mostra valores e formas combinadas com a papelaria, sem cobrar.
 
