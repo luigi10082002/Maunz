@@ -164,6 +164,20 @@ public sealed class PedidosClienteTestes(BancoFixture banco) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Lista_filtra_pela_data_de_criacao()
+    {
+        var pedido = await CriarAsync(_ana);
+        var dia = DateOnly.FromDateTime(pedido.CriadoEm.UtcDateTime);
+
+        async Task<int> ContarAsync(string filtro) => (await LerAsync<ListaPaginada<PedidoResumo>>(await _ana.GetAsync($"{Rota}?{filtro}"))).Itens.Count;
+
+        Assert.Equal(1, await ContarAsync($"de={dia.AddDays(-1):yyyy-MM-dd}&ate={dia.AddDays(1):yyyy-MM-dd}"));
+        Assert.Equal(0, await ContarAsync($"de={dia.AddDays(2):yyyy-MM-dd}"));
+        Assert.Equal(0, await ContarAsync($"ate={dia.AddDays(-2):yyyy-MM-dd}"));
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, (await _ana.GetAsync($"{Rota}?de=ontem")).StatusCode);
+    }
+
+    [Fact]
     public async Task Ca236_lista_do_cliente_filtra_por_situacao_so_nos_proprios()
     {
         var rascunho = await CriarAsync(_ana);

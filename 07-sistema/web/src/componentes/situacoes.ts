@@ -23,5 +23,18 @@ const PROXIMO_PASSO: Record<string, string> = {
   cancelado: 'Nada a fazer: pedido cancelado.',
 }
 
+const PASSO_DA_EQUIPE: Record<string, string> = {
+  rascunho: 'Monte os itens e envie o pedido.',
+  enviado: 'Avalie: aceite com o prazo, devolva com um comentário ou cancele.',
+  aguardando_sinal: 'Aguarde o sinal do cliente.',
+  sinal_pago: 'Comece a produção.',
+  em_producao: 'Conclua a produção.',
+  pronto: 'Entregue o pedido e receba o saldo.',
+  entregue: 'Nada a fazer: pedido entregue.',
+  cancelado: 'Nada a fazer: pedido cancelado.',
+}
+
+export const proximoPassoDaEquipe = (situacao: string) => PASSO_DA_EQUIPE[situacao]
+
 export const proximoPasso = (situacao: string, devolucao?: string | null) =>
   devolucao ? 'A papelaria devolveu o pedido. Veja o comentário, confira e envie de novo.' : PROXIMO_PASSO[situacao]

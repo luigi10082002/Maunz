@@ -128,3 +128,5 @@ Cada pacote de alterações entra aqui, do mais novo para o mais antigo, com a s
 - Documento 1.65: Sprint 11, P2.
 - S12 P11 (#103): tela Minha conta (cópia, exclusão e política de privacidade), `GET /api/v1/eu/dados`, `GET /api/v1/papelaria/privacidade`, coluna `texto_privacidade` e correção do BUG01 (409 no e-mail já usado).
 - Documento 1.79: Sprint 12, P11.
+- S12 P12 (#104): telas Pedidos e Avaliar pedido da equipe (filtros, 3D, qualidade das fotos, aceitar, devolver, cancelar, comentários e envio do rascunho de balcão ou WhatsApp) e `de`/`ate` em `GET /api/v1/pedidos`.
+- Documento 1.80: Sprint 12, P12.

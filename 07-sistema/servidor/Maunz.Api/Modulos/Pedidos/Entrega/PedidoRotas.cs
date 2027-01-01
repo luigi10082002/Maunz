@@ -10,6 +10,7 @@ using Maunz.Api.Modulos.Cadastros.Dominio;
 using Maunz.Api.Modulos.Cadastros.Entrega;
 using Maunz.Api.Modulos.Pedidos.Aplicacao;
 using Maunz.Api.Modulos.Pedidos.Dominio;
+using Maunz.Api.Modulos.Usuarios.Entrega;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
@@ -33,7 +34,7 @@ public sealed class PedidoRotas : IRotas
 
         grupo.MapGet("/", Listar)
             .WithName("ListarPedidos")
-            .WithSummary("Pedidos do mais novo para o mais antigo (q busca pelo número ou pelo nome do cliente; situacao filtra por uma situação; tamanho até 100). O cliente vê só os próprios.")
+            .WithSummary("Pedidos do mais novo para o mais antigo (q busca pelo número ou pelo nome do cliente; situacao filtra por uma situação; de e ate, pela data de criação no dia da papelaria; tamanho até 100). O cliente vê só os próprios.")
             .Produces<ListaPaginada<PedidoResumo>>()
             .ProducesValidationProblem(StatusCodes.Status422UnprocessableEntity);
 
@@ -70,7 +71,8 @@ public sealed class PedidoRotas : IRotas
 
     internal static IResult NaoEncontrado() => Results.Problem(title: "Pedido não encontrado.", statusCode: StatusCodes.Status404NotFound);
 
-    private static async Task<IResult> Listar(MaunzDbContext banco, UsuarioAtual usuario, CancellationToken ct, string? q = null, int? pagina = null, int? tamanho = null, string? situacao = null)
+    private static async Task<IResult> Listar(MaunzDbContext banco, UsuarioAtual usuario, CancellationToken ct, string? q = null, int? pagina = null, int? tamanho = null, string? situacao = null,
+        string? de = null, string? ate = null)
     {
         var (numero, itensPorPagina) = Respostas.Limites(pagina, tamanho);
         // O nome continua aparecendo mesmo que o cliente tenha sido excluído depois.
@@ -84,6 +86,15 @@ public sealed class PedidoRotas : IRotas
             var status = Enum.GetValues<StatusPedido>().Where(s => Texto(s) == filtro).Cast<StatusPedido?>().FirstOrDefault();
             if (status is null) return PedidoFluxoRotas.Campo("situacao", "Situação desconhecida.");
             consulta = consulta.Where(x => x.p.Status == status);
+        }
+        if (de is not null || ate is not null)
+        {
+            var zona = TimeZoneInfo.FindSystemTimeZoneById(await banco.Papelarias.Select(p => p.Fuso).SingleAsync(ct));
+            if (!AdminRotas.LerData(de, zona, fimDoDia: false, out var inicio)) return PedidoFluxoRotas.Campo("de", "Data inválida (ISO 8601).");
+            if (!AdminRotas.LerData(ate, zona, fimDoDia: true, out var fim)) return PedidoFluxoRotas.Campo("ate", "Data inválida (ISO 8601).");
+            if (inicio > fim) return PedidoFluxoRotas.Campo("ate", "O fim é antes do começo.");
+            if (inicio is { } desde) consulta = consulta.Where(x => x.p.CriadoEm >= desde);
+            if (fim is { } ateQuando) consulta = consulta.Where(x => x.p.CriadoEm <= ateQuando);
         }
         if (Normalizacao.TextoOuNulo(q) is { } busca)
         {

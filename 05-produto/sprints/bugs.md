@@ -17,7 +17,7 @@ Situação em 01/01/2027: corrigido o BUG01; os demais continuam abertos.
 
 | Código | Prioridade | Módulo | Defeito |
 |---|---|---|---|
-| BUG01 | Alta | Usuários | Dois logins com o mesmo e-mail dão erro 500 (corrigido no S12 P11) |
+| BUG01 | Alta | Usuários | Dois logins com o mesmo e-mail dão erro 500 (corrigido no S12 P11, commit 6da84db) |
 | BUG02 | Alta | Segurança | O filtro de log não redige os escopos (`BeginScope`) |
 | BUG03 | Média | Arquivos | A rotina apaga a foto do armazenamento antes de gravar no banco |
 | BUG04 | Média | Privacidade | Qualquer código na mesma transação pode ligar `maunz.anonimizacao` |

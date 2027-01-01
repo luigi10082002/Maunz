@@ -776,7 +776,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Pedidos do mais novo para o mais antigo (q busca pelo número ou pelo nome do cliente; situacao filtra por uma situação; tamanho até 100). O cliente vê só os próprios. */
+        /** Pedidos do mais novo para o mais antigo (q busca pelo número ou pelo nome do cliente; situacao filtra por uma situação; de e ate, pela data de criação no dia da papelaria; tamanho até 100). O cliente vê só os próprios. */
         get: operations["ListarPedidos"];
         put?: never;
         /** Cria o rascunho, com ou sem itens. O cliente cria sempre para si (clienteId e canal são ignorados). */
@@ -6578,6 +6578,8 @@ export interface operations {
                 pagina?: number | string;
                 tamanho?: number | string;
                 situacao?: string;
+                de?: string;
+                ate?: string;
             };
             header?: never;
             path?: never;
