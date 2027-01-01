@@ -7,6 +7,9 @@ namespace Maunz.Api.Modulos.Receber.Entrega;
 /// <summary>Corpo do PATCH: liga ou desliga a forma e troca o máximo de parcelas, com a versão atual.</summary>
 public sealed record FormaPagamentoEntrada(bool? Ativo, int? MaximoParcelas, uint? Versao = null);
 
+/// <summary>O que o cliente vê de uma forma de pagamento.</summary>
+public sealed record FormaAceitaResposta(string Nome, short MaximoParcelas);
+
 public sealed record FormaPagamentoResposta(string Forma, string Nome, bool Ativo, short MaximoParcelas, uint Versao)
 {
     public static FormaPagamentoResposta De(FormaPagamento f) => new(Texto(f.Forma), f.Nome, f.Ativo, f.MaximoParcelas, f.Versao);

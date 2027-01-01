@@ -16,6 +16,18 @@ public sealed class FormaPagamentoRotas : IRotas
 {
     public void Mapear(IEndpointRouteBuilder rotas)
     {
+        // Fora do grupo: quem paga também precisa saber o que a papelaria aceita (o pagamento é fora do sistema).
+        rotas.MapGet("/api/v1/formas-pagamento/aceitas", async (MaunzDbContext banco, CancellationToken ct) =>
+                Results.Ok((await banco.FormasPagamento.AsNoTracking().Where(f => f.Ativo).OrderBy(f => f.Forma).ToListAsync(ct))
+                    .Select(f => new FormaAceitaResposta(f.Nome, f.MaximoParcelas))))
+            .RequireAuthorization("cliente_ou_papeleiro")
+            .WithTags("Formas de pagamento")
+            .WithName("FormasDePagamentoAceitas")
+            .WithSummary("As formas de pagamento ativas, para o cliente.")
+            .Produces<IReadOnlyList<FormaAceitaResposta>>()
+            .ProducesProblem(StatusCodes.Status401Unauthorized)
+            .ProducesProblem(StatusCodes.Status403Forbidden);
+
         var grupo = rotas.MapGroup("/api/v1/formas-pagamento")
             .WithTags("Formas de pagamento")
             .RequireAuthorization("papeleiro_ou_financeiro")

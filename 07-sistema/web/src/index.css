@@ -93,6 +93,8 @@ h3 .selo { margin-left: 0.5rem; }
 .conferencia { display: flex; align-items: center; gap: 0.75rem; min-height: var(--alvo-toque); }
 .conferencia input { flex: none; width: 1.5rem; height: 1.5rem; }
 .proximo-passo { margin: 0.5rem 0 0; font-weight: 700; }
+.texto-livre { margin: 0.25rem 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.moldura-3d { min-height: 260px; }
 .personalizador .previa { position: sticky; top: 0; z-index: 1; padding: 0.25rem 0; background: var(--cor-papel); }
 .cena3d { height: 32vh; min-height: 200px; touch-action: none; }
 .cena3d canvas { display: block; }
@@ -166,3 +168,7 @@ input[type='file'] { min-height: var(--alvo-toque); max-width: 100%; }
   .montagem:has(.editor-textos) .cena3d { height: 22vh; min-height: 150px; }
   .face-textos { max-width: 15rem; }
 }
+
+/* Cada cobrança ocupa a linha inteira da lista de valores. */
+.valores .cobranca { grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; }
+.valores .cobranca dt .dica { display: block; }

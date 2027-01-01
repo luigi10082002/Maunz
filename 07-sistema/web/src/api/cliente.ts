@@ -16,6 +16,10 @@ export type Pedido = components['schemas']['PedidoResposta']
 export type PedidoResumo = components['schemas']['PedidoResumo']
 export type ItemEntrada = components['schemas']['ItemEntrada']
 export type Resumo = components['schemas']['ResumoResposta']
+export type Cobrancas = components['schemas']['CobrancasDoPedidoResposta']
+export type Termos = components['schemas']['TermosResposta']
+export type Comentario = components['schemas']['ComentarioResposta']
+export type FormaAceita = components['schemas']['FormaAceitaResposta']
 
 /** Falha da API em Problem Details; `erros` traz as mensagens por campo (422 e 409 de repetido). */
 export class ErroDaApi extends Error {

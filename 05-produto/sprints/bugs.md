@@ -307,6 +307,30 @@ Situação em 31/12/2026: nenhum dos defeitos abaixo foi corrigido.
 
 ---
 
+### BUG28 · O 3D de um pedido antigo muda quando o cadastro da opção muda
+
+- **Prioridade:** média.
+- **Onde:** `web/src/paginas/MeuPedido.tsx` (S12 P9) e a cópia das escolhas na versão do pedido (`item_opcao`).
+- **Achado:** pelo arquiteto, no S12 P9.
+- **Sintoma:** a versão do pedido copia medidas, papel, áreas e nomes das opções, mas não a aparência (`opcao.valor`), que o cadastro edita no lugar. A prévia 3D do pedido usa o catálogo de agora: mudar a cor de uma opção muda o 3D de um pedido já enviado.
+- **Impacto:** fere a RN18 (o pedido mostra o que foi escolhido). O cliente e a equipe podem ver uma capa diferente da pedida.
+- **Correção recomendada:** coluna `item_opcao.valor` jsonb, nula nos pedidos antigos (que seguem pelo catálogo, porque o gatilho da versão aceita impede preencher); `valor` em `EscolhaResposta`; `medidas` e `espessuraFolhaMm` da cópia em `ItemResposta`; `Peca3d` monta com isso (áreas e fontes ainda do catálogo). Atualizar `schema.js`.
+- **Teste a acrescentar:** `previa_usa_a_copia_da_versao` (xUnit) e um caso no `testa-banco.mjs`.
+
+---
+
+### BUG29 · O cliente aceita termos vazios
+
+- **Prioridade:** média.
+- **Onde:** `web/src/paginas/MeuPedido.tsx` (S12 P9) e a rota de aceite dos termos; liga-se ao BUG26 e à questão 34.
+- **Achado:** pelo arquiteto, no S12 P9.
+- **Sintoma:** sem texto de regras cadastrado, a tela ainda mostra "Aceitar as regras" (avisando que não foi cadastrado), e o servidor grava o aceite de um texto vazio.
+- **Impacto:** registro de aceite sem conteúdo; sem valor como prova.
+- **Correção recomendada:** sem texto vigente, a tela esconde o botão e mostra "A papelaria ainda não publicou as regras"; o servidor responde 422 ao aceite sem versão de texto.
+- **Teste a acrescentar:** `aceite_sem_termos_422`.
+
+---
+
 ## Fora desta lista
 
 - **Lacunas de teste sem defeito conhecido:** estão em "Dívidas de teste" e "Para a sprint de front", no [andamento.md](andamento.md). Cobrir junto com a correção do módulo correspondente.

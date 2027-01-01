@@ -37,6 +37,7 @@ it('envio_preco_mudou', async () => {
       return new Response('{}')
     }
     if (url.endsWith('/resumo')) return new Response(JSON.stringify(envios.length ? resumo(12, 2) : resumo(10, 1)))
+    if (url.endsWith('/pedidos/1')) return new Response(JSON.stringify({ ...pedido(1, 'rascunho'), itens: [] }))
     return new Response(JSON.stringify({ itens: [pedido(1, 'enviado')], total: 1, pagina: 1, tamanho: 100 }))
   })
   abrir('/meus-pedidos/1')
@@ -71,6 +72,15 @@ it('meus_pedidos_proximo_passo', async () => {
   fireEvent.change(screen.getByLabelText('Situação'), { target: { value: 'rascunho' } })
   await screen.findByRole('list', { name: 'Meus pedidos' })
   expect(buscar.mock.calls.at(-1)![0]).toContain('?situacao=rascunho&pagina=1')
+})
+
+it('rascunho_devolvido_sem_apagar', async () => {
+  vi.stubGlobal('fetch', async () => new Response(JSON.stringify({ itens: [{ ...pedido(3, 'rascunho'), devolucao: 'Troque a foto.' }], total: 1, pagina: 1, tamanho: 100 })))
+  abrir('/meus-pedidos')
+  const cartao = within(await screen.findByRole('list', { name: 'Meus pedidos' })).getByRole('listitem')
+  expect(cartao.textContent).toContain('A papelaria devolveu')
+  expect(cartao.textContent).toContain('Troque a foto.')
+  expect(within(cartao).queryByRole('button')).toBeNull()
 })
 
 it('total_novo_no_rodape', async () => {
