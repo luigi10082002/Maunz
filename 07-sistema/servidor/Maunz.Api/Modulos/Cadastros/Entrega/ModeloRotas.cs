@@ -29,7 +29,7 @@ public sealed class ModeloRotas : IRotas
 
         publico.MapGet("/{id:guid}", Obter)
             .WithName("ObterModelo")
-            .WithSummary("O modelo com partes, opções, áreas e combinações. Rascunho responde 404, exceto para o papeleiro; opções inativas só aparecem para ele.")
+            .WithSummary("O modelo com partes, opções, áreas, combinações, o papel do miolo e as fontes das áreas de texto. Rascunho responde 404, exceto para o papeleiro; opções inativas só aparecem para ele.")
             .Produces<ModeloResposta>()
             .ProducesProblem(StatusCodes.Status404NotFound);
 
@@ -123,7 +123,7 @@ public sealed class ModeloRotas : IRotas
         var modelo = new Modelo(dados.PapelId!.Value, dados.Nome!, dados.Descricao, dados.TipoPeca!, dados.Encadernacao!, dados.Medidas!.Ler(), dados.PrecoBase!.Value, dados.PrazoDiasUteis, null, relogio.GetUtcNow());
         banco.Modelos.Add(modelo);
         await banco.SaveChangesAsync(ct);
-        return Results.Created($"/api/v1/modelos/{modelo.Id}", ModeloResposta.De(modelo, [], [], []));
+        return Results.Created($"/api/v1/modelos/{modelo.Id}", await ModeloEstrutura.CarregarAsync(banco, modelo, false, ct));
     }
 
     private static async Task<IResult> Editar(Guid id, ModeloEntrada corpo, [FromHeader(Name = "If-Match")] string? seNaoMudou,

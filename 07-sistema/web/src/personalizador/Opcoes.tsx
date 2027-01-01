@@ -1,15 +1,22 @@
 import { emReais } from '../numeros'
 import { lerAparencia } from './peca'
-import { bloqueio, opcoesAtivas, partesDoCliente, type Escolhas } from './regras'
+import { bloqueio, opcoesAtivas, partesDoCliente, type Escolhas, type Parte } from './regras'
 import type { Modelo } from '../api/cliente'
 
-type Props = { modelo: Modelo; escolhas: Escolhas; aoMarcar: (parteId: string, opcaoId: string) => void; aoRecusar: (motivo: string) => void }
+type Props = {
+  modelo: Modelo
+  escolhas: Escolhas
+  aoMarcar: (parteId: string, opcaoId: string) => void
+  aoRecusar: (motivo: string) => void
+  /** Só as partes desta etapa; sem isso, todas. */
+  mostrar?: (parte: Parte) => boolean
+}
 
 const comSinal = (valor: number) => (valor === 0 ? '' : ` (${valor > 0 ? '+' : ''}${emReais(valor)})`)
 
 /** Um grupo por parte que o cliente escolhe; o que não pode ser marcado continua à vista, com o motivo. */
-export function Opcoes({ modelo, escolhas, aoMarcar, aoRecusar }: Props) {
-  return partesDoCliente(modelo).map((parte) => (
+export function Opcoes({ modelo, escolhas, aoMarcar, aoRecusar, mostrar = () => true }: Props) {
+  return partesDoCliente(modelo).filter(mostrar).map((parte) => (
     <fieldset key={parte.id} className="bloco">
       <legend>{parte.nome}</legend>
       {!parte.obrigatoria && (

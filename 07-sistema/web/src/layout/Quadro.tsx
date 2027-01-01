@@ -1,30 +1,50 @@
 import { Suspense, useEffect, useState } from 'react'
 import { Outlet, useLocation } from 'react-router'
 import { SESSAO_ACABOU } from '../api/cliente'
-import { entrarNaJanela, gerenteDeLogin } from '../auth'
+import { entrar, entrarNaJanela, gerenteDeLogin } from '../auth'
 import { BarraNavegacao } from '../componentes/BarraNavegacao'
 import { Botao } from '../componentes/Botao'
 import { Dialogo } from '../componentes/Dialogo'
 import { Carregando } from '../componentes/Estados'
+import { apagarMontagensSalvas } from '../personalizador/montagem'
 import { menuDe, useSessao } from '../sessao'
 
 /** Barra de cima com o menu do papel; o conteúdo da tela vai em <main>. */
 export function Quadro() {
   const { eu } = useSessao()
   const { pathname } = useLocation()
-  // As telas de pedido põem o próprio título na aba; nas outras, volta o do site.
+  // As telas de pedido e do catálogo põem o próprio título na aba; nas outras, volta o do site.
   useEffect(() => {
-    if (!pathname.startsWith('/pedidos')) document.title = 'Maunz'
+    if (!pathname.startsWith('/pedidos') && !pathname.startsWith('/catalogo')) document.title = 'Maunz'
   }, [pathname])
   return (
     <>
-      <BarraNavegacao itens={menuDe(eu.papeis)} aoSair={() => void gerenteDeLogin.signoutRedirect()} />
+      <BarraNavegacao itens={menuDe(eu.papeis)} acao={<Botao variante="secundario" onClick={sair}>Sair</Botao>} />
       <main>
         <Suspense fallback={<Carregando />}>
           <Outlet />
         </Suspense>
       </main>
       <SessaoAcabou />
+    </>
+  )
+}
+
+function sair() {
+  apagarMontagensSalvas()
+  void gerenteDeLogin.signoutRedirect()
+}
+
+/** A barra e o conteúdo de quem ainda não entrou: só o catálogo. */
+export function QuadroPublico() {
+  return (
+    <>
+      <BarraNavegacao itens={[{ para: '/catalogo', texto: 'Modelos' }]} acao={<Botao variante="secundario" onClick={() => void entrar()}>Entrar</Botao>} />
+      <main>
+        <Suspense fallback={<Carregando />}>
+          <Outlet />
+        </Suspense>
+      </main>
     </>
   )
 }

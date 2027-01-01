@@ -151,11 +151,11 @@ test.describe('papeleiro', () => {
   })
 })
 
-test('CA81: papel cliente não vê o menu e a URL direta não chama a API', async ({ page }) => {
+test('CA81: papel cliente só vê o catálogo no menu e a URL direta não chama a API', async ({ page }) => {
   const chamadas: string[] = []
   await entrar(page, 'cliente.dev')
   page.on('request', (r) => r.url().includes(':5080/api/v1/clientes') && chamadas.push(r.url()))
-  await expect(page.getByRole('navigation', { name: 'Principal' })).toHaveCount(0)
+  await expect(page.getByRole('navigation', { name: 'Principal' }).getByRole('link')).toHaveText(['Modelos'])
   await page.goto('/clientes')
   await expect(page.getByRole('alert')).toContainText('Você não tem acesso')
   expect(chamadas).toEqual([])

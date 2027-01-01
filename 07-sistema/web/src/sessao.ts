@@ -9,6 +9,9 @@ export type Sessao = {
 
 export const SessaoContexto = createContext<Sessao | null>(null)
 
+/** Nulo para quem não entrou (catálogo e montagem). */
+export const useSessaoOpcional = () => useContext(SessaoContexto)
+
 export function useSessao(): Sessao {
   const sessao = useContext(SessaoContexto)
   if (!sessao) throw new Error('Fora da sessão')
@@ -17,6 +20,7 @@ export function useSessao(): Sessao {
 
 /** O que cada papel pode abrir. O servidor confere de novo em toda rota. */
 export const acessos = {
+  catalogo: ['cliente'],
   clientes: ['papeleiro'],
   fornecedores: ['papeleiro', 'estoque'],
   insumos: ['papeleiro', 'estoque'],
@@ -33,6 +37,7 @@ export const podeAcessar = (papeis: readonly string[], area: Area) => acessos[ar
 
 /** Menu do topo, na ordem em que aparece. Tela nova entra aqui, em `acessos` e em rotas.tsx. */
 const menu: { area: Area; para: string; texto: string }[] = [
+  { area: 'catalogo', para: '/catalogo', texto: 'Modelos' },
   { area: 'pedidos', para: '/pedidos', texto: 'Pedidos' },
   { area: 'clientes', para: '/clientes', texto: 'Clientes' },
   { area: 'fornecedores', para: '/fornecedores', texto: 'Fornecedores' },
@@ -43,4 +48,5 @@ const menu: { area: Area; para: string; texto: string }[] = [
   { area: 'configuracoes', para: '/configuracoes', texto: 'Configurações' },
 ]
 
-export const menuDe = (papeis: readonly string[]) => menu.filter((i) => podeAcessar(papeis, i.area))
+// Quem também é papeleiro fica com um "Modelos" só, o do cadastro.
+export const menuDe = (papeis: readonly string[]) => menu.filter((i) => podeAcessar(papeis, i.area) && !(i.area === 'catalogo' && podeAcessar(papeis, 'modelos')))

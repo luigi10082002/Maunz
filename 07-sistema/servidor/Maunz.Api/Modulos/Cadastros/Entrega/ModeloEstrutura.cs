@@ -34,6 +34,12 @@ public static class ModeloEstrutura
         var incompatibilidades = await banco.Incompatibilidades.AsNoTracking().Where(i => opcaoIds.Contains(i.OpcaoAId)).OrderBy(i => i.OpcaoAId).ThenBy(i => i.OpcaoBId).ToListAsync(ct);
         var dependencias = await banco.Dependencias.AsNoTracking().Where(d => opcaoIds.Contains(d.OpcaoId)).OrderBy(d => d.OpcaoId).ThenBy(d => d.RequerOpcaoId).ToListAsync(ct);
 
+        var papel = await banco.Papeis.AsNoTracking().Where(p => p.Id == modelo.PapelId)
+            .Select(p => new PapelDoModelo(p.Id, p.Nome, p.Gramatura, p.EspessuraFolhaMm)).SingleAsync(ct);
+        var fonteIds = fontes.SelectMany(f => f).Distinct().ToList();
+        var nomes = await banco.Fontes.AsNoTracking().Where(f => fonteIds.Contains(f.Id)).OrderBy(f => f.Nome)
+            .Select(f => new FonteResposta(f.Id, f.Nome)).ToListAsync(ct);
+
         if (publico) opcoes = opcoes.Where(o => o.Ativo).ToList();
         var visiveis = opcoes.Select(o => o.Id).ToHashSet();
         var porParte = opcoes.ToLookup(o => o.ParteId);
@@ -47,7 +53,8 @@ public static class ModeloEstrutura
                 : null)).ToList();
         return ModeloResposta.De(modelo, respostaPartes,
             incompatibilidades.Where(i => visiveis.Contains(i.OpcaoAId) && visiveis.Contains(i.OpcaoBId)).Select(i => new IncompatibilidadeResposta(i.OpcaoAId, i.OpcaoBId, i.Mensagem)).ToList(),
-            dependencias.Where(d => visiveis.Contains(d.OpcaoId) && visiveis.Contains(d.RequerOpcaoId)).Select(d => new DependenciaResposta(d.OpcaoId, d.RequerOpcaoId)).ToList());
+            dependencias.Where(d => visiveis.Contains(d.OpcaoId) && visiveis.Contains(d.RequerOpcaoId)).Select(d => new DependenciaResposta(d.OpcaoId, d.RequerOpcaoId)).ToList(),
+            papel, nomes);
     }
 
     private static JsonElement ParaJson(string texto)

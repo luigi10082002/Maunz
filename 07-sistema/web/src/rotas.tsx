@@ -4,7 +4,7 @@ import { lazy, type ReactNode } from 'react'
 import { Link, type RouteObject } from 'react-router'
 import { Botao } from './componentes/Botao'
 import { Aviso } from './componentes/Aviso'
-import { Quadro } from './layout/Quadro'
+import { Quadro, QuadroPublico } from './layout/Quadro'
 import { ListaClientes, FormularioCliente } from './paginas/Clientes'
 import { FormularioFornecedor, ListaFornecedores } from './paginas/Fornecedores'
 import { podeAcessar, useSessao, type Area } from './sessao'
@@ -21,9 +21,17 @@ const NovoPedido = lazy(() => import('./paginas/Pedidos').then((m) => ({ default
 const TelaPedido = lazy(() => import('./paginas/Pedidos').then((m) => ({ default: m.TelaPedido })))
 const Personalizador = lazy(() => import('./paginas/Personalizador').then((m) => ({ default: m.Personalizador })))
 
+const Catalogo = lazy(() => import('./paginas/Catalogo').then((m) => ({ default: m.Catalogo })))
+const Montagem = lazy(() => import('./paginas/Montagem').then((m) => ({ default: m.Montagem })))
+
 const Aparencia = lazy(() => import('./paginas/Aparencia').then((m) => ({ default: m.Aparencia })))
 
 const Configuracoes = lazy(() => import('./paginas/Configuracoes').then((m) => ({ default: m.Configuracoes })))
+
+const abertas: RouteObject[] = [
+  { path: 'catalogo', element: <Catalogo /> },
+  { path: 'catalogo/:id', element: <Montagem /> },
+]
 
 const protegida = (area: Area, path: string, tela: ReactNode): RouteObject => ({ path, element: <Protegida area={area}>{tela}</Protegida> })
 
@@ -32,6 +40,7 @@ export const rotas: RouteObject[] = [
     element: <Quadro />,
     children: [
       { index: true, element: <Inicio /> },
+      ...abertas,
       protegida('clientes', 'clientes', <ListaClientes />),
       protegida('clientes', 'clientes/novo', <FormularioCliente />),
       protegida('clientes', 'clientes/:id', <FormularioCliente />),
@@ -57,6 +66,12 @@ export const rotas: RouteObject[] = [
       { path: '*', element: <p>Esta página não existe. <Link to="/">Ir para o início</Link></p> },
     ],
   },
+]
+
+/** Sem login: o catálogo e a montagem; qualquer outro endereço é a tela de entrada. */
+export const rotasPublicas = (entrada: ReactNode): RouteObject[] => [
+  { element: <QuadroPublico />, children: abertas },
+  { path: '*', element: entrada },
 ]
 
 /** Sem permissão, nem monta a tela: assim nenhuma chamada à API é feita. */

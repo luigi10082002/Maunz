@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test'
 import { entrar, semRolagemLateral } from './apoio'
 
 // CA225: só abre telas, sem criar nem apagar dados.
-const telas = ['/', '/pedidos', '/pedidos/novo', '/clientes', '/clientes/novo', '/fornecedores', '/fornecedores/novo', '/insumos', '/insumos/novo', '/papeis', '/papeis/novo', '/modelos', '/modelos/novo', '/aparencia']
+const telas = ['/', '/catalogo', '/pedidos', '/pedidos/novo', '/clientes', '/clientes/novo', '/fornecedores', '/fornecedores/novo', '/insumos', '/insumos/novo', '/papeis', '/papeis/novo', '/modelos', '/modelos/novo', '/aparencia']
 
 /** Alvos visíveis menores que 44 px. Caixa de marcar conta pelo rótulo; links no meio de texto ficam de fora. */
 const alvosPequenos = (page: Page) =>

@@ -15,7 +15,8 @@ test('tema_aplicado_na_entrada', async ({ page, browser }) => {
     const visitante = await browser.newContext()
     const entrada = await visitante.newPage()
     await entrada.goto('/')
-    await expect(entrada.getByRole('button', { name: 'Entrar' })).toHaveCSS('background-color', 'rgb(46, 93, 59)')
+    // A entrada agora tem o principal em "Ver os modelos" (o "Entrar" virou secundário, S12 P5).
+    await expect(entrada.getByRole('link', { name: 'Ver os modelos' })).toHaveCSS('background-color', 'rgb(46, 93, 59)')
     await expect.poll(() => entrada.locator('img.logotipo').evaluate((i: HTMLImageElement) => i.naturalWidth)).toBeGreaterThan(0)
     await visitante.close()
   } finally {

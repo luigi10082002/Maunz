@@ -1,11 +1,11 @@
 import { Link, NavLink } from 'react-router'
 import { Logotipo } from '../tema/marca'
-import { Botao } from './Botao'
+import type { ReactNode } from 'react'
 
-type Props = { itens: readonly { para: string; texto: string }[]; aoSair: () => void }
+type Props = { itens: readonly { para: string; texto: string }[]; acao: ReactNode }
 
-/** Barra de cima: marca, menu do papel e sair. */
-export function BarraNavegacao({ itens, aoSair }: Props) {
+/** Barra de cima: marca, menu e o botão de entrar ou sair. */
+export function BarraNavegacao({ itens, acao }: Props) {
   return (
     <header className="topo">
       <Link to="/" className="marca">
@@ -22,7 +22,7 @@ export function BarraNavegacao({ itens, aoSair }: Props) {
           </ul>
         </nav>
       )}
-      <Botao variante="secundario" onClick={aoSair}>Sair</Botao>
+      {acao}
     </header>
   )
 }

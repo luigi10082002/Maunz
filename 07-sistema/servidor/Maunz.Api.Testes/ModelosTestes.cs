@@ -79,6 +79,28 @@ public sealed class ModelosTestes(BancoFixture banco) : IAsyncLifetime
 
     private static string Json(object o) => JsonSerializer.Serialize(o);
 
+    // CA231
+    [Fact]
+    public async Task catalogo_publico_sem_custo()
+    {
+        var fonte = await FonteAsync("manuscrita");
+        await FonteAsync("sem uso");
+        var modelo = await CriarAsync();
+        Assert.Equal(HttpStatusCode.OK, (await Partes(modelo.Id, Parte("cor", "lista", [Opcao("Branco", padrao: true)], AreaTexto(fonte)))).StatusCode);
+        var publicar = await _papeleiro.PatchAsJsonAsync($"{Rota}/{modelo.Id}", Novo(publicado: true, versao: await VersaoAsync(modelo.Id)));
+        Assert.Equal(HttpStatusCode.OK, publicar.StatusCode);
+
+        var lista = await _anonimo.GetStringAsync(Rota);
+        var detalhe = await _anonimo.GetStringAsync($"{Rota}/{modelo.Id}");
+        var visto = JsonSerializer.Deserialize<ModeloResposta>(detalhe, JsonSerializerOptions.Web)!;
+
+        Assert.Equal(new PapelDoModelo(_papel, "Sulfite 90 g", 90, 0.1m), visto.Papel);
+        Assert.Equal([new FonteResposta(fonte, "manuscrita")], visto.Fontes);
+        foreach (var json in new[] { lista, detalhe })
+            foreach (var interno in new[] { "custo", "ficha", "insumo", "fornecedor", "arquivo", "licenca" })
+                Assert.DoesNotContain(interno, json, StringComparison.OrdinalIgnoreCase);
+    }
+
     // CA64
     [Fact]
     public async Task Modelo_novo_nasce_em_rascunho_fora_da_lista_publica()
