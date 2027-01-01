@@ -46,6 +46,7 @@ Situação em 01/01/2027: corrigidos o BUG01 e o BUG30; os demais continuam aber
 | BUG27 | Baixa | Privacidade | `GET /papelaria/fotos` dá 500 sem papelaria cadastrada |
 | BUG28 | Média | Pedidos | O 3D de um pedido antigo muda quando o cadastro da opção muda |
 | BUG29 | Média | Receber | O cliente aceita termos vazios |
+| BUG31 | Baixa | Processo | `textos.spec` falha no ambiente local depois da suíte inteira |
 | BUG30 | Alta | Pedidos | A alteração aceita não muda os itens nem a ficha (corrigido no S12 P13, commit 3f3ceffrar) |
 
 ---
@@ -346,6 +347,19 @@ Situação em 01/01/2027: corrigidos o BUG01 e o BUG30; os demais continuam aber
 - **Correção recomendada (proposta, junto do P13):** `solicitacao.itens` jsonb com `versao_formato` e `itens` opcional na criação; `itens` opcional na resposta, montados como no rascunho; a versão proposta usa esses itens, recalcula preço e consumo (sem repetir o antigo) e sempre espera a confirmação do cliente. Atualizar `schema.js`.
 - **Teste a acrescentar:** `proposta_com_itens_novos_muda_ficha_e_consumo` e um caso no `testa-banco.mjs`.
 - **Corrigido em 01/01/2027, S12 P13 (commit 3f3ceff):** a solicitação guarda os itens em `solicitacao.itens`, a proposta é montada com eles e o consumo da peça alterada usa a ficha de hoje.
+
+---
+
+### BUG31 · `textos.spec` falha no ambiente local depois da suíte inteira
+
+- **Prioridade:** baixa (processo).
+- **Onde:** `07-sistema/web/e2e/textos.spec.ts`, função `preparar()`.
+- **Achado:** pelo QA, no S12 P15 e de novo no S12 P16 (duas vezes seguidas).
+- **Sintoma:** no projeto computador, `textos_reabrem_iguais` e `sem_status_vazio` abrem `/pedidos/:id/itens/novo` e recebem "Não encontramos este cadastro". No GitHub Actions, com banco novo, passa.
+- **Causa provável:** `preparar()` não confere a resposta do POST de cliente/pedido; com o banco de dev cheio, o limite de 30 pedidos por 10 min do papeleiro (429) devolve sem id e o teste segue com `undefined`.
+- **Impacto:** só a validação local do QA; gera falso alarme.
+- **Correção recomendada:** `preparar()` falhar na hora se o POST não for 201 (e esperar o `Retry-After` no 429), ou usar um usuário de teste próprio para o spec.
+- **Teste a acrescentar:** rodar a suíte inteira duas vezes seguidas no dev sem falha.
 
 ---
 
