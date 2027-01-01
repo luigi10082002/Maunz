@@ -91,6 +91,11 @@ h3 .selo { margin-left: 0.5rem; }
 .itens-pedido { list-style: none; padding: 0; }
 .filtros { display: flex; flex-wrap: wrap; gap: 0 1rem; }
 .filtros .campo { flex: 1 1 10rem; }
+.movimentos { width: 100%; border-collapse: collapse; }
+.movimentos th, .movimentos td { padding: 0.5rem 0.25rem; text-align: left; vertical-align: top; border-bottom: 1px solid var(--cor-linha); }
+.movimentos :is(th, td):first-child, .movimentos :is(th, td):last-child { white-space: nowrap; }
+.movimentos :is(th, td):last-child { text-align: right; }
+.movimentos .dica { display: block; }
 .total { font-size: var(--fs-destaque); font-weight: 700; }
 .valores { display: grid; grid-template-columns: 1fr auto; gap: 0.25rem 1rem; }
 .valores dd { margin: 0; text-align: right; }
