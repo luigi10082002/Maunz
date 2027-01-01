@@ -33,7 +33,14 @@ function useTitulo(titulo: string) {
 const tituloDa = (c: ContaPagar) => (Number(c.totalParcelas) > 1 ? `${c.descricao} (parcela ${c.parcela} de ${c.totalParcelas})` : c.descricao)
 const faltaDa = (c: ContaPagar) => Math.round((Number(c.valor) - Number(c.pago)) * 100) / 100
 
-type Aberto = 'nova' | { pagar: string } | null
+type Aberto = 'nova' | { pagar: string } | { editar: string } | null
+
+/** O data-abre do botão que abriu o formulário. */
+function botaoQueAbriu(aberto: Aberto): string | null {
+  if (aberto === null) return null
+  if (aberto === 'nova') return 'nova'
+  return 'pagar' in aberto ? aberto.pagar : `editar-${aberto.editar}`
+}
 
 export function ContasPagar() {
   useTitulo('Contas a pagar')
@@ -70,7 +77,7 @@ export function ContasPagar() {
     setEstornando(null)
   }
   function desistir() {
-    voltarPara.current = estornando?.id ?? (aberto === 'nova' ? 'nova' : (aberto?.pagar ?? null))
+    voltarPara.current = estornando?.id ?? botaoQueAbriu(aberto)
     fechar()
   }
   function abrir(o: Aberto) {
@@ -165,7 +172,10 @@ export function ContasPagar() {
           {contas.map((c) => (
             <li key={c.id}>
               <Conta
-                conta={c} formas={dados.formas} chaves={chaves} pagando={typeof aberto === 'object' && aberto?.pagar === c.id}
+                conta={c} formas={dados.formas} chaves={chaves}
+                pagando={typeof aberto === 'object' && !!aberto && 'pagar' in aberto && aberto.pagar === c.id}
+                editando={typeof aberto === 'object' && !!aberto && 'editar' in aberto && aberto.editar === c.id}
+                editar={() => abrir({ editar: c.id })}
                 pagar={() => abrir({ pagar: c.id })} estornar={(p) => { abrir(null); setEstornando(p) }} cancelar={() => { abrir(null); setCancelando(c) }}
                 feito={feito} conflito={conflito} fechar={desistir}
               />
@@ -200,12 +210,14 @@ type PropsDaConta = Acoes & {
   formas: FormaPagamento[]
   chaves: Chaves
   pagando: boolean
+  editando: boolean
   pagar: () => void
+  editar: () => void
   estornar: (p: Pagamento) => void
   cancelar: () => void
 }
 
-function Conta({ conta, formas, pagando, pagar, estornar, cancelar, ...props }: PropsDaConta) {
+function Conta({ conta, formas, chaves, pagando, editando, pagar, editar, estornar, cancelar, ...props }: PropsDaConta) {
   const titulo = tituloDa(conta)
   const emAberto = conta.situacao === 'aberta' || conta.situacao === 'parcial'
   const nomeDaForma = (forma: string) => formas.find((f) => f.forma === forma)?.nome ?? forma
@@ -237,14 +249,20 @@ function Conta({ conta, formas, pagando, pagar, estornar, cancelar, ...props }: 
           ))}
         </ul>
       )}
-      {emAberto && !pagando && (
+      {emAberto && !pagando && !editando && (
         <div className="acoes">
           <Botao variante="secundario" aria-label={`Pagar ${titulo}`} data-abre={conta.id} onClick={pagar}>Pagar</Botao>
-          {/* O servidor só cancela sem pagamento ativo. */}
-          {conta.situacao === 'aberta' && <Botao variante="perigo" aria-label={`Cancelar a conta ${titulo}`} onClick={cancelar}>Cancelar a conta</Botao>}
+          {/* O servidor só edita e cancela sem pagamento ativo. */}
+          {conta.situacao === 'aberta' && (
+            <>
+              <Botao variante="secundario" aria-label={`Editar ${titulo}`} data-abre={`editar-${conta.id}`} onClick={editar}>Editar</Botao>
+              <Botao variante="perigo" aria-label={`Cancelar a conta ${titulo}`} onClick={cancelar}>Cancelar a conta</Botao>
+            </>
+          )}
         </div>
       )}
-      {pagando && <NovoPagamento conta={conta} formas={formas} {...props} />}
+      {pagando && <NovoPagamento conta={conta} formas={formas} chaves={chaves} {...props} />}
+      {editando && <EditarConta conta={conta} {...props} />}
     </article>
   )
 }
@@ -331,14 +349,84 @@ function Estorno({ pagamento, feito, conflito, fechar }: Acoes & { pagamento: Pa
   )
 }
 
-function NovaDespesa({ feito, incerto, fechar }: { feito: (quantas: number) => void; incerto: () => void; fechar: () => void }) {
+function EditarConta({ conta, feito, conflito, fechar }: Acoes & { conta: ContaPagar }) {
+  const { dados, erro, repetir, comFornecedor } = useOpcoesDaConta()
+  const form = useForm({
+    defaultValues: {
+      descricao: conta.descricao, categoriaId: conta.categoriaId, fornecedorId: conta.fornecedorId ?? '',
+      valor: paraCampo(Number(conta.valor), 2), vencimento: conta.vencimento,
+    },
+  })
+  const { enviando, gerais, salvar } = useEnvio(form)
+  const { setFocus } = form
+  useEffect(() => {
+    if (dados) setFocus('vencimento')
+  }, [dados, setFocus])
+
+  const enviar = salvar(
+    (v, falha) => {
+      const valor = lerValor(v.valor, 'valor', falha)
+      if (valor === null) falha('valor', 'Informe o valor.')
+      if (!v.descricao.trim()) falha('descricao', 'Informe a descrição.')
+      if (!v.vencimento) falha('vencimento', 'Informe o vencimento.')
+      // O PATCH troca todos os campos: o fornecedor que não aparece vai como está.
+      return { descricao: v.descricao.trim(), categoriaId: v.categoriaId, fornecedorId: v.fornecedorId || null, valor, vencimento: v.vencimento, versao: conta.versao }
+    },
+    async (token, corpo) => {
+      try {
+        const atual = await chamar<ContaPagar>(token, 'PATCH', `/api/v1/contas-pagar/${conta.id}`, corpo)
+        feito(atual, `Conta ${tituloDa(atual)} atualizada.`)
+      } catch (e) {
+        if (!(e instanceof ErroDaApi) || e.status !== 409) throw e
+        conflito(e.message)
+      }
+    },
+  )
+
+  if (!dados) return <Espera erro={erro} repetir={repetir} />
+  const { errors } = form.formState
+  // A categoria desativada e o fornecedor excluído que já estão na conta continuam valendo.
+  const categorias = dados.categorias.some((c) => c.id === conta.categoriaId) ? dados.categorias : [{ id: conta.categoriaId, nome: conta.categoria }, ...dados.categorias]
+  const fornecedores = !conta.fornecedorId || dados.fornecedores.some((f) => f.id === conta.fornecedorId) ? dados.fornecedores : [{ id: conta.fornecedorId, nome: conta.fornecedor! }, ...dados.fornecedores]
+  return (
+    <form onSubmit={enviar} onKeyDown={aoEsc(fechar)} noValidate aria-label="Editar conta">
+      <Gerais mensagens={gerais} />
+      {conta.compraId && <p>Conta de uma compra: o vencimento foi só sugerido pelo prazo do fornecedor. Confira na nota ou no boleto.</p>}
+      <div className="campo">
+        <label htmlFor="campo-vencimento">Vencimento</label>
+        <input id="campo-vencimento" type="date" aria-invalid={errors.vencimento ? true : undefined} {...form.register('vencimento')} />
+        {errors.vencimento && <p className="erro">{errors.vencimento.message}</p>}
+      </div>
+      <Campo campo={{ nome: 'descricao', rotulo: 'Descrição', maxLength: 200 }} registro={form.register('descricao')} erro={errors.descricao} />
+      <Campo campo={{ nome: 'categoriaId', rotulo: 'Categoria', tipo: 'lista', opcoes: categorias.map((c) => ({ valor: c.id, texto: c.nome })) }} registro={form.register('categoriaId')} erro={errors.categoriaId} />
+      {/* Na compra, o fornecedor é o dela. */}
+      {comFornecedor && !conta.compraId && (
+        <Campo campo={{ nome: 'fornecedorId', rotulo: 'Fornecedor (se houver)', tipo: 'lista', opcoes: [{ valor: '', texto: 'Nenhum' }, ...fornecedores.map((f) => ({ valor: f.id, texto: f.nome }))] }} registro={form.register('fornecedorId')} erro={errors.fornecedorId} />
+      )}
+      <Campo campo={{ nome: 'valor', rotulo: 'Valor (R$)', inputMode: 'decimal' }} registro={form.register('valor')} erro={errors.valor} />
+      <div className="acoes">
+        <Botao variante="secundario" onClick={fechar}>Voltar</Botao>
+        <button type="submit" disabled={enviando}>Salvar conta</button>
+      </div>
+    </form>
+  )
+}
+
+/** O que as listas do lançamento oferecem: categorias ativas e, a quem pode listar, fornecedores. */
+function useOpcoesDaConta() {
   const { eu } = useSessao()
-  // O servidor não deixa o financeiro listar fornecedores: para ele, a despesa sai sem fornecedor.
+  // O servidor não deixa o financeiro listar fornecedores.
   const comFornecedor = podeAcessar(eu.papeis, 'fornecedores')
-  const { dados, erro, repetir } = useConsulta(`nova despesa ${comFornecedor}`, async (t, sinal) => ({
+  const consulta = useConsulta(`opções de conta ${comFornecedor}`, async (t, sinal) => ({
     categorias: (await chamar<CategoriaDespesa[]>(t, 'GET', '/api/v1/categorias-despesa', undefined, sinal)).filter((c) => c.ativo),
     fornecedores: comFornecedor ? await buscarTodos<Fornecedor>(t, '/api/v1/fornecedores', sinal) : [],
   }))
+  return { ...consulta, comFornecedor }
+}
+
+function NovaDespesa({ feito, incerto, fechar }: { feito: (quantas: number) => void; incerto: () => void; fechar: () => void }) {
+  // Para o financeiro, a despesa sai sem fornecedor.
+  const { dados, erro, repetir, comFornecedor } = useOpcoesDaConta()
   const form = useForm({ defaultValues: { descricao: '', categoriaId: '', fornecedorId: '', valor: '', parcelas: '1', vencimento: '' } })
   const { enviando, gerais, salvar } = useEnvio(form)
   const { setFocus } = form
@@ -401,6 +489,14 @@ export function CategoriasDeDespesa() {
   const form = useForm({ defaultValues: { nome: '' } })
   const { enviando, gerais, salvar } = useEnvio(form)
   const [recado, setRecado] = useState('')
+  const [editando, setEditando] = useState<string | null>(null)
+  const voltarPara = useRef<string | null>(null)
+  useEffect(() => {
+    // Depois de salvar, a lista é relida: o botão só volta com ela.
+    if (!voltarPara.current || editando || !dados) return
+    document.querySelector<HTMLElement>(`[data-abre="${voltarPara.current}"]`)?.focus()
+    voltarPara.current = null
+  }, [editando, dados])
   const enviar = salvar(
     (v, falha) => {
       setRecado('')
@@ -430,10 +526,59 @@ export function CategoriasDeDespesa() {
       {dados && (
         <ul aria-label="Categorias">
           {dados.map((c) => (
-            <li key={c.id}>{c.nome}{!c.ativo && ' (desativada)'}</li>
+            <li key={c.id}>
+              {editando === c.id ? (
+                <EditarCategoria
+                  categoria={c}
+                  feito={(atual) => {
+                    voltarPara.current = c.id
+                    setEditando(null)
+                    setRecado(`Categoria ${atual.nome} salva.`)
+                    repetir()
+                  }}
+                  fechar={() => {
+                    voltarPara.current = c.id
+                    setEditando(null)
+                  }}
+                />
+              ) : (
+                <>
+                  {c.nome}{!c.ativo && ' (desativada)'}{' '}
+                  <Botao variante="secundario" aria-label={`Editar a categoria ${c.nome}`} data-abre={c.id} onClick={() => { setRecado(''); setEditando(c.id) }}>Editar</Botao>
+                </>
+              )}
+            </li>
           ))}
         </ul>
       )}
     </>
+  )
+}
+
+function EditarCategoria({ categoria, feito, fechar }: { categoria: CategoriaDespesa; feito: (atual: CategoriaDespesa) => void; fechar: () => void }) {
+  const form = useForm({ defaultValues: { nome: categoria.nome, ativo: categoria.ativo } })
+  const { enviando, gerais, salvar } = useEnvio(form)
+  const { setFocus } = form
+  useEffect(() => setFocus('nome'), [setFocus])
+  const enviar = salvar(
+    (v, falha) => {
+      if (!v.nome.trim()) falha('nome', 'Informe o nome.')
+      return { nome: v.nome.trim(), ativo: v.ativo }
+    },
+    async (token, corpo) => feito(await chamar<CategoriaDespesa>(token, 'PATCH', `/api/v1/categorias-despesa/${categoria.id}`, corpo)),
+  )
+  return (
+    <form onSubmit={enviar} onKeyDown={aoEsc(fechar)} noValidate aria-label="Editar categoria">
+      <Gerais mensagens={gerais} />
+      {/* O id difere do campo do cadastro, que está na mesma página. */}
+      <Campo campo={{ nome: 'editar-nome', rotulo: 'Novo nome', maxLength: 60 }} registro={form.register('nome')} erro={form.formState.errors.nome} />
+      <label className="marca-linha">
+        <input type="checkbox" {...form.register('ativo')} /> Ativa (aparece nas despesas novas)
+      </label>
+      <div className="acoes">
+        <Botao variante="secundario" onClick={fechar}>Voltar</Botao>
+        <button type="submit" disabled={enviando}>Salvar categoria</button>
+      </div>
+    </form>
   )
 }

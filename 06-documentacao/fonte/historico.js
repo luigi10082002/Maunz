@@ -87,4 +87,5 @@ module.exports = [
   ['1.84', '01/01/2027', 'Sprint 12, P16: telas de compras, texto para o WhatsApp, compra já recebida e quantidade por embalagem no insumo (CA244, proposto).'],
   ['1.85', '01/01/2027', 'Sprint 12, P17: telas de estoque, extrato, lançamentos, estorno e contagem no celular (CA245, proposto).'],
   ['1.86', '01/01/2027', 'Sprint 12, P18: telas de contas a pagar, despesa parcelada, pagamento, estorno, cancelamento e categorias (CA246, proposto).'],
+  ['1.87', '01/01/2027', 'Sprint 12, P18b: edição da conta a pagar sem pagamento e da categoria de despesa (CA254, proposto).'],
 ];

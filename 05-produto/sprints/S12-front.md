@@ -222,6 +222,10 @@ Complemento de servidor (proposto): `PATCH /api/v1/pedidos/{id}/entrega-prevista
 ### P18b · Editar conta e categoria
 `modulo:financeiro`, `tipo:historia`. Proposto. `PATCH /contas-pagar/:id` (com `versao`, 409 relê) e `PATCH /categorias-despesa/:id`. Importa porque a conta da compra nasce com vencimento sugerido (RN147).
 
+- CA254: Dada uma conta de compra sem pagamento, quando o vencimento é corrigido, então a lista mostra a data nova, o fornecedor não muda, e conta com pagamento não oferece Editar. Testes: `editar_conta_vencimento`, `editar_conta_409_rele`, `editar_categoria`.
+
+**Feito (01/01/2027, versão 1.87).** Só a web. Decisões propostas: "Editar" só em conta aberta; edita vencimento, descrição, categoria, fornecedor e valor; na compra, avisa que o vencimento foi sugerido e não troca o fornecedor (o servidor ainda aceita: a corrigir); o financeiro mantém o fornecedor atual; categoria sem versão.
+
 ### P19 · Caixa e fluxo
 `modulo:financeiro`, `tipo:historia`. Caixa do mês, lançamento avulso e estorno, fluxo por semana (a tela agrupa).
 
