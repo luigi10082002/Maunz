@@ -299,12 +299,15 @@ CREATE TABLE arquivo (
   largura_px integer,
   altura_px integer,
   excluido_em timestamptz,
+  objeto_apagado_em timestamptz,
   tentativas_exclusao smallint NOT NULL DEFAULT 0 CHECK (tentativas_exclusao >= 0),
   erro_exclusao text,
-  criado_em timestamptz NOT NULL DEFAULT now()
+  criado_em timestamptz NOT NULL DEFAULT now(),
+  CHECK (objeto_apagado_em IS NULL OR excluido_em IS NOT NULL)
 );
 CREATE INDEX arquivo_usuario ON arquivo (usuario_id);
 CREATE INDEX arquivo_a_excluir ON arquivo (criado_em) WHERE excluido_em IS NULL;
+CREATE INDEX arquivo_objeto_pendente ON arquivo (id) WHERE excluido_em IS NOT NULL AND objeto_apagado_em IS NULL;
 
 -- Pedidos
 

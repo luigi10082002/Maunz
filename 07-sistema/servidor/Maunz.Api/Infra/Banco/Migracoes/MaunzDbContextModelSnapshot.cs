@@ -105,6 +105,10 @@ namespace Maunz.Api.Infra.Banco.Migracoes
                         .HasColumnType("character varying(60)")
                         .HasColumnName("mime");
 
+                    b.Property<DateTimeOffset?>("ObjetoApagadoEm")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("objeto_apagado_em");
+
                     b.Property<long>("TamanhoBytes")
                         .HasColumnType("bigint")
                         .HasColumnName("tamanho_bytes");
@@ -132,11 +136,17 @@ namespace Maunz.Api.Infra.Banco.Migracoes
                         .HasDatabaseName("arquivo_a_excluir")
                         .HasFilter("excluido_em IS NULL");
 
+                    b.HasIndex("Id")
+                        .HasDatabaseName("arquivo_objeto_pendente")
+                        .HasFilter("excluido_em IS NOT NULL AND objeto_apagado_em IS NULL");
+
                     b.HasIndex("UsuarioId")
                         .HasDatabaseName("arquivo_usuario");
 
                     b.ToTable("arquivo", null, t =>
                         {
+                            t.HasCheckConstraint("ck_arquivo_objeto_apagado", "objeto_apagado_em IS NULL OR excluido_em IS NOT NULL");
+
                             t.HasCheckConstraint("ck_arquivo_tamanho_bytes", "tamanho_bytes > 0");
 
                             t.HasCheckConstraint("ck_arquivo_tentativas_exclusao", "tentativas_exclusao >= 0");

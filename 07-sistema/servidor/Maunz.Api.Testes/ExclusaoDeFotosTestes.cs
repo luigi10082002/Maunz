@@ -35,6 +35,7 @@ public sealed class ExclusaoDeFotosTestes(BancoFixture banco, MinioFixture minio
 
     private readonly Relogio _relogio = new();
     private ApiFactory _api = null!;
+    private string _conexao = null!;
     private CenarioDePedido _c = null!;
     private HttpClient _ana = null!, _papeleiro = null!;
     private static readonly HttpClient Navegador = new();
@@ -43,7 +44,8 @@ public sealed class ExclusaoDeFotosTestes(BancoFixture banco, MinioFixture minio
     {
         var config = minio.Configuracao(300);
         config["Fotos:SimularExclusao"] = "false";
-        _api = new ApiFactory(await banco.CriarBancoAsync(), _relogio, config);
+        _conexao = await banco.CriarBancoAsync();
+        _api = new ApiFactory(_conexao, _relogio, config);
         _c = await SemearAsync(_api);
         await _api.NoBancoAsync(async b =>
         {
@@ -248,7 +250,7 @@ public sealed class ExclusaoDeFotosTestes(BancoFixture banco, MinioFixture minio
             Assert.Equal(0, await rotina.ApagarVencidasAsync(default));
         }
         var falhou = await RegistroAsync(foto.Id);
-        Assert.Null(falhou.ExcluidoEm);
+        Assert.NotNull(falhou.ExcluidoEm);
         Assert.Equal(2, falhou.TentativasExclusao);
         Assert.NotEmpty(falhou.ErroExclusao!);
         Assert.Equal(HttpStatusCode.OK, await BaixarAsync(falhou.Chave));
@@ -339,16 +341,14 @@ public sealed class ExclusaoDeFotosTestes(BancoFixture banco, MinioFixture minio
     public async Task falha_no_banco_nao_para_a_rodada()
     {
         var (presa, livre) = (await FotoAsync(), await FotoAsync());
-        var gatilho = """
-            CREATE FUNCTION recusar_exclusao() RETURNS trigger LANGUAGE plpgsql AS $f$ BEGIN RAISE EXCEPTION 'falha de teste'; END $f$;
-            CREATE TRIGGER recusar_exclusao BEFORE UPDATE ON arquivo FOR EACH ROW WHEN (OLD.id = 'PRESA') EXECUTE FUNCTION recusar_exclusao();
-            """.Replace("PRESA", presa.Id.ToString());
-        await _api.NoBancoAsync(b => b.Database.ExecuteSqlRawAsync(gatilho));
+        await _api.NoBancoAsync(b => b.Database.ExecuteSqlRawAsync(GatilhoQueRecusa.Replace("PRESA", presa.Id.ToString())));
         Passar(91);
 
         Assert.Equal(1, await RodarAsync());
 
-        Assert.Null((await RegistroAsync(presa.Id)).ExcluidoEm);
+        var registro = await RegistroAsync(presa.Id);
+        Assert.Null(registro.ExcluidoEm);
+        Assert.Equal(HttpStatusCode.OK, await BaixarAsync(registro.Chave));
         Assert.NotNull((await RegistroAsync(livre.Id)).ExcluidoEm);
         Assert.Equal(0, await _api.NoBancoAsync(b => b.Auditorias.CountAsync(a => a.RegistroId == presa.Id)));
         await _api.NoBancoAsync(b => b.Database.ExecuteSqlRawAsync("DROP TRIGGER recusar_exclusao ON arquivo"));
@@ -431,6 +431,166 @@ public sealed class ExclusaoDeFotosTestes(BancoFixture banco, MinioFixture minio
         var registro = await RegistroAsync(foto.Id);
         Assert.Null(registro.ExcluidoEm);
         Assert.Equal(HttpStatusCode.OK, await BaixarAsync(registro.Chave));
+    }
+
+    private const string GatilhoQueRecusa = """
+        CREATE FUNCTION recusar_exclusao() RETURNS trigger LANGUAGE plpgsql AS $f$ BEGIN RAISE EXCEPTION 'falha de teste'; END $f$;
+        CREATE TRIGGER recusar_exclusao BEFORE UPDATE ON arquivo FOR EACH ROW WHEN (OLD.id = 'PRESA') EXECUTE FUNCTION recusar_exclusao();
+        """;
+
+    // Por SQL, para compilar antes de a coluna existir.
+    private Task<DateTimeOffset?> ObjetoApagadoEmAsync(Guid id) => _api.NoBancoAsync(b => b.Database.SqlQuery<DateTimeOffset?>(
+        $"SELECT objeto_apagado_em AS \"Value\" FROM arquivo WHERE id = {id}").SingleAsync());
+
+    private Task<int> AuditoriasAsync(Guid id) => _api.NoBancoAsync(b => b.Auditorias.CountAsync(a => a.RegistroId == id));
+
+    /// <summary>Roda a rotina com um armazenamento que recusa tudo (senha errada).</summary>
+    private async Task<int> RodarSemArmazenamentoAsync()
+    {
+        using var armazenamento = new Armazenamento(Options.Create(new OpcoesArmazenamento
+        {
+            Endereco = minio.Endereco, Bucket = minio.Configuracao(300)["Armazenamento:Bucket"]!, Usuario = "maunz", Senha = "senha_errada",
+        }));
+        var config = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?> { ["Fotos:SimularExclusao"] = "false" }).Build();
+        await using var escopo = _api.Services.CreateAsyncScope();
+        return await new ExclusaoDeFotos(escopo.ServiceProvider.GetRequiredService<MaunzDbContext>(), armazenamento, _relogio, config,
+            NullLogger<ExclusaoDeFotos>.Instance).ApagarVencidasAsync(default);
+    }
+
+    [Fact]
+    public async Task falha_do_banco_apos_apagar_nao_deixa_foto_viva()
+    {
+        var foto = await FotoAsync();
+        var chave = (await RegistroAsync(foto.Id)).Chave;
+        await _api.NoBancoAsync(b => b.Database.ExecuteSqlRawAsync(GatilhoQueRecusa.Replace("PRESA", foto.Id.ToString())));
+        Passar(91);
+
+        Assert.Equal(0, await RodarAsync());
+
+        Assert.Null((await RegistroAsync(foto.Id)).ExcluidoEm);
+        Assert.Equal(HttpStatusCode.OK, await BaixarAsync(chave));
+        Assert.Equal(HttpStatusCode.OK, await BaixarAsync(Arquivo.ChaveDeImpressao(chave)));
+    }
+
+    [Fact]
+    public async Task falha_do_armazenamento_deixa_pendente_e_repete()
+    {
+        var foto = await FotoAsync();
+        var chave = (await RegistroAsync(foto.Id)).Chave;
+        Passar(91);
+
+        Assert.Equal(0, await RodarSemArmazenamentoAsync());
+
+        var pendente = await RegistroAsync(foto.Id);
+        Assert.NotNull(pendente.ExcluidoEm);
+        Assert.Null(await ObjetoApagadoEmAsync(foto.Id));
+        Assert.NotEmpty(pendente.ErroExclusao!);
+        Assert.Equal(HttpStatusCode.NotFound, (await _ana.GetAsync($"{Arquivos}/{foto.Id}/link")).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, await BaixarAsync(chave));
+        Assert.Equal(1, await AuditoriasAsync(foto.Id));
+
+        Assert.Equal(1, await RodarAsync());
+
+        Assert.Equal(HttpStatusCode.NotFound, await BaixarAsync(chave));
+        Assert.Equal(HttpStatusCode.NotFound, await BaixarAsync(Arquivo.ChaveDeImpressao(chave)));
+        Assert.NotNull(await ObjetoApagadoEmAsync(foto.Id));
+        Assert.Null((await RegistroAsync(foto.Id)).ErroExclusao);
+        Assert.Equal(1, await AuditoriasAsync(foto.Id));
+    }
+
+    [Fact]
+    public async Task pendente_sem_erro_e_apagado_na_rodada_seguinte()
+    {
+        var foto = await FotoAsync();
+        var chave = (await RegistroAsync(foto.Id)).Chave;
+        // Queda entre os dois passos: o banco já diz apagada, e o objeto ficou.
+        await _api.NoBancoAsync(b => b.Database.ExecuteSqlAsync($"UPDATE arquivo SET excluido_em = now() WHERE id = {foto.Id}"));
+
+        Assert.Equal(1, await RodarAsync());
+
+        Assert.Equal(HttpStatusCode.NotFound, await BaixarAsync(chave));
+        Assert.Equal(HttpStatusCode.NotFound, await BaixarAsync(Arquivo.ChaveDeImpressao(chave)));
+        Assert.NotNull(await ObjetoApagadoEmAsync(foto.Id));
+    }
+
+    [Fact]
+    public async Task pendente_sai_sem_prazo_e_na_simulacao()
+    {
+        Task<int> PendenteAsync(Guid id) => _api.NoBancoAsync(b => b.Database.ExecuteSqlAsync($"UPDATE arquivo SET excluido_em = now() WHERE id = {id}"));
+        async Task SaiuAsync(Guid id)
+        {
+            var chave = (await RegistroAsync(id)).Chave;
+            Assert.Equal(HttpStatusCode.NotFound, await BaixarAsync(chave));
+            Assert.Equal(HttpStatusCode.NotFound, await BaixarAsync(Arquivo.ChaveDeImpressao(chave)));
+            Assert.NotNull(await ObjetoApagadoEmAsync(id));
+        }
+
+        // Parte 1: sem prazo de retenção, a pendente sai mesmo assim (RN114).
+        var a = await FotoAsync();
+        await PendenteAsync(a.Id);
+        await _api.NoBancoAsync(b => b.Database.ExecuteSqlAsync($"UPDATE papelaria SET dias_retencao_foto = NULL"));
+        Assert.Equal(1, await RodarAsync());
+        await SaiuAsync(a.Id);
+
+        // Parte 2: com a simulação ligada (o padrão), a pendente sai e a vencida fica.
+        await _api.NoBancoAsync(b => b.Database.ExecuteSqlAsync($"UPDATE papelaria SET dias_retencao_foto = 90"));
+        var (pendente, vencida) = (await FotoAsync(), await FotoAsync());
+        await PendenteAsync(pendente.Id);
+        Passar(91);
+        await using var escopo = _api.Services.CreateAsyncScope();
+        var servicos = escopo.ServiceProvider;
+        var rotina = new ExclusaoDeFotos(servicos.GetRequiredService<MaunzDbContext>(), servicos.GetRequiredService<Armazenamento>(), _relogio,
+            new ConfigurationBuilder().Build(), NullLogger<ExclusaoDeFotos>.Instance);
+
+        Assert.Equal(2, await rotina.ApagarVencidasAsync(default));
+
+        await SaiuAsync(pendente.Id);
+        var fica = await RegistroAsync(vencida.Id);
+        Assert.Null(fica.ExcluidoEm);
+        Assert.Equal(HttpStatusCode.OK, await BaixarAsync(fica.Chave));
+    }
+
+    [Fact]
+    public async Task migracao_objeto_apagado_preenche_e_reverte()
+    {
+        var (apagada, viva) = (await FotoAsync(), await FotoAsync());
+        await using var escopo = _api.Services.CreateAsyncScope();
+        var c = escopo.ServiceProvider.GetRequiredService<MaunzDbContext>();
+        var migrador = c.GetService<IMigrator>();
+        var todas = c.Database.GetMigrations().ToList();
+        Assert.Contains(todas, m => m.EndsWith("_ObjetoApagado"));
+        var anterior = todas.TakeWhile(m => !m.EndsWith("_ObjetoApagado")).Last();
+        Task<int> Colunas() => c.Database.SqlQuery<int>(
+            $"SELECT count(*)::int AS \"Value\" FROM information_schema.columns WHERE table_name = 'arquivo' AND column_name = 'objeto_apagado_em'").SingleAsync();
+
+        await migrador.MigrateAsync(anterior);
+        Assert.Equal(0, await Colunas());
+        await c.Database.ExecuteSqlAsync($"UPDATE arquivo SET excluido_em = now() WHERE id = {apagada.Id}");
+        await migrador.MigrateAsync();
+
+        Assert.Equal((await RegistroAsync(apagada.Id)).ExcluidoEm, await ObjetoApagadoEmAsync(apagada.Id));
+        Assert.Null(await ObjetoApagadoEmAsync(viva.Id));
+
+        await migrador.MigrateAsync(anterior);
+        Assert.Equal(0, await Colunas());
+    }
+
+    [Fact]
+    public async Task exclusao_diaria_roda_ao_subir()
+    {
+        var foto = await FotoAsync();
+        var chave = (await RegistroAsync(foto.Id)).Chave;
+        Passar(91);
+        var config = minio.Configuracao(300);
+        config["Fotos:SimularExclusao"] = "false";
+        config["Avisos:Agendar"] = "true";
+
+        await using var outra = new ApiFactory(_conexao, _relogio, config);
+        _ = outra.Services; // sobe a API; ninguém chama a rotina
+
+        for (var i = 0; i < 200 && (await RegistroAsync(foto.Id)).ExcluidoEm is null; i++) await Task.Delay(50);
+        Assert.NotNull((await RegistroAsync(foto.Id)).ExcluidoEm);
+        Assert.Equal(HttpStatusCode.NotFound, await BaixarAsync(chave));
     }
 
     [Fact]

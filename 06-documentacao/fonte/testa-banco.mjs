@@ -181,6 +181,9 @@ await falha('apagar arquivo em uso', `delete from arquivo where chave='f1'`);
 // Exclusão das fotos (S6 P1)
 await ok('falha de exclusão registrada', `update arquivo set tentativas_exclusao=1, erro_exclusao='fora do ar' where chave='f1'`);
 await falha('tentativas de exclusão negativas', `update arquivo set tentativas_exclusao=-1 where chave='f1'`);
+await falha('objeto apagado sem a foto excluída', `update arquivo set objeto_apagado_em=now() where chave='f1'`);
+await ok('objeto apagado depois da exclusão', `update arquivo set excluido_em=now(), objeto_apagado_em=now() where chave='f1'`);
+await db.exec(`update arquivo set excluido_em=null, objeto_apagado_em=null where chave='f1'`);
 // Pedidos do titular (S6 P2)
 const pt = (tipo, status) => `insert into pedido_titular(cliente_id,tipo,status) select id,'${tipo}','${status}' from cliente limit 1`;
 await ok('cópia concluída', pt('copia', 'concluido'));

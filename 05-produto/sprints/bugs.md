@@ -11,7 +11,7 @@ Lista para corrigir ao final do desenvolvimento, um por um. Cada defeito tem um 
 - **Média:** comportamento inconsistente ou falha em situação rara, com contorno.
 - **Baixa:** acabamento, desempenho ou processo.
 
-Situação em 02/01/2027: corrigidos o BUG01, o BUG02, o BUG04, o BUG10, o BUG19, o BUG24, o BUG25, o BUG28, o BUG30, o BUG32 e o BUG35; os demais continuam abertos.
+Situação em 02/01/2027: corrigidos o BUG01, o BUG02, o BUG03, o BUG04, o BUG10, o BUG19, o BUG24, o BUG25, o BUG28, o BUG30, o BUG32 e o BUG35; os demais continuam abertos.
 
 ## Resumo
 
@@ -94,6 +94,7 @@ Situação em 02/01/2027: corrigidos o BUG01, o BUG02, o BUG04, o BUG10, o BUG19
 - **Impacto:** imagem quebrada por até um dia, e a falha não aparece para ninguém.
 - **Correção recomendada:** inverter a ordem. Primeiro marcar no banco como "apagando", depois apagar o objeto, depois confirmar. Se o armazenamento falhar, gravar `erro_exclusao` e tentar de novo na rodada seguinte. A tela trata "apagando" como apagada.
 - **Testes a acrescentar:** `falha_do_banco_apos_apagar_nao_deixa_foto_viva`, `rotina_pula_foto_sendo_anexada` e um teste do agendamento da `ExclusaoDiaria`.
+- **Situação:** corrigido em 02/01/2027, no PB02 (#155). O defeito estava em `ExclusaoDeFotos.cs`, não na `ExclusaoDiaria.cs`, que só agenda. A migração `ObjetoApagado` cria `arquivo.objeto_apagado_em`, com `CHECK` e índice das pendentes. A rotina primeiro registra no banco (`excluido_em` e auditoria), depois apaga as duas chaves e, por fim, confirma. Se o armazenamento falhar, grava `erro_exclusao` e tenta de novo na rodada seguinte. As pendentes saem mesmo sem prazo e com a simulação ligada (RN114). UC16 e CA259. Testes `falha_do_banco_apos_apagar_nao_deixa_foto_viva`, `falha_do_armazenamento_deixa_pendente_e_repete`, `pendente_sem_erro_e_apagado_na_rodada_seguinte`, `pendente_sai_sem_prazo_e_na_simulacao`, `migracao_objeto_apagado_preenche_e_reverte`, `exclusao_diaria_roda_ao_subir` e dois casos no `testa-banco.mjs`. Ficha em `fichas/PB02.md`.
 
 ### BUG04 · Qualquer código na mesma transação pode ligar `maunz.anonimizacao`
 

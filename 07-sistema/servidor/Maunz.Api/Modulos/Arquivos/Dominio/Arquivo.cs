@@ -14,16 +14,27 @@ public sealed class Arquivo(Guid usuarioId, TipoArquivo tipo, string chave, stri
     public long TamanhoBytes { get; private set; } = tamanhoBytes;
     public int? LarguraPx { get; private set; } = larguraPx;
     public int? AlturaPx { get; private set; } = alturaPx;
-    /// <summary>Quando o conteúdo foi apagado.</summary>
+    /// <summary>Quando a foto foi apagada no sistema; daqui em diante nada a mostra.</summary>
     public DateTimeOffset? ExcluidoEm { get; private set; }
+    /// <summary>Quando o conteúdo saiu do armazenamento. Nulo com <see cref="ExcluidoEm"/> preenchido é objeto a apagar.</summary>
+    public DateTimeOffset? ObjetoApagadoEm { get; private set; }
     public DateTimeOffset CriadoEm { get; private set; } = criadoEm;
     /// <summary>Quantas vezes o armazenamento falhou ao apagar, e o motivo da última.</summary>
     public short TentativasExclusao { get; private set; }
     public string? ErroExclusao { get; private set; }
 
+    /// <summary>Para quando o conteúdo já saiu do armazenamento.</summary>
     public void MarcarExcluido(DateTimeOffset agora)
     {
-        ExcluidoEm = agora;
+        IniciarExclusao(agora);
+        ConfirmarObjetoApagado(agora);
+    }
+
+    public void IniciarExclusao(DateTimeOffset agora) => ExcluidoEm = agora;
+
+    public void ConfirmarObjetoApagado(DateTimeOffset agora)
+    {
+        ObjetoApagadoEm = agora;
         ErroExclusao = null;
     }
 
