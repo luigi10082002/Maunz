@@ -158,3 +158,5 @@ Cada pacote de alterações entra aqui, do mais novo para o mais antigo, com a s
 - Documento 1.93: correção do BUG02.
 - PB15 (#143), BUG32 e BUG19: `PATCH /contas-pagar/{id}` responde 422 em `fornecedorId` quando a conta de compra recebe outro fornecedor ou nenhum; `situacao` e `vencida` descritas no OpenAPI (`vencida` no filtro é atalho para aberta ou parcial vencida, pela recomendação, com a dúvida 26 sem resposta); `esquema.d.ts` só muda nos comentários.
 - Documento 1.94: correção do BUG32 e do BUG19.
+- PB25 (#145), BUG35: `PagarTestes` com relógio fixo em 20/01/2027, como `CaixaTestes` e `PainelTestes`, e `pagamento_parcial_e_total` confere que a conta com `Vence` não está vencida; só testes (correção preventiva, a falha não se reproduzia).
+- Documento 1.95: correção do BUG35.

@@ -11,7 +11,7 @@ Lista para corrigir ao final do desenvolvimento, um por um. Cada defeito tem um 
 - **Média:** comportamento inconsistente ou falha em situação rara, com contorno.
 - **Baixa:** acabamento, desempenho ou processo.
 
-Situação em 02/01/2027: corrigidos o BUG01, o BUG02, o BUG19, o BUG24, o BUG25, o BUG30 e o BUG32; os demais continuam abertos.
+Situação em 02/01/2027: corrigidos o BUG01, o BUG02, o BUG19, o BUG24, o BUG25, o BUG30, o BUG32 e o BUG35; os demais continuam abertos.
 
 ## Resumo
 
@@ -421,6 +421,8 @@ Situação em 02/01/2027: corrigidos o BUG01, o BUG02, o BUG19, o BUG24, o BUG25
 - **Correção recomendada:** datas relativas a hoje no fuso da papelaria, ou relógio fixo injetado nos testes; conferir outras constantes de data nos testes.
 - **Teste a acrescentar:** a suíte de contas a pagar passa com o relógio adiantado um ano.
 - **Prioridade:** baixa, mas com prazo: corrigir antes de 31/01/2027 (pacote PB25).
+- **Situação:** corrigido em 02/01/2027, no PB25 (#145), como correção preventiva: com o relógio adiantado 425 dias a suíte não quebrava, porque nenhum teste conferia a conta em dia. `PagarTestes` ganhou um relógio fixo em 20/01/2027 e `pagamento_parcial_e_total` ganhou `Assert.False(parte.Conta.Vencida)`, que falha sem o relógio fixo e com o relógio adiantado. Ficha em `fichas/PB25.md`.
+- **Revisar antes de 2030:** datas de 2030 tratadas como futuras em `PagarTestes.cs:280` e em `pedidosEquipe.spec.ts:202`, `:256` e `:277`. Elas quebram em 2030.
 
 ---
 

@@ -93,7 +93,7 @@ Um pacote junta defeitos que tocam um mesmo arquivo do sistema, de forma transit
 | PB22 | BUG29 | (só ele) `Receber/Entrega/TermosRotas.cs`, `web/src/paginas/MeuPedido.tsx` | Média (espera decisão) | 1,75 |
 | PB23 | BUG31 | (só ele) `web/e2e/textos.spec.ts` | Baixa | 2 |
 | PB24 | BUG33 | (só ele) `web/src/numeros.ts`, `web/src/tema/marca.tsx`, `Usuarios/Entrega/TemaRotas.cs` | Baixa | 2 |
-| PB25 | BUG35 | (só ele) `Maunz.Api.Testes/PagarTestes.cs` | Baixa (prazo: 31/01/2027) | 1,25 |
+| PB25 | BUG35 | (só ele) `Maunz.Api.Testes/PagarTestes.cs` | Baixa (prazo: 31/01/2027) | 1,25 (**feito** em 02/01/2027; real: cerca de 1 h) |
 
 Os caminhos do servidor começam em `07-sistema/servidor/Maunz.Api/Modulos/`, salvo `Infra/` e `Migracoes/` (em `Maunz.Api/Infra/Banco/`).
 

@@ -25,9 +25,14 @@ public sealed class PagarTestes(BancoFixture banco) : IAsyncLifetime, IClassFixt
     private ApiFactory _api = null!;
     private HttpClient _financeiro = null!;
 
+    private sealed class Relogio : TimeProvider
+    {
+        public override DateTimeOffset GetUtcNow() => new(2027, 1, 20, 12, 0, 0, TimeSpan.Zero);
+    }
+
     public async Task InitializeAsync()
     {
-        _api = new ApiFactory(await banco.CriarBancoAsync());
+        _api = new ApiFactory(await banco.CriarBancoAsync(), new Relogio());
         _financeiro = _api.ClienteCom(GeradorDeToken.Gerar(Guid.NewGuid(), "Fia", "fia@exemplo.com", "financeiro"));
     }
 
@@ -139,6 +144,7 @@ public sealed class PagarTestes(BancoFixture banco) : IAsyncLifetime, IClassFixt
         var conta = Assert.Single(await LancarAsync(Despesa()));
         var parte = await RegistrarAsync(conta.Id, Pagamento(40m) with { Versao = conta.Versao });
         Assert.Equal(("parcial", 40m, "pix"), (parte.Conta.Situacao, parte.Conta.Pago, parte.Pagamento.Forma));
+        Assert.False(parte.Conta.Vencida);
         var resto = await RegistrarAsync(conta.Id, Pagamento(60m));
         Assert.Equal(("paga", 100m, false), (resto.Conta.Situacao, resto.Conta.Pago, resto.Conta.Vencida));
         Assert.Equal([40m, 60m], Assert.Single((await ListarAsync("?situacao=paga")).Itens).Pagamentos.Select(p => p.Valor));
