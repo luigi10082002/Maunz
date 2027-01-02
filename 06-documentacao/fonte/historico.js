@@ -93,4 +93,5 @@ module.exports = [
   ['1.90', '01/01/2027', 'Sprint 12, P21: telas de relatórios de vendas, pedidos e consumo, com CSV, e link no painel (CA249, proposto).'],
   ['1.91', '01/01/2027', 'Sprint 12, P22: telas de usuários, auditoria e pedidos de dados, anonimização no cadastro e UC26 (CA250, proposto). Front concluído.'],
   ['1.92', '02/01/2027', 'Correção do BUG25 (PB19): suíte do servidor com classes em paralelo e p95 do painel medido num passo próprio do CI.'],
+  ['1.93', '02/01/2027', 'Correção do BUG02 (PB01): o log redige e-mail, CPF e telefone também nos escopos (RN119).'],
 ];

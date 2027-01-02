@@ -4,7 +4,7 @@
 
 **Regra de agrupamento (Definida pelo usuário em 02/01/2027):** defeitos que mexem no mesmo arquivo entram juntos num só pacote, com uma *issue*, uma branch, um PR e um QA. Essa regra substitui o "um PR por defeito".
 
-São **30 defeitos abertos** (BUG01, BUG24 e BUG30 já foram corrigidos), em **24 pacotes**. O total é de **40 a 70 horas**, com **50 horas** como valor provável. Quatro pacotes (9,75 h) esperam decisão; sem eles, o provável é **40,25 h**.
+São **30 defeitos abertos** (BUG01, BUG24 e BUG30 já foram corrigidos), em **24 pacotes**. O total é de **40 a 70 horas**, com **50 horas** como valor provável. Quatro pacotes (9,75 h) esperam decisão; sem eles, o provável é **40,25 h**. O BUG35 (PB25, 1,25 h) entrou em 02/01/2027, depois da conta, e não está nos totais.
 
 ## Base do cálculo
 
@@ -69,7 +69,7 @@ Um pacote junta defeitos que tocam um mesmo arquivo do sistema, de forma transit
 
 | Pacote | Defeitos | Arquivos em comum | Prioridade do pacote | Horas |
 |---|---|---|---|---|
-| PB01 | BUG02 | (só ele) `Infra/Seguranca/LogSemDadoPessoal.cs` | Alta | 1,5 |
+| PB01 | BUG02 | (só ele) `Infra/Seguranca/LogSemDadoPessoal.cs` | Alta | 1,5 (**feito** em 02/01/2027; real: cerca de 2 h) |
 | PB02 | BUG03 | (só ele) `Arquivos/Aplicacao/ExclusaoDeFotos.cs`, `Arquivos/Dominio/Arquivo.cs`, migração nova | Média | 2 |
 | PB03 | BUG04 | (só ele) `Privacidade/Aplicacao/Anonimizacao.cs`, migração nova | Média | 3 |
 | PB04 | BUG05 | (só ele) `Pedidos/Entrega/PedidoFluxoRotas.cs`; o BUG14 sai até a decisão | Média | 1,5 |
@@ -93,6 +93,7 @@ Um pacote junta defeitos que tocam um mesmo arquivo do sistema, de forma transit
 | PB22 | BUG29 | (só ele) `Receber/Entrega/TermosRotas.cs`, `web/src/paginas/MeuPedido.tsx` | Média (espera decisão) | 1,75 |
 | PB23 | BUG31 | (só ele) `web/e2e/textos.spec.ts` | Baixa | 2 |
 | PB24 | BUG33 | (só ele) `web/src/numeros.ts`, `web/src/tema/marca.tsx`, `Usuarios/Entrega/TemaRotas.cs` | Baixa | 2 |
+| PB25 | BUG35 | (só ele) `Maunz.Api.Testes/PagarTestes.cs` | Baixa (prazo: 31/01/2027) | 1,25 |
 
 Os caminhos do servidor começam em `07-sistema/servidor/Maunz.Api/Modulos/`, salvo `Infra/` e `Migracoes/` (em `Maunz.Api/Infra/Banco/`).
 
@@ -129,8 +130,8 @@ Um defeito que espera decisão sai do pacote até a resposta; o resto do pacote 
 ## Ordem recomendada
 
 1. **Antes de tudo (exceção à prioridade):** PB19 (BUG25). **Feito em 02/01/2027** (#140), em cerca de 2,5 h contra 3 h estimadas. A suíte local caiu de 24 min 8 s para 17 min 56 s (a linha de base medida foi de 24 min, não de 55). A economia por pacote fica perto de 6 min por rodada da suíte, menor que a hipótese de 6 h no total.
-2. **Alta:** PB01 (BUG02).
-3. **Média, dado e privacidade:** PB15 (BUG32, BUG19), PB08 (BUG10), PB21 (BUG28), PB03 (BUG04), PB02 (BUG03), PB10 (BUG12, BUG13).
+2. **Alta:** PB01 (BUG02). **Feito em 02/01/2027** (#142), em cerca de 2 h contra 1,5 h estimadas.
+3. **Média, dado e privacidade:** PB15 (BUG32, BUG19), PB25 (BUG35, baixa, mas vai aqui pelo prazo de 31/01/2027, quando a data fixa do teste vence), PB08 (BUG10), PB21 (BUG28), PB03 (BUG04), PB02 (BUG03), PB10 (BUG12, BUG13).
 4. **Média, comportamento e relatórios:** PB04 (BUG05), PB09 (BUG11, BUG17, BUG20), PB06 (BUG08), PB07 (BUG09).
 5. **Baixa:** PB23 (BUG31, destrava a validação), PB20 (BUG26, BUG27), PB12 (BUG15), PB17 (BUG22), PB24 (BUG33), PB13 (BUG16), PB18 (BUG23), PB16 (BUG21).
 6. **Quando houver resposta:** PB22 (BUG29), PB05 (BUG06, BUG07), PB11 (BUG14), PB14 (BUG18).

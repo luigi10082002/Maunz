@@ -154,3 +154,5 @@ Cada pacote de alterações entra aqui, do mais novo para o mais antigo, com a s
 - Documento 1.91: Sprint 12, P22.
 - PB19 (#140), BUG25: suíte .NET com um PostgreSQL por execução e classes em paralelo (4), de 24 min 8 s para 17 min 56 s no local; `painel_volume` na categoria Desempenho, com 20 amostras, mediana e p95 impressos, num passo próprio do CI.
 - Documento 1.92: correção do BUG25.
+- PB01 (#142), BUG02: o filtro de log redige também os escopos (`BeginScope`), no `ToString()` e nos valores dos pares, só quando algum destino os lê; testes em `LogSemDadoPessoalTestes.cs`.
+- Documento 1.93: correção do BUG02.
