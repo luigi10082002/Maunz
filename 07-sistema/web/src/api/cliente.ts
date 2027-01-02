@@ -2,6 +2,7 @@ import { config } from '../config'
 import type { components } from './esquema'
 
 export type Eu = components['schemas']['EuResposta']
+export type Painel = components['schemas']['PainelResposta']
 export type Cliente = components['schemas']['ClienteResposta']
 export type Fornecedor = components['schemas']['FornecedorResposta']
 export type Insumo = components['schemas']['InsumoResposta']

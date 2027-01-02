@@ -238,6 +238,8 @@ Complemento de servidor (proposto): `PATCH /api/v1/pedidos/{id}/entrega-prevista
 
 - CA248: Dado um papel, quando abre o painel, então os blocos nulos não aparecem e cada número leva à lista correspondente. Testes: `painel_por_papel`, `painel_leva_a_lista`.
 
+**Feito (01/01/2027, versão 1.89).** `/` da equipe, sem migração; no servidor, `recorte` em `GET /pedidos`. Decisões propostas: não há papel de produção; o financeiro vê as vendas sem link (o P21 pode ligar ao relatório); sem pendência, aviso e os números continuam; situações com zero ocultas.
+
 ### P21 · Relatórios
 `modulo:relatorios`, `tipo:historia`. Vendas, pedidos e consumo, com período e exportação em CSV.
 

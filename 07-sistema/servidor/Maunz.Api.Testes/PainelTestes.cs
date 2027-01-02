@@ -167,6 +167,12 @@ public sealed class PainelTestes(BancoFixture banco, ITestOutputHelper saida) : 
 
         await SqlAsync($"UPDATE pedido SET status = 'entregue', entregue_em = '2027-01-15T12:00:00Z' WHERE id = {doMesPassado}");
         Assert.Equal(new VendasDoPainelResposta(new(2027, 1, 1), 2, 240m, 1, 80m), (await PainelAsync()).Vendas);
+
+        // A lista que cada número abre tem os mesmos pedidos que ele conta.
+        async Task<int> RecorteAsync(string recorte) =>
+            (await _papeleiro.GetFromJsonAsync<ListaPaginada<PedidoResumo>>($"{Pedidos}?recorte={recorte}"))!.Total;
+        Assert.Equal((1, 2, 1),
+            (await RecorteAsync("com_solicitacao"), await RecorteAsync("vendidos_no_mes"), await RecorteAsync("entregues_no_mes")));
     }
 
     [Fact]
@@ -198,6 +204,10 @@ public sealed class PainelTestes(BancoFixture banco, ITestOutputHelper saida) : 
         Assert.Equal("----x-", await BlocosAsync("estoque"));
         Assert.Equal("--xxxx", await BlocosAsync("financeiro", "estoque"));
     }
+
+    [Fact]
+    public async Task recorte_desconhecido_422() =>
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, (await _papeleiro.GetAsync("/api/v1/pedidos?recorte=outro")).StatusCode);
 
     [Fact]
     public async Task cliente_403() =>

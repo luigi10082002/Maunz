@@ -23,6 +23,7 @@ export const acessos = {
   catalogo: ['cliente'],
   meusPedidos: ['cliente'],
   minhaConta: ['cliente'],
+  painel: ['papeleiro', 'financeiro', 'estoque'],
   clientes: ['papeleiro'],
   fornecedores: ['papeleiro', 'estoque'],
   insumos: ['papeleiro', 'estoque'],
