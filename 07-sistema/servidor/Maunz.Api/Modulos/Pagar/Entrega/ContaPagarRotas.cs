@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using FluentValidation;
 using FluentValidation.Results;
 using Maunz.Api.Infra;
@@ -27,7 +28,7 @@ public sealed class ContaPagarRotas : IRotas
 
         grupo.MapGet("/", Listar)
             .WithName("ListarContasAPagar")
-            .WithSummary("Contas por vencimento. Filtros: situacao (aberta inclui a parcial; vencida), de e ate (vencimento) e fornecedorId.")
+            .WithSummary("Contas por vencimento. Filtros: situacao (aberta inclui a parcial; vencida é atalho, ver o parâmetro), de e ate (vencimento) e fornecedorId.")
             .Produces<ListaPaginada<ContaPagarResposta>>()
             .ProducesValidationProblem(StatusCodes.Status422UnprocessableEntity);
 
@@ -54,7 +55,9 @@ public sealed class ContaPagarRotas : IRotas
             .ProducesValidationProblem(StatusCodes.Status422UnprocessableEntity);
     }
 
-    private static async Task<IResult> Listar(MaunzDbContext banco, TimeProvider relogio, CancellationToken ct, string? situacao = null,
+    private static async Task<IResult> Listar(MaunzDbContext banco, TimeProvider relogio, CancellationToken ct,
+        [Description("aberta (inclui a parcial), parcial, paga ou cancelada. vencida é atalho para aberta ou parcial com vencimento antes de hoje, no fuso da papelaria.")]
+        string? situacao = null,
         DateOnly? de = null, DateOnly? ate = null, Guid? fornecedorId = null, int? pagina = null, int? tamanho = null)
     {
         situacao = Normalizacao.TextoOuNulo(situacao);
@@ -138,6 +141,8 @@ public sealed class ContaPagarRotas : IRotas
         if (conta.CanceladaEm is not null) return Recusada("A conta está cancelada.");
         if (await TemPagamentoAsync(banco, id, ct)) return Recusada("A conta já tem pagamento; estorne antes de mudar.");
         await ConferirReferenciasAsync(banco, corpo, conta, validacao, ct);
+        if (conta.CompraId is not null && corpo.FornecedorId != conta.FornecedorId)
+            validacao.Errors.Add(new("fornecedorId", "O fornecedor é o da compra."));
         if (!validacao.IsValid) return Respostas.Invalido(validacao);
 
         conta.Atualizar(corpo.FornecedorId, corpo.CategoriaId!.Value, corpo.Descricao!.Trim(), corpo.Valor!.Value, corpo.Vencimento!.Value,

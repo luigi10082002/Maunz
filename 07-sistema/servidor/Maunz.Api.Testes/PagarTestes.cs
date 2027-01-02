@@ -258,6 +258,46 @@ public sealed class PagarTestes(BancoFixture banco) : IAsyncLifetime, IClassFixt
         Assert.Equal(2, (await _financeiro.GetFromJsonAsync<List<CategoriaDespesaResposta>>(Categorias))!.Count);
     }
 
+    // BUG19
+    [Fact]
+    public async Task filtro_vencida_traz_aberta_e_parcial_vencidas()
+    {
+        var vencida = Despesa() with { Vencimento = new(2026, 1, 1) };
+        var aberta = Assert.Single(await LancarAsync(vencida));
+        var parcial = Assert.Single(await LancarAsync(vencida));
+        await RegistrarAsync(parcial.Id, Pagamento(40m));
+        var paga = Assert.Single(await LancarAsync(vencida));
+        await RegistrarAsync(paga.Id, Pagamento(100m));
+        var cancelada = Assert.Single(await LancarAsync(vencida));
+        await LerAsync<ContaPagarResposta>(await _financeiro.PostAsJsonAsync($"{Contas}/{cancelada.Id}/cancelamento",
+            new ContaPagarCancelamentoEntrada(cancelada.Versao)));
+        await LancarAsync(Despesa() with { Vencimento = new(2030, 1, 31) });
+
+        var vencidas = (await ListarAsync("?situacao=vencida")).Itens;
+
+        Assert.Equal(new[] { (aberta.Id, "aberta", true), (parcial.Id, "parcial", true) }.OrderBy(x => x.Item1),
+            vencidas.Select(c => (c.Id, c.Situacao, c.Vencida)).OrderBy(x => x.Item1));
+        var abertas = (await ListarAsync("?situacao=aberta")).Itens.Select(c => c.Id).ToList();
+        Assert.Contains(aberta.Id, abertas);
+        Assert.Contains(parcial.Id, abertas);
+    }
+
+    // BUG19
+    [Fact]
+    public async Task openapi_contas_pagar_explica_vencida()
+    {
+        using var doc = JsonDocument.Parse(await _api.CreateClient().GetStringAsync("/openapi/v1.json"));
+        var operacao = doc.RootElement.GetProperty("paths").EnumerateObject().SelectMany(c => c.Value.EnumerateObject())
+            .Single(o => o.Value.TryGetProperty("operationId", out var id) && id.GetString() == "ListarContasAPagar").Value;
+        static string Descricao(JsonElement e) => e.TryGetProperty("description", out var d) ? d.GetString() ?? "" : "";
+
+        var filtro = Descricao(operacao.GetProperty("parameters").EnumerateArray().Single(p => p.GetProperty("name").GetString() == "situacao"));
+        Assert.True(filtro.Contains("vencida") && filtro.Contains("atalho"), $"parâmetro situacao sem descrição do atalho vencida: \"{filtro}\"");
+        var campos = doc.RootElement.GetProperty("components").GetProperty("schemas").GetProperty("ContaPagarResposta").GetProperty("properties");
+        Assert.NotEqual("", Descricao(campos.GetProperty("situacao")));
+        Assert.NotEqual("", Descricao(campos.GetProperty("vencida")));
+    }
+
     [Fact]
     public async Task estoque_403()
     {

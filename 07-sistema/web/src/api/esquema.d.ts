@@ -1226,7 +1226,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Contas por vencimento. Filtros: situacao (aberta inclui a parcial; vencida), de e ate (vencimento) e fornecedorId. */
+        /** Contas por vencimento. Filtros: situacao (aberta inclui a parcial; vencida é atalho, ver o parâmetro), de e ate (vencimento) e fornecedorId. */
         get: operations["ListarContasAPagar"];
         put?: never;
         /** Lança uma despesa. Com parcelas, divide o valor (centavos na última) com vencimentos mensais; devolve as contas criadas. */
@@ -1918,7 +1918,9 @@ export interface components {
             pago: number | string;
             /** Format: date */
             vencimento: string;
+            /** @description aberta, parcial, paga ou cancelada */
             situacao: string;
+            /** @description Aberta ou parcial com vencimento antes de hoje, no fuso da papelaria. */
             vencida: boolean;
             /** Format: date-time */
             canceladaEm: null | string;
@@ -8706,6 +8708,7 @@ export interface operations {
     ListarContasAPagar: {
         parameters: {
             query?: {
+                /** @description aberta (inclui a parcial), parcial, paga ou cancelada. vencida é atalho para aberta ou parcial com vencimento antes de hoje, no fuso da papelaria. */
                 situacao?: string;
                 de?: string;
                 ate?: string;

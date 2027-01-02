@@ -156,3 +156,5 @@ Cada pacote de alterações entra aqui, do mais novo para o mais antigo, com a s
 - Documento 1.92: correção do BUG25.
 - PB01 (#142), BUG02: o filtro de log redige também os escopos (`BeginScope`), no `ToString()` e nos valores dos pares, só quando algum destino os lê; testes em `LogSemDadoPessoalTestes.cs`.
 - Documento 1.93: correção do BUG02.
+- PB15 (#143), BUG32 e BUG19: `PATCH /contas-pagar/{id}` responde 422 em `fornecedorId` quando a conta de compra recebe outro fornecedor ou nenhum; `situacao` e `vencida` descritas no OpenAPI (`vencida` no filtro é atalho para aberta ou parcial vencida, pela recomendação, com a dúvida 26 sem resposta); `esquema.d.ts` só muda nos comentários.
+- Documento 1.94: correção do BUG32 e do BUG19.

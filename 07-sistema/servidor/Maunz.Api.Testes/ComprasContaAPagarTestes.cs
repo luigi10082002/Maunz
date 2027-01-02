@@ -1,6 +1,10 @@
+using System.Net;
 using System.Net.Http.Json;
+using System.Text.Json;
+using Maunz.Api.Modulos.Cadastros.Dominio;
 using Maunz.Api.Modulos.Compras.Entrega;
 using Maunz.Api.Modulos.Pagar.Dominio;
+using Maunz.Api.Modulos.Pagar.Entrega;
 using Maunz.Api.Testes.Apoio;
 using Microsoft.EntityFrameworkCore;
 
@@ -75,5 +79,55 @@ public sealed partial class ComprasTestes
         Assert.Equal((Math.Round(aberta.Total * 8m / item.QuantidadeTotal, 2), (DateTimeOffset?)null), (reduzida.Valor, reduzida.CanceladaEm));
         var intacta = Assert.Single(await ContasDaCompraAsync(paga.Id));
         Assert.Equal((paga.Total, (DateTimeOffset?)null), (intacta.Valor, intacta.CanceladaEm));
+    }
+
+    private async Task<(ContaPagar Conta, HttpClient Financeiro, Guid Fornecedor)> ContaDeCompraAsync()
+    {
+        var loja = await LojaAsync();
+        var compra = await RecebidaAsync(await EnviarAsync(await CompraAsync(Entrada(loja))), 8m);
+        var financeiro = _api.ClienteCom(GeradorDeToken.Gerar(Guid.NewGuid(), "Fia", "fia@exemplo.com", "financeiro"));
+        return (Assert.Single(await ContasDaCompraAsync(compra.Id)), financeiro, loja.Fornecedor);
+    }
+
+    private static ContaPagarEntrada Edicao(ContaPagar conta, Guid? fornecedor, DateOnly vencimento) =>
+        new(conta.CategoriaId, conta.Descricao, conta.Valor, vencimento, fornecedor, Versao: conta.Versao);
+
+    // BUG32
+    [Fact]
+    public async Task conta_de_compra_nao_troca_fornecedor()
+    {
+        var (conta, financeiro, fornecedor) = await ContaDeCompraAsync();
+        var outro = await _api.NoBancoAsync(async b =>
+        {
+            var f = new Fornecedor("Sul", null, null, null, null, null, null, null, DateTimeOffset.UtcNow);
+            b.Add(f);
+            await b.SaveChangesAsync();
+            return f.Id;
+        });
+
+        foreach (var novo in new Guid?[] { outro, null })
+        {
+            var resposta = await financeiro.PatchAsJsonAsync($"/api/v1/contas-pagar/{conta.Id}", Edicao(conta, novo, conta.Vencimento));
+            var texto = await resposta.Content.ReadAsStringAsync();
+            Assert.True(resposta.StatusCode == HttpStatusCode.UnprocessableEntity, $"{(int)resposta.StatusCode}: {texto}");
+            using var corpo = JsonDocument.Parse(texto);
+            Assert.True(corpo.RootElement.GetProperty("errors").TryGetProperty("fornecedorId", out _), texto);
+            var gravada = Assert.Single(await ContasDaCompraAsync(conta.CompraId!.Value));
+            Assert.Equal(((Guid?)fornecedor, conta.Versao), (gravada.FornecedorId, gravada.Versao));
+        }
+    }
+
+    // BUG32
+    [Fact]
+    public async Task conta_de_compra_edita_mantendo_fornecedor()
+    {
+        var (conta, financeiro, fornecedor) = await ContaDeCompraAsync();
+        var vencimento = conta.Vencimento.AddDays(10);
+
+        var resposta = await financeiro.PatchAsJsonAsync($"/api/v1/contas-pagar/{conta.Id}", Edicao(conta, fornecedor, vencimento));
+
+        Assert.True(resposta.StatusCode == HttpStatusCode.OK, $"{(int)resposta.StatusCode}: {await resposta.Content.ReadAsStringAsync()}");
+        var gravada = Assert.Single(await ContasDaCompraAsync(conta.CompraId!.Value));
+        Assert.Equal(((Guid?)fornecedor, vencimento), (gravada.FornecedorId, gravada.Vencimento));
     }
 }

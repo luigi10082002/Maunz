@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using FluentValidation;
 using Maunz.Api.Modulos.Pagar.Dominio;
 
@@ -9,9 +10,10 @@ public sealed record ContaPagarEntrada(Guid? CategoriaId, string? Descricao, dec
 
 public sealed record ContaPagarCancelamentoEntrada(int? Versao = null);
 
-/// <summary><c>situacao</c>: aberta, parcial, paga ou cancelada.</summary>
 public sealed record ContaPagarResposta(Guid Id, Guid? FornecedorId, string? Fornecedor, Guid? CompraId, Guid CategoriaId, string Categoria,
-    string Descricao, short Parcela, short TotalParcelas, decimal Valor, decimal Pago, DateOnly Vencimento, string Situacao, bool Vencida,
+    string Descricao, short Parcela, short TotalParcelas, decimal Valor, decimal Pago, DateOnly Vencimento,
+    [property: Description("aberta, parcial, paga ou cancelada")] string Situacao,
+    [property: Description("Aberta ou parcial com vencimento antes de hoje, no fuso da papelaria.")] bool Vencida,
     DateTimeOffset? CanceladaEm, int Versao, IReadOnlyList<PagamentoResposta> Pagamentos);
 
 public sealed class ContaPagarValidador : AbstractValidator<ContaPagarEntrada>
