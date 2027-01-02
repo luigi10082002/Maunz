@@ -4,7 +4,7 @@ Lista para corrigir ao final do desenvolvimento, um por um. Cada defeito tem um 
 
 **Como corrigir cada um:** abrir uma *issue* `tipo:bug` com o código no título, escrever primeiro o teste que reproduz o defeito (ele deve falhar), corrigir, rodar a suíte inteira e registrar no `CHANGELOG.md` e numa nova versão do documento.
 
-**Quando (Definido pelo usuário em 01/01/2027):** logo depois do último pacote da sprint de front (S12 P22), um defeito de cada vez: uma *issue*, uma branch, um PR e a validação do QA por defeito, na ordem de prioridade (alta, média, baixa).
+**Quando (Definido pelo usuário em 01/01/2027):** logo depois do último pacote da sprint de front (S12 P22), um defeito de cada vez: uma *issue*, uma branch, um PR e a validação do QA por defeito, na ordem de prioridade (alta, média, baixa). **Atualizado pelo usuário em 01/01/2027:** ao fim do front, primeiro entregar uma estimativa de tempo das correções; as correções só começam depois que o usuário permitir.
 
 **Prioridade**
 - **Alta:** dado errado, dado pessoal exposto ou erro 500 que a pessoa encontra no uso normal.

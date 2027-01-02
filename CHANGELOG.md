@@ -148,3 +148,5 @@ Cada pacote de alterações entra aqui, do mais novo para o mais antigo, com a s
 - Documento 1.88: Sprint 12, P19.
 - S12 P20 (#112): painel como início de papeleiro, financeiro e estoque, cada número levando à lista filtrada; `recorte` em `GET /api/v1/pedidos`.
 - Documento 1.89: Sprint 12, P20.
+- S12 P21 (#113): na web, relatórios de vendas, pedidos e consumo com período e CSV, e link do painel para o relatório de vendas do mês.
+- Documento 1.90: Sprint 12, P21.

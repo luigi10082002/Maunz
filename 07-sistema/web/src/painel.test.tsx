@@ -78,14 +78,15 @@ describe('CA248', () => {
       ['2 insumos abaixo do mínimo', '/estoque?baixo=true'],
       ['2 vendas: R$ 240,00', '/pedidos?recorte=vendidos_no_mes'],
       ['1 pedido entregue: R$ 80,00', '/pedidos?recorte=entregues_no_mes'],
+      ['Relatório de vendas do mês', '/relatorios?relatorio=vendas&de=2027-01-01&ate=2027-01-31'],
     ])
   })
 
-  it('painel_leva_a_lista: o financeiro vê as vendas sem link, porque não abre os pedidos', async () => {
+  it('painel_leva_a_lista: o financeiro não abre os pedidos, só o relatório de vendas', async () => {
     responder = () => json(doPapel.financeiro)
     abrir('financeiro')
     const vendas = await screen.findByRole('article', { name: 'Vendas de 01/2027' })
-    expect(within(vendas).queryAllByRole('link')).toEqual([])
+    expect(within(vendas).getAllByRole('link').map((l) => l.textContent)).toEqual(['Relatório de vendas do mês'])
   })
 
   it('painel_erro_e_vazio', async () => {
