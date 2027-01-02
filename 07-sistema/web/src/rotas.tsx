@@ -33,6 +33,7 @@ const ListaEstoque = lazy(() => import('./paginas/Estoque').then((m) => ({ defau
 const ExtratoDoInsumo = lazy(() => import('./paginas/Estoque').then((m) => ({ default: m.ExtratoDoInsumo })))
 const Contagem = lazy(() => import('./paginas/Contagem').then((m) => ({ default: m.Contagem })))
 const Painel = lazy(() => import('./paginas/Painel').then((m) => ({ default: m.Painel })))
+const Relatorios = lazy(() => import('./paginas/Relatorios').then((m) => ({ default: m.Relatorios })))
 const Personalizador = lazy(() => import('./paginas/Personalizador').then((m) => ({ default: m.Personalizador })))
 
 const Catalogo = lazy(() => import('./paginas/Catalogo').then((m) => ({ default: m.Catalogo })))
@@ -96,6 +97,7 @@ export const rotas: RouteObject[] = [
       protegida('contasPagar', 'contas-pagar/categorias', <CategoriasDeDespesa />),
       protegida('caixa', 'caixa', <CaixaDoPeriodo />),
       protegida('caixa', 'caixa/fluxo', <FluxoPrevisto />),
+      protegida('relatorios', 'relatorios', <Relatorios />),
       protegida('compras', 'compras', <Compras />),
       protegida('compras', 'compras/nova', <FormularioCompra key="nova" modo="nova" />),
       protegida('compras', 'compras/recebida', <FormularioCompra key="recebida" modo="recebida" />),

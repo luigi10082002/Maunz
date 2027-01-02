@@ -5,7 +5,7 @@ import { Espera } from '../componentes/Consulta'
 import { situacoes } from '../componentes/situacoes'
 import { useConsulta } from '../componentes/useConsulta'
 import { dia, emReais } from '../numeros'
-import { somarDias } from '../semanas'
+import { mesDe, somarDias } from '../semanas'
 import { podeAcessar, useSessao } from '../sessao'
 
 /** Um número do painel; sem "para", quem vê não tem lista para abrir. */
@@ -65,11 +65,13 @@ function blocosDe(p: DadosDoPainel, abrePedidos: boolean): Bloco[] {
     })
   if (p.vendas) {
     const v = p.vendas
+    const { de, ate } = mesDe(v.mes)
     blocos.push({
       titulo: `Vendas de ${dia(v.mes.slice(0, 7))}`,
       numeros: [
         { texto: `${contar(v.quantidade, 'venda', 'vendas')}: ${emReais(v.total)}`, para: abrePedidos ? '/pedidos?recorte=vendidos_no_mes' : undefined },
         { texto: `${contar(v.entregues, 'pedido entregue', 'pedidos entregues')}: ${emReais(v.totalEntregue)}`, para: abrePedidos ? '/pedidos?recorte=entregues_no_mes' : undefined },
+        { texto: 'Relatório de vendas do mês', para: `/relatorios?relatorio=vendas&de=${de}&ate=${ate}` },
       ],
     })
   }

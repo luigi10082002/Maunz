@@ -6,6 +6,13 @@ export const somar = (valores: (number | string)[]) => valores.reduce<number>((t
 
 export const somarDias = (data: string, dias: number) => new Date(Date.parse(`${data}T00:00:00Z`) + dias * 86_400_000).toISOString().slice(0, 10)
 
+/** "2027-01-20" vira o primeiro e o último dia do mês. */
+export function mesDe(data: string) {
+  const [ano, mes] = data.split('-').map(Number)
+  const ultimo = new Date(Date.UTC(ano, mes, 0)).getUTCDate()
+  return { de: `${data.slice(0, 7)}-01`, ate: `${data.slice(0, 7)}-${ultimo}` }
+}
+
 export type Semana<T> = { de: string; ate: string; itens: T[] }
 
 /** Só as semanas com itens, na ordem deles; as pontas são cortadas no período pedido. */

@@ -245,6 +245,8 @@ Complemento de servidor (proposto): `PATCH /api/v1/pedidos/{id}/entrega-prevista
 
 - CA249: Dado um período de mais de 366 dias ou invertido, quando consulta, então a tela marca o campo; o CSV baixado tem as mesmas linhas da tela. Testes: `periodo_invalido`, `csv_confere_com_tela`.
 
+**Feito (01/01/2027, versão 1.90).** Só a web: `/relatorios`. Decisões propostas: papeleiro vê os três, financeiro só vendas, estoque só consumo; o CSV é o do servidor; abaixo de 900 px cada linha vira um bloco; o painel mantém os links às listas e ganha o do relatório de vendas do mês.
+
 ### P22 · Usuários, auditoria e pedidos de dados
 `modulo:usuarios`, `tipo:historia`. Lista de usuários (papéis são mudados no Keycloak), auditoria com filtros, fila dos titulares, recusa, cópia e anonimização.
 

@@ -90,4 +90,5 @@ module.exports = [
   ['1.87', '01/01/2027', 'Sprint 12, P18b: edição da conta a pagar sem pagamento e da categoria de despesa (CA254, proposto).'],
   ['1.88', '01/01/2027', 'Sprint 12, P19: telas de caixa, lançamento avulso, estorno e fluxo previsto por semana (CA247, proposto).'],
   ['1.89', '01/01/2027', 'Sprint 12, P20: painel como início da equipe, com cada número levando à lista filtrada, e recorte na lista de pedidos (CA248, proposto).'],
+  ['1.90', '01/01/2027', 'Sprint 12, P21: telas de relatórios de vendas, pedidos e consumo, com CSV, e link no painel (CA249, proposto).'],
 ];

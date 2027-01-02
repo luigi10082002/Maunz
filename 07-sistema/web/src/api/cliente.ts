@@ -3,6 +3,9 @@ import type { components } from './esquema'
 
 export type Eu = components['schemas']['EuResposta']
 export type Painel = components['schemas']['PainelResposta']
+export type Vendas = components['schemas']['VendasResposta']
+export type PedidosDoPeriodo = components['schemas']['PedidosDoPeriodoResposta']
+export type Consumo = components['schemas']['ConsumoResposta']
 export type Cliente = components['schemas']['ClienteResposta']
 export type Fornecedor = components['schemas']['FornecedorResposta']
 export type Insumo = components['schemas']['InsumoResposta']

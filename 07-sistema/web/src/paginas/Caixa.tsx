@@ -15,7 +15,7 @@ import type { Recado } from '../componentes/useAcaoNoPedido'
 import { useConsulta } from '../componentes/useConsulta'
 import { useEnvio } from '../componentes/useEnvio'
 import { dia, emReais, hoje } from '../numeros'
-import { porSemana, somar } from '../semanas'
+import { mesDe, porSemana, somar } from '../semanas'
 
 const ORIGENS: Record<string, string> = { recebimento: 'Recebimento', devolucao: 'Devolução', pagamento: 'Pagamento', lancamento: 'Lançamento avulso' }
 
@@ -23,13 +23,6 @@ function useTitulo(titulo: string) {
   useEffect(() => {
     document.title = `${titulo} - Maunz`
   }, [titulo])
-}
-
-/** "2027-01" vira o primeiro e o último dia do mês. */
-function mesDe(data: string) {
-  const [ano, mes] = data.split('-').map(Number)
-  const ultimo = new Date(Date.UTC(ano, mes, 0)).getUTCDate()
-  return { de: `${data.slice(0, 7)}-01`, ate: `${data.slice(0, 7)}-${ultimo}` }
 }
 
 const daCentavos = (valor: number) => emReais(valor / 100)
