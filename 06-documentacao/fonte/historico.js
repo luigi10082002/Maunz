@@ -98,4 +98,5 @@ module.exports = [
   ['1.95', '02/01/2027', 'Correção do BUG35 (PB25): testes de contas a pagar com relógio fixo, sem depender do calendário.'],
   ['1.96', '02/01/2027', 'Correção do BUG10 (PB08): a condição 30/60 gera uma conta por prazo (RN90, CA256, proposto).'],
   ['1.97', '02/01/2027', 'Correção do BUG28 (PB21): o pedido copia a aparência das opções e a prévia 3D usa a cópia (RN18, CA257).'],
+  ['1.98', '02/01/2027', 'Correção do BUG04 (PB03): textos protegidos só se limpam pela função da anonimização (CA258); confirmações do usuário passam a Definido (10.1, ADR S12-1, tema, RF63, questões 37, 41 e 44, Pix, vencida, fotos de crianças e RNF08).'],
 ];

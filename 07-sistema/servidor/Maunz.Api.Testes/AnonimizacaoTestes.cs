@@ -357,6 +357,46 @@ public sealed class AnonimizacaoTestes(BancoFixture banco, MinioFixture minio) :
     }
 
     [Fact]
+    public async Task ligar_variavel_fora_da_funcao_nao_libera() // BUG04
+    {
+        await PedidoEntregueAsync();
+        var antes = await VarreduraAsync();
+
+        var passaram = new List<string>();
+        foreach (var sql in new[]
+        {
+            """UPDATE item_versao SET personalizacao = '{"versao_formato":1}' WHERE versao_id IN (SELECT id FROM pedido_versao WHERE aceito_papeleiro_em IS NOT NULL)""",
+            "UPDATE historico_status SET observacao = NULL WHERE observacao IS NOT NULL",
+            "UPDATE recebimento SET motivo_estorno = 'Removido.' WHERE motivo_estorno IS NOT NULL",
+            "UPDATE devolucao SET motivo = 'Removido.'",
+        })
+        {
+#pragma warning disable EF1003 // SQL fixo, escrito aqui
+            var erro = await Record.ExceptionAsync(() => _api.NoBancoAsync(b => b.Database.ExecuteSqlRawAsync(
+                "SET LOCAL maunz.anonimizacao = 'on'; " + sql.Replace("{", "{{").Replace("}", "}}"))));
+#pragma warning restore EF1003
+            if (erro is not PostgresException) passaram.Add(erro?.Message ?? sql);
+        }
+
+        Assert.Empty(passaram);
+        Assert.Equal(antes, await VarreduraAsync());
+    }
+
+    [Fact]
+    public async Task funcao_recusa_cliente_nao_anonimizado() // BUG04
+    {
+        await PedidoEntregueAsync();
+        var cliente = (await CadastroAsync()).Id;
+        var antes = await VarreduraAsync();
+
+        var erro = await Assert.ThrowsAsync<PostgresException>(() =>
+            _api.NoBancoAsync(b => b.Database.ExecuteSqlAsync($"SELECT anonimizar_textos_protegidos({cliente})")));
+
+        Assert.Equal(PostgresErrorCodes.RaiseException, erro.SqlState); // recusa da função, não "função não existe"
+        Assert.Equal(antes, await VarreduraAsync());
+    }
+
+    [Fact]
     public async Task pendente_ate_o_papeleiro_confirmar()
     {
         var pedido = await LerAsync<PedidoDeDadosResposta>(await _ana.PostAsJsonAsync(Meus, new PedidoDeDadosEntrada("exclusao")), HttpStatusCode.Created);

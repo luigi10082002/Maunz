@@ -36,7 +36,7 @@ Pacotes novos (PB26 a PB31) e a ordem estão em [estimativa-bugs.md](estimativa-
 
 ## Passam a Definido só por confirmação
 
-Sem pacote de código; entram no passo de documentação do próximo pacote fechado:
+Sem pacote de código; entram no passo de documentação do próximo pacote fechado. **Documentados na versão 1.98 (PB03).**
 
 - Pilha (10.1): EF Core nas consultas de leitura e relatórios, sem Dapper (item 17); QuestPDF Community mantido (item 18).
 - ADR S12-1, tema no banco (item 19), e a identidade visual com o tema (item 12).

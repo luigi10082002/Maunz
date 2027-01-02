@@ -85,6 +85,8 @@ public sealed class Anonimizacao(MaunzDbContext banco, Armazenamento armazenamen
             banco.Add(new Auditoria(atual.Id, "cliente", clienteId, AcaoAuditoria.Alterou, $$"""{"campos":["{{ContaMantida}}"]}""", agora));
         }
         await banco.SaveChangesAsync(ct);
+        // Itens aceitos, histórico, estorno e devolução só mudam por esta função do banco, que exige o cliente já anonimizado.
+        await banco.Database.ExecuteSqlAsync($"SELECT anonimizar_textos_protegidos({clienteId})", ct);
 
         // Por último, quando o banco já aceitou tudo. A confirmação é um pedido explícito: vale mesmo com "Fotos:SimularExclusao",
         // que é da rotina automática. Se o armazenamento falhar, nada é gravado e dá para repetir.
@@ -136,22 +138,13 @@ public sealed class Anonimizacao(MaunzDbContext banco, Armazenamento armazenamen
 
     private async Task LimparTextosAsync(Guid cliente, Guid[] pedidos, Guid[] usuarios, CancellationToken ct)
     {
-        // Os gatilhos de imutabilidade só deixam limpar estas colunas, e só nesta transação.
-        await banco.Database.ExecuteSqlRawAsync("SET LOCAL maunz.anonimizacao = 'on'", ct);
         await banco.Database.ExecuteSqlAsync($"""
-            UPDATE item_versao SET personalizacao = jsonb_strip_nulls(jsonb_build_object('versao_formato', personalizacao->'versao_formato'))
-            WHERE versao_id IN (SELECT id FROM pedido_versao WHERE pedido_id = ANY ({pedidos}));
             UPDATE comentario SET texto = {Removido} WHERE pedido_id = ANY ({pedidos});
             UPDATE solicitacao SET descricao = NULL, itens = NULL, resposta = CASE WHEN resposta IS NOT NULL THEN {Removido} END WHERE pedido_id = ANY ({pedidos});
-            UPDATE historico_status SET observacao = NULL WHERE observacao IS NOT NULL AND pedido_id = ANY ({pedidos});
-            UPDATE recebimento SET motivo_estorno = {Removido}
-            WHERE motivo_estorno IS NOT NULL AND conta_id IN (SELECT id FROM conta_receber WHERE pedido_id = ANY ({pedidos}));
-            UPDATE devolucao SET motivo = {Removido} WHERE pedido_id = ANY ({pedidos});
             DELETE FROM notificacao WHERE enviado_em IS NULL AND usuario_id = ANY ({usuarios});
             UPDATE notificacao SET ultimo_erro = NULL WHERE usuario_id = ANY ({usuarios}) OR pedido_id = ANY ({pedidos});
             UPDATE pedido_titular SET motivo = NULL WHERE cliente_id = {cliente};
             """, ct);
-        await banco.Database.ExecuteSqlRawAsync("SET LOCAL maunz.anonimizacao = 'off'", ct);
     }
 
     private async Task<string> RemoverAsync(IReadOnlyList<Guid> contas, CancellationToken ct)

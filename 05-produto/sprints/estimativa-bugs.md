@@ -75,7 +75,7 @@ Um pacote junta defeitos que tocam um mesmo arquivo do sistema, de forma transit
 |---|---|---|---|---|
 | PB01 | BUG02 | (só ele) `Infra/Seguranca/LogSemDadoPessoal.cs` | Alta | 1,5 (**feito** em 02/01/2027; real: cerca de 2 h) |
 | PB02 | BUG03 | (só ele) `Arquivos/Aplicacao/ExclusaoDeFotos.cs`, `Arquivos/Dominio/Arquivo.cs`, migração nova | Média | 2 |
-| PB03 | BUG04 | (só ele) `Privacidade/Aplicacao/Anonimizacao.cs`, migração nova | Média | 3 |
+| PB03 | BUG04 | (só ele) `Privacidade/Aplicacao/Anonimizacao.cs`, migração nova | Média | 3 (**feito** em 02/01/2027; real: cerca de 2,5 h) |
 | PB04 | BUG05 | (só ele) `Pedidos/Entrega/PedidoFluxoRotas.cs`; o BUG14 sai até a decisão | Média | 1,5 |
 | PB05 | BUG06, BUG07 | nenhum arquivo: juntos pela mesma regra de estorno (exceção autorizada pelo usuário em 02/01/2027); `CaixaRotas.cs` e `Relatorios/Entrega/ConsumoRotas.cs`. Divide `CaixaRotas.cs` com o PB09: não se juntam porque passariam de 4 defeitos; o PB05 vai logo depois do PB09 | Média | 2,75 |
 | PB06 | BUG08 | (só ele) `Relatorios/Entrega/VendasRotas.cs` | Média | 1,5 |
@@ -133,9 +133,9 @@ Um defeito que espera decisão sai do pacote até a resposta; o resto do pacote 
 
 ## Ordem recomendada
 
-Revista em 02/01/2027. Já feitos: PB19, PB01, PB15, PB25, PB08 e PB21 (detalhes na versão anterior deste arquivo, no git).
+Revista em 02/01/2027. Já feitos: PB19, PB01, PB15, PB25, PB08, PB21 e PB03 (detalhes na versão anterior deste arquivo, no git).
 
-1. **Média, dado e privacidade:** PB03 (BUG04, em andamento), PB02 (BUG03), PB10 (BUG12, BUG13 e a cópia às 3 h).
+1. **Média, dado e privacidade:** PB02 (BUG03), PB10 (BUG12, BUG13 e a cópia às 3 h).
 2. **Média, comportamento e relatórios:** PB04 (BUG05), PB09 (BUG11, BUG17, BUG20), PB05 (BUG06, BUG07; logo depois do PB09, porque dividem `CaixaRotas.cs`), PB06 (BUG08), PB07 (BUG09).
 3. **Regras e aceite:** PB28 (textos), PB22 (BUG29), PB20 (BUG26, BUG27, mesmo assunto dos termos).
 4. **Decisões com dinheiro e dado pessoal:** PB27, PB26, PB29, PB30 (ver a seção seguinte).

@@ -79,7 +79,7 @@ namespace Maunz.Api.Infra.Banco.Migracoes
             migrationBuilder.Sql("ALTER TABLE cliente ADD CONSTRAINT ck_cliente_contato CHECK (email IS NOT NULL OR telefone IS NOT NULL) NOT VALID;");
         }
 
-        private static string ItemDeVersaoAceita(string excecao) => $$"""
+        internal static string ItemDeVersaoAceita(string excecao) => $$"""
             CREATE OR REPLACE FUNCTION item_de_versao_aceita_nao_muda() RETURNS trigger LANGUAGE plpgsql AS $$
             DECLARE
                 linhas jsonb[] := '{}';
@@ -101,7 +101,7 @@ namespace Maunz.Api.Infra.Banco.Migracoes
             END $$;
             """;
 
-        private static string Historico(string excecao) => $$"""
+        internal static string Historico(string excecao) => $$"""
             CREATE OR REPLACE FUNCTION historico_somente_insercao() RETURNS trigger LANGUAGE plpgsql AS $$
             BEGIN
                 {{excecao}}
@@ -114,7 +114,7 @@ namespace Maunz.Api.Infra.Banco.Migracoes
             END $$;
             """;
 
-        private static string Recebimento(string excecao) => $$"""
+        internal static string Recebimento(string excecao) => $$"""
             CREATE OR REPLACE FUNCTION recebimento_so_estorno() RETURNS trigger LANGUAGE plpgsql AS $$
             BEGIN
                 {{excecao}}
