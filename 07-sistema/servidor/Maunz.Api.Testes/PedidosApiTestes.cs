@@ -155,6 +155,61 @@ public sealed class PedidosApiTestes(BancoFixture banco) : IAsyncLifetime, IClas
 
     private Task<PedidoResposta?> LerAsync(Guid id) => _papeleiro.GetFromJsonAsync<PedidoResposta>($"{Rota}/{id}");
 
+    // BUG28 / CA257: o enviado guarda a aparência do envio; o rascunho segue o catálogo. Lido como JSON para compilar sem os campos.
+    [Fact]
+    public async Task previa_usa_a_copia_da_versao()
+    {
+        const string antiga = """{"cor":"#1f4e9c"}""", nova = """{"cor":"#c0392b"}""";
+        await _api.NoBancoAsync(b => b.Database.ExecuteSqlAsync($"UPDATE opcao SET valor = {antiga}::jsonb WHERE id = {_azul}"));
+        async Task<PedidoResposta> ComItemAsync() =>
+            (await (await GravarAsync(await CriarAsync(), Item(1, _azul))).Content.ReadFromJsonAsync<PedidoResposta>())!;
+        var (rascunho, paraEnviar) = (await ComItemAsync(), await ComItemAsync());
+        var envio = await _papeleiro.PostAsJsonAsync($"{Rota}/{paraEnviar.Id}/envio", new EnvioEntrada(true, paraEnviar.Total, paraEnviar.Versao));
+        Assert.Equal(HttpStatusCode.OK, envio.StatusCode);
+
+        await _api.NoBancoAsync(async b =>
+        {
+            await b.Database.ExecuteSqlAsync($"UPDATE opcao SET valor = {nova}::jsonb WHERE id = {_azul}");
+            await b.Database.ExecuteSqlAsync($"UPDATE modelo SET altura_capa_mm = 230 WHERE id = {_modelo}");
+            return await b.Database.ExecuteSqlAsync($"UPDATE papel SET espessura_folha_mm = 0.2");
+        });
+
+        async Task<(string? Cor, decimal? Altura, decimal? Folha)> AparenciaAsync(Guid id)
+        {
+            using var doc = JsonDocument.Parse(await _papeleiro.GetStringAsync($"{Rota}/{id}"));
+            var item = doc.RootElement.GetProperty("itens")[0];
+            static JsonElement? Campo(JsonElement? e, string nome) =>
+                e is { ValueKind: JsonValueKind.Object } o && o.TryGetProperty(nome, out var v) ? v : null;
+            return (Campo(Campo(item.GetProperty("opcoes")[0], "valor"), "cor")?.GetString(),
+                Campo(Campo(item, "medidas"), "alturaCapaMm")?.GetDecimal(),
+                Campo(item, "espessuraFolhaMm")?.GetDecimal());
+        }
+
+        Assert.Equal(("#1f4e9c", 215m, 0.11m), await AparenciaAsync(paraEnviar.Id));
+        Assert.Equal(("#c0392b", 230m, 0.2m), await AparenciaAsync(rascunho.Id));
+    }
+
+    // BUG28: opção de código próprio aceita qualquer JSON, e a cópia no item é fiel.
+    [Fact]
+    public async Task envio_copia_valor_que_nao_e_objeto()
+    {
+        var parte = new Parte(Guid.NewGuid(), _modelo, "acabamento-da-casa", "Acabamento da casa", PermissaoParte.Lista, false, 2);
+        var opcao = new Opcao(Guid.NewGuid(), parte.Id, "Dourado", "\"dourado\"", 0m, false, true, 1);
+        await _api.NoBancoAsync(async b => { b.AddRange(parte, opcao); return await b.SaveChangesAsync(); });
+
+        var criado = await CriarAsync();
+        var gravacao = await GravarAsync(criado, new ItemEntrada(_modelo, 1, [_azul, opcao.Id], new(null)));
+        Assert.True(gravacao.IsSuccessStatusCode, $"gravar: {(int)gravacao.StatusCode} {await gravacao.Content.ReadAsStringAsync()}");
+        var gravado = (await gravacao.Content.ReadFromJsonAsync<PedidoResposta>())!;
+        var envio = await _papeleiro.PostAsJsonAsync($"{Rota}/{gravado.Id}/envio", new EnvioEntrada(true, gravado.Total, gravado.Versao));
+        Assert.True(envio.IsSuccessStatusCode, $"enviar: {(int)envio.StatusCode} {await envio.Content.ReadAsStringAsync()}");
+
+        using var doc = JsonDocument.Parse(await _papeleiro.GetStringAsync($"{Rota}/{gravado.Id}"));
+        var lida = doc.RootElement.GetProperty("itens")[0].GetProperty("opcoes").EnumerateArray()
+            .Single(o => o.GetProperty("opcaoId").GetGuid() == opcao.Id);
+        Assert.Equal("dourado", lida.GetProperty("valor").GetString());
+    }
+
     private static ItemEntrada Repetido(ItemResposta i) => new(i.ModeloId, i.Quantidade, [.. i.Opcoes.Where(o => !o.Fixa).Select(o => o.OpcaoId)], i.Personalizacao, i.Id);
 
     [Fact]

@@ -2,6 +2,7 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using FluentValidation;
 using Maunz.Api.Infra.Entrega;
+using Maunz.Api.Modulos.Cadastros.Dominio;
 using Maunz.Api.Modulos.Pedidos.Dominio;
 
 namespace Maunz.Api.Modulos.Pedidos.Entrega;
@@ -91,23 +92,35 @@ public static class PersonalizacaoDaApi
 public sealed record PedidoResumo(Guid Id, int Numero, Guid ClienteId, string Cliente, string Situacao, decimal Total, DateTimeOffset CriadoEm,
     string? Devolucao = null);
 
-public sealed record EscolhaResposta(string ParteCodigo, Guid OpcaoId, string Nome, decimal Acrescimo, bool Fixa);
+public sealed record EscolhaResposta(string ParteCodigo, Guid OpcaoId, string Nome, decimal Acrescimo, bool Fixa, JsonElement? Valor);
 
 /// <summary>
 /// <c>Motivo</c> preenchido: o item não vale mais no catálogo de agora e fica fora do total.
 /// <c>FotosRemovidas</c>: fotos da personalização já apagadas no prazo (RN64); o pedido segue legível sem a imagem.
+/// <c>Medidas</c>, <c>EspessuraFolhaMm</c> e o <c>Valor</c> das escolhas: a aparência para a prévia 3D (RN18).
 /// </summary>
 public sealed record ItemResposta(Guid Id, Guid ModeloId, string Modelo, int Quantidade, decimal PrecoUnitario, IReadOnlyList<EscolhaResposta> Opcoes, PersonalizacaoEntrada Personalizacao,
-    string? Motivo, bool ModeloDisponivel, IReadOnlyList<Guid> FotosRemovidas)
+    string? Motivo, bool ModeloDisponivel, IReadOnlyList<Guid> FotosRemovidas, MedidasModelo Medidas, decimal EspessuraFolhaMm)
 {
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
 
     /// <summary>Sem avaliação (pedido já enviado), vale a cópia gravada.</summary>
-    public static ItemResposta De(ItemVersao i, AvaliacaoDoItem? agora, IReadOnlyCollection<Guid> removidas) => new(i.Id, i.ModeloId, JsonSerializer.Deserialize<CopiaModelo>(i.ModeloCopia, Json)!.Nome, i.Quantidade,
-        agora?.PrecoUnitario ?? i.PrecoUnitario,
-        i.Opcoes.OrderBy(o => o.ParteCodigo, StringComparer.Ordinal).Select(o => new EscolhaResposta(o.ParteCodigo, o.OpcaoId, o.NomeOpcao, o.Acrescimo, agora?.Fixas.Contains(o.OpcaoId) ?? false)).ToList(),
-        PersonalizacaoDaApi.Ler(i.Personalizacao), agora?.Motivo, agora?.ModeloDisponivel ?? true,
-        PersonalizacaoGravada.Ler(i.Personalizacao).ArquivoIds().Where(removidas.Contains).ToList());
+    public static ItemResposta De(ItemVersao i, AvaliacaoDoItem? agora, IReadOnlyCollection<Guid> removidas)
+    {
+        // O rascunho segue o catálogo até o envio, como o preço; depois vale a cópia gravada.
+        var aparencia = agora?.Atual ?? i;
+        var copia = JsonSerializer.Deserialize<CopiaModelo>(aparencia.ModeloCopia, Json)!;
+        var valores = aparencia.Opcoes.ToDictionary(o => o.OpcaoId, o => o.Valor);
+        return new(i.Id, i.ModeloId, JsonSerializer.Deserialize<CopiaModelo>(i.ModeloCopia, Json)!.Nome, i.Quantidade,
+            agora?.PrecoUnitario ?? i.PrecoUnitario,
+            i.Opcoes.OrderBy(o => o.ParteCodigo, StringComparer.Ordinal).Select(o => new EscolhaResposta(o.ParteCodigo, o.OpcaoId, o.NomeOpcao, o.Acrescimo,
+                agora?.Fixas.Contains(o.OpcaoId) ?? false, Aparencia(valores.GetValueOrDefault(o.OpcaoId) ?? o.Valor))).ToList(),
+            PersonalizacaoDaApi.Ler(i.Personalizacao), agora?.Motivo, agora?.ModeloDisponivel ?? true,
+            PersonalizacaoGravada.Ler(i.Personalizacao).ArquivoIds().Where(removidas.Contains).ToList(),
+            copia.Medidas, copia.Papel.EspessuraFolhaMm);
+    }
+
+    private static JsonElement? Aparencia(string? valor) => valor is null ? null : JsonSerializer.Deserialize<JsonElement>(valor);
 }
 
 /// <summary><c>Alertas</c> só vem na entrada em produção: saldo que ficou negativo e item sem consumo.</summary>

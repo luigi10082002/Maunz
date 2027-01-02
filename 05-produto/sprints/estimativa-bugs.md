@@ -89,7 +89,7 @@ Um pacote junta defeitos que tocam um mesmo arquivo do sistema, de forma transit
 | PB18 | BUG23 | (só ele) `Receber/Aplicacao/LembreteDeSinal.cs` | Baixa | 1,5 |
 | PB19 | BUG25 | (só ele) `PainelTestes.cs`, `Apoio/` e o CI | Baixa | 3 (**feito** em 02/01/2027; real: cerca de 2,5 h) |
 | PB20 | BUG26, BUG27 | `Usuarios/Entrega/PapelariaRotas.cs` | Baixa | 1,75 |
-| PB21 | BUG28 | (só ele) `Pedidos/Dominio/ItemVersao.cs`, `MontagemItem.cs`, `PedidoContratos.cs`, `web/src/componentes/Pecas.tsx`, migração nova | Média | 3 |
+| PB21 | BUG28 | (só ele) `Pedidos/Dominio/ItemVersao.cs`, `MontagemItem.cs`, `PedidoContratos.cs`, `web/src/componentes/Pecas.tsx`, migração nova | Média | 3 (**feito** em 02/01/2027; real: cerca de 3,5 h, com uma reprovação do QA) |
 | PB22 | BUG29 | (só ele) `Receber/Entrega/TermosRotas.cs`, `web/src/paginas/MeuPedido.tsx` | Média (espera decisão) | 1,75 |
 | PB23 | BUG31 | (só ele) `web/e2e/textos.spec.ts` | Baixa | 2 |
 | PB24 | BUG33 | (só ele) `web/src/numeros.ts`, `web/src/tema/marca.tsx`, `Usuarios/Entrega/TemaRotas.cs` | Baixa | 2 |

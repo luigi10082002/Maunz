@@ -258,6 +258,21 @@ public sealed class PedidosDominioTestes
         Assert.Equal(("Fosco", -2m, 47.90m), (opcao.NomeOpcao, opcao.Acrescimo, item.PrecoUnitario));
     }
 
+    // BUG28: a cópia leva o valor (cor, estampa...) da opção, e repetir o item o mantém.
+    [Fact]
+    public void montagem_copia_a_aparencia_da_opcao()
+    {
+        var c = new Catalogo();
+        const string valor = """{"cor":"#1f4e9c"}""";
+        c.Fosco.Atualizar("Fosco", valor, -2m, false, true, 0);
+        var item = c.Montar(c.Fosco).Item!;
+
+        c.Fosco.Atualizar("Fosco", """{"cor":"#c0392b"}""", -2m, false, true, 0);
+
+        Assert.Equal(valor, item.Opcoes.Single(o => o.ParteCodigo == "acabamento").Valor);
+        Assert.Equal(valor, item.Repetir(2).Opcoes.Single(o => o.ParteCodigo == "acabamento").Valor);
+    }
+
     // RN01 e RN29
     [Fact]
     public void Escolhas_fora_das_regras_sao_recusadas()

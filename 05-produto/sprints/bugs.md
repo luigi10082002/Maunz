@@ -11,7 +11,7 @@ Lista para corrigir ao final do desenvolvimento, um por um. Cada defeito tem um 
 - **Média:** comportamento inconsistente ou falha em situação rara, com contorno.
 - **Baixa:** acabamento, desempenho ou processo.
 
-Situação em 02/01/2027: corrigidos o BUG01, o BUG02, o BUG10, o BUG19, o BUG24, o BUG25, o BUG30, o BUG32 e o BUG35; os demais continuam abertos.
+Situação em 02/01/2027: corrigidos o BUG01, o BUG02, o BUG10, o BUG19, o BUG24, o BUG25, o BUG28, o BUG30, o BUG32 e o BUG35; os demais continuam abertos.
 
 ## Resumo
 
@@ -44,7 +44,7 @@ Situação em 02/01/2027: corrigidos o BUG01, o BUG02, o BUG10, o BUG19, o BUG24
 | BUG25 | Baixa | Processo | `painel_volume` depende da máquina, e a suíte leva cerca de 55 min no WSL (corrigido em 02/01/2027, PB19, #140) |
 | BUG26 | Baixa | Usuários | A API aceita apagar os termos já salvos (só a tela recusa) |
 | BUG27 | Baixa | Privacidade | `GET /papelaria/fotos` dá 500 sem papelaria cadastrada |
-| BUG28 | Média | Pedidos | O 3D de um pedido antigo muda quando o cadastro da opção muda |
+| BUG28 | Média | Pedidos | O 3D de um pedido antigo muda quando o cadastro da opção muda (corrigido em 02/01/2027, PB21, #150) |
 | BUG29 | Média | Receber | O cliente aceita termos vazios |
 | BUG34 | Baixa | Servidor | Auditoria e pedidos dão 500 sem a papelaria cadastrada |
 | BUG33 | Baixa | Web | Data de hoje da tela no fuso do aparelho, não no da papelaria |
@@ -330,6 +330,7 @@ Situação em 02/01/2027: corrigidos o BUG01, o BUG02, o BUG10, o BUG19, o BUG24
 - **Impacto:** fere a RN18 (o pedido mostra o que foi escolhido). O cliente e a equipe podem ver uma capa diferente da pedida.
 - **Correção recomendada:** coluna `item_opcao.valor` jsonb, nula nos pedidos antigos (que seguem pelo catálogo, porque o gatilho da versão aceita impede preencher); `valor` em `EscolhaResposta`; `medidas` e `espessuraFolhaMm` da cópia em `ItemResposta`; `Peca3d` monta com isso (áreas e fontes ainda do catálogo). Atualizar `schema.js`.
 - **Teste a acrescentar:** `previa_usa_a_copia_da_versao` (xUnit) e um caso no `testa-banco.mjs`.
+- **Situação:** corrigido em 02/01/2027, no PB21 (#150): coluna `item_opcao.valor` (jsonb, nula, sem CHECK, cópia fiel de `opcao.valor`, que aceita texto em código próprio da papelaria), gravada na montagem e mantida no `Repetir`; `valor` nas escolhas e `medidas`/`espessuraFolhaMm` da cópia no item da API; a tela monta a prévia com `modeloDoPedido` (`web/src/personalizador/doPedido.ts`). RN18 ampliada e CA257. Na validação, o CHECK de objeto dava 500 com valor em texto e foi retirado. Ficam **Proposto**: pedidos antigos sem preenchimento, com o catálogo de hoje e o aviso "Pedido anterior à cópia da aparência" (dúvida 28 da planilha); áreas de texto e fontes fora da cópia na prévia (dúvida 29). Testes `previa_usa_a_copia_da_versao`, `montagem_copia_a_aparencia_da_opcao`, `envio_copia_valor_que_nao_e_objeto`, `doPedido.test.ts` e três casos no `testa-banco.mjs`. Ficha em `fichas/PB21.md`.
 
 ---
 

@@ -2016,6 +2016,7 @@ export interface components {
             /** Format: double */
             acrescimo: number | string;
             fixa: boolean;
+            valor: null | components["schemas"]["JsonElement"];
         };
         EspacamentoEntrada: {
             /** Format: double */
@@ -2329,6 +2330,9 @@ export interface components {
             motivo: null | string;
             modeloDisponivel: boolean;
             fotosRemovidas: string[];
+            medidas: components["schemas"]["MedidasModelo"];
+            /** Format: double */
+            espessuraFolhaMm: number | string;
         };
         ItemSemConsumoResposta: {
             /** Format: uuid */

@@ -55,7 +55,7 @@ public static class MontagemItem
         return (new ItemVersao(modelo.Id, sequencia, quantidade, JsonSerializer.Serialize(Copiar(catalogo, papel), Json), lida.SemTextosVazios().Escrever(),
             Math.Round(CorteElastico.GrossuraMm(contexto), 2, MidpointRounding.AwayFromZero), corte,
             Precos.Unitario(modelo.PrecoBase, escolhas.Select(e => e.Opcao.Acrescimo)),
-            escolhas.Select(e => new ItemOpcao(e.Parte.Codigo, e.Opcao.Id, e.Opcao.Nome, e.Opcao.Acrescimo))), erros);
+            escolhas.Select(e => new ItemOpcao(e.Parte.Codigo, e.Opcao.Id, e.Opcao.Nome, e.Opcao.Acrescimo, e.Opcao.Valor))), erros);
     }
 
     /// <summary>Foto de fundo só na face para a qual o modelo tem uma área de imagem, que dá o tamanho impresso.</summary>

@@ -152,6 +152,10 @@ const v1 = `(select versao_vigente_id from pedido where numero=1)`;
 await falha('percentual do sinal acima de 100', `update pedido_versao set percentual_sinal=101 where id=${v1}`);
 await falha('prazo de produção zero', `update pedido_versao set prazo_producao_dias=0 where id=${v1}`);
 await db.exec(`insert into item_opcao(item_id,parte_codigo,opcao_id,nome_opcao) select i.id,'elastico',o.id,'Com elástico' from item_versao i,opcao o where o.nome='Com elastico'`);
+// BUG28: aparência da opção copiada para o item.
+await ok('aparência nula, de pedido anterior à cópia', `update item_opcao set valor=null`);
+await ok('aparência em objeto', `update item_opcao set valor='{}'`);
+await ok('aparência em texto', `update item_opcao set valor='"dourado"'`);
 await ok('aceite com sinal e prazo', `update pedido_versao set percentual_sinal=50,prazo_producao_dias=10,aceito_papeleiro_em=now() where id=${v1}`);
 await falha('mudar a versão aceita', `update pedido_versao set total=1 where id=${v1}`);
 await falha('apagar a versão aceita', `delete from pedido_versao where id=${v1}`);

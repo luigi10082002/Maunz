@@ -223,7 +223,8 @@ const grupos = [
     { nome: 'item_opcao', desc: 'Opção escolhida em cada parte, com nome e preço copiados.', cols: [fk('item_id', 'item_versao', 'Item do pedido.', false, true),
       ['parte_codigo', 'varchar(30)', "NOT NULL CHECK (trim(parte_codigo) <> '')", 'Código da parte.'], fk('opcao_id', 'opcao', 'Opção de origem.'),
       ['nome_opcao', 'varchar(80)', "NOT NULL CHECK (trim(nome_opcao) <> '')", 'Nome no momento da escolha.'],
-      ['acrescimo', 'numeric(12,2)', 'NOT NULL DEFAULT 0', 'Acréscimo no momento da escolha.']], extra: ['PRIMARY KEY (item_id, parte_codigo)'] },
+      ['acrescimo', 'numeric(12,2)', 'NOT NULL DEFAULT 0', 'Acréscimo no momento da escolha.'],
+      ['valor', 'jsonb', '', 'Cópia de `opcao.valor` no momento da escolha. Vazio em pedido anterior à cópia.']], extra: ['PRIMARY KEY (item_id, parte_codigo)'] },
     { nome: 'item_consumo', desc: 'Insumos que o item consome, gravados no aceite a partir da ficha técnica. Não mudam depois.', cols: [fk('item_id', 'item_versao', 'Item do pedido.', false, true), fk('insumo_id', 'insumo', 'Insumo consumido.'),
       ['quantidade', 'numeric(12,3)', 'NOT NULL CHECK (quantidade > 0)', 'Quantidade para o item todo, já com a fórmula calculada.'],
       ['custo_unitario', 'numeric(12,4)', 'NOT NULL CHECK (custo_unitario >= 0)', 'Custo do insumo no aceite.']], extra: ['PRIMARY KEY (item_id, insumo_id)'], idx: [`CREATE FUNCTION item_de_versao_aceita_nao_muda() RETURNS trigger LANGUAGE plpgsql AS $$

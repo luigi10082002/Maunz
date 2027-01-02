@@ -162,3 +162,5 @@ Cada pacote de alterações entra aqui, do mais novo para o mais antigo, com a s
 - Documento 1.95: correção do BUG35.
 - PB08 (#147), BUG10: a compra recebida gera uma conta por prazo da condição do fornecedor (`ContaPagar.Prazos`, "30/60" dá duas, centavos na última); no cancelamento, as parcelas sem pagamento são cortadas da última para a primeira (Proposto, dúvida 27); dica do campo em Fornecedores. Sem mudança de banco nem contrato.
 - Documento 1.96: correção do BUG10.
+- PB21 (#150), BUG28: coluna `item_opcao.valor` (jsonb, nula, sem CHECK) com a cópia da aparência da opção; a API devolve `valor` nas escolhas e `medidas`/`espessuraFolhaMm` da cópia no item; a prévia 3D do pedido usa a cópia (`doPedido.ts`). Pedidos antigos sem preenchimento, com aviso (Proposto, dúvida 28); áreas e fontes fora da cópia (Proposto, dúvida 29). Migração `20270102120000_AparenciaDaOpcaoNoItem`.
+- Documento 1.97: correção do BUG28.
