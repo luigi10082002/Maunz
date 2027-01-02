@@ -81,6 +81,61 @@ public sealed partial class ComprasTestes
         Assert.Equal((paga.Total, (DateTimeOffset?)null), (intacta.Valor, intacta.CanceladaEm));
     }
 
+    // BUG10
+    [Fact]
+    public async Task condicao_30_60_gera_duas_parcelas()
+    {
+        var loja = await LojaAsync();
+        await CondicaoAsync(loja.Fornecedor, "30/60");
+        var compra = await RecebidaAsync(await EnviarAsync(await CompraAsync(Entrada(loja))), 8m);
+
+        var contas = (await ContasDaCompraAsync(compra.Id)).OrderBy(c => c.Parcela).ToList();
+
+        Assert.Equal(2, contas.Count);
+        var valores = ContaPagar.Dividir(compra.Total, 2);
+        Assert.Equal(compra.Total, contas.Sum(c => c.Valor));
+        for (var i = 0; i < 2; i++)
+            Assert.Equal(((short)(i + 1), (short)2, valores[i], Chegada.AddDays(30 * (i + 1)), (Guid?)loja.Fornecedor, $"Compra nº {compra.Numero}"),
+                (contas[i].Parcela, contas[i].TotalParcelas, contas[i].Valor, contas[i].Vencimento, contas[i].FornecedorId, contas[i].Descricao));
+    }
+
+    // BUG10
+    [Fact]
+    public async Task compra_30_60_parcial_cancelada_corta_da_ultima()
+    {
+        var loja = await LojaAsync();
+        await CondicaoAsync(loja.Fornecedor, "30/60");
+        var aberta = await RecebidaAsync(await EnviarAsync(await CompraAsync(Entrada(loja))), 8m);
+        var paga = await RecebidaAsync(await EnviarAsync(await CompraAsync(Entrada(loja))), 8m);
+        var antes = (await ContasDaCompraAsync(paga.Id)).OrderBy(c => c.Parcela).ToList();
+        Assert.Equal(2, antes.Count);
+        var primeira = antes[0].Id;
+        await _api.NoBancoAsync(b => b.Database.ExecuteSqlAsync(
+            $"INSERT INTO pagamento (conta_id, valor, forma, pago_em, chave_idempotencia) VALUES ({primeira}, 1, 'pix', {Chegada}, 'k')"));
+
+        await CancelarCompraAsync(aberta);
+        await CancelarCompraAsync(paga);
+
+        // Sem pagamento: a soma das ativas é o recebido, e o corte começa pela parcela 2.
+        var recebido = Math.Round(aberta.Total * 8m / Assert.Single(aberta.Itens).QuantidadeTotal, 2);
+        var contas = (await ContasDaCompraAsync(aberta.Id)).OrderBy(c => c.Parcela).ToList();
+        Assert.Equal(recebido, contas.Where(c => c.CanceladaEm is null).Sum(c => c.Valor));
+        var naPrimeira = Math.Min(ContaPagar.Dividir(aberta.Total, 2)[0], recebido);
+        Assert.Equal((naPrimeira, (DateTimeOffset?)null), (contas[0].Valor, contas[0].CanceladaEm));
+        if (recebido == naPrimeira) Assert.NotNull(contas[1].CanceladaEm);
+        else Assert.Equal((recebido - naPrimeira, (DateTimeOffset?)null), (contas[1].Valor, contas[1].CanceladaEm));
+
+        // Parcela 1 paga: não muda; a 2 fica com o que falta do recebido, ou é cancelada.
+        var depois = (await ContasDaCompraAsync(paga.Id)).OrderBy(c => c.Parcela).ToList();
+        Assert.Equal((antes[0].Valor, (DateTimeOffset?)null), (depois[0].Valor, depois[0].CanceladaEm));
+        var falta = Math.Round(paga.Total * 8m / Assert.Single(paga.Itens).QuantidadeTotal, 2) - antes[0].Valor;
+        if (falta <= 0) Assert.NotNull(depois[1].CanceladaEm);
+        else Assert.Equal((Math.Min(falta, antes[1].Valor), (DateTimeOffset?)null), (depois[1].Valor, depois[1].CanceladaEm));
+    }
+
+    private Task<int> CondicaoAsync(Guid fornecedor, string condicao) =>
+        _api.NoBancoAsync(b => b.Database.ExecuteSqlAsync($"UPDATE fornecedor SET condicao_pagamento = {condicao} WHERE id = {fornecedor}"));
+
     private async Task<(ContaPagar Conta, HttpClient Financeiro, Guid Fornecedor)> ContaDeCompraAsync()
     {
         var loja = await LojaAsync();

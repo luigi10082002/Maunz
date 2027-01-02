@@ -59,11 +59,23 @@ public sealed partial class ContaPagar : RegistroComRastro
         return valores;
     }
 
-    /// <summary>A condição do fornecedor é texto livre: vale o primeiro prazo em dias ("28 dias", "30/60"); sem ele, o dia do recebimento.</summary>
-    public static DateOnly VencimentoSugerido(string? condicao, DateOnly recebidoEm) =>
-        condicao is not null && Prazo().Match(condicao) is { Success: true } achado
-            ? recebidoEm.AddDays(int.Parse(achado.Groups[1].Value))
-            : recebidoEm;
+    /// <summary>A condição do fornecedor é texto livre: "30/60/90 dias" dá um prazo por parcela, em ordem crescente. Fora disso vale um só,
+    /// o primeiro número de dias; sem ele, o dia do recebimento.</summary>
+    public static int[] Prazos(string? condicao)
+    {
+        if (condicao is null) return [0];
+        if (ListaDePrazos().Match(condicao) is { Success: true } lista)
+        {
+            var dias = lista.Groups[1].Value.Split('/').Select(d => int.Parse(d.Trim())).ToArray();
+            if (dias.Length <= MaximoDeParcelas && dias.Zip(dias.Skip(1)).All(par => par.First < par.Second)) return dias;
+        }
+        return Prazo().Match(condicao) is { Success: true } achado ? [int.Parse(achado.Groups[1].Value)] : [0];
+    }
+
+    public static DateOnly VencimentoSugerido(string? condicao, DateOnly recebidoEm) => recebidoEm.AddDays(Prazos(condicao)[0]);
+
+    [GeneratedRegex(@"^\D*?(\d{1,3}(?:\s*/\s*\d{1,3})+)\s*(?:dias\b|ddl\b|$)", RegexOptions.IgnoreCase)]
+    private static partial Regex ListaDePrazos();
 
     [GeneratedRegex(@"^\D*?(\d{1,3})\s*(?:dias\b|ddl\b|/|$)", RegexOptions.IgnoreCase)]
     private static partial Regex Prazo();

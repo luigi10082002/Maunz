@@ -11,7 +11,7 @@ Lista para corrigir ao final do desenvolvimento, um por um. Cada defeito tem um 
 - **Média:** comportamento inconsistente ou falha em situação rara, com contorno.
 - **Baixa:** acabamento, desempenho ou processo.
 
-Situação em 02/01/2027: corrigidos o BUG01, o BUG02, o BUG19, o BUG24, o BUG25, o BUG30, o BUG32 e o BUG35; os demais continuam abertos.
+Situação em 02/01/2027: corrigidos o BUG01, o BUG02, o BUG10, o BUG19, o BUG24, o BUG25, o BUG30, o BUG32 e o BUG35; os demais continuam abertos.
 
 ## Resumo
 
@@ -26,7 +26,7 @@ Situação em 02/01/2027: corrigidos o BUG01, o BUG02, o BUG19, o BUG24, o BUG25
 | BUG07 | Média | Relatórios | O estorno de uma perda muda o consumo de um período já visto |
 | BUG08 | Média | Relatórios | O custo das vendas perde frações de centavo |
 | BUG09 | Média | Relatórios | O percentual no prazo ignora o pedido atrasado ainda não entregue |
-| BUG10 | Média | Contas a pagar | A condição "30/60" gera uma conta só, a 30 dias |
+| BUG10 | Média | Contas a pagar | A condição "30/60" gera uma conta só, a 30 dias (corrigido em 02/01/2027, PB08, #147) |
 | BUG11 | Média | Estoque, Caixa | A repetição com a mesma `Idempotency-Key` devolve 201 de novo |
 | BUG12 | Média | Cópias | A cópia do armazenamento passa inteira pelo `/tmp` do contêiner |
 | BUG13 | Média | Cópias | A restauração exige passos manuais e, se falha no meio, limpeza à mão |
@@ -157,6 +157,7 @@ Situação em 02/01/2027: corrigidos o BUG01, o BUG02, o BUG19, o BUG24, o BUG25
 - **Impacto:** retrabalho manual em toda compra parcelada.
 - **Correção recomendada:** gerar uma parcela por prazo da condição, com os centavos na última, todas ligadas à compra. O único `(compra_id, parcela)` já permite isso.
 - **Teste a acrescentar:** `condicao_30_60_gera_duas_parcelas`.
+- **Situação:** corrigido em 02/01/2027, no PB08 (#147): `ContaPagar.Prazos` lê a lista crescente de prazos e `ContasDeCompra.GerarAsync` gera uma conta por prazo (RN90, CA256). No cancelamento, as parcelas sem pagamento são cortadas da última para a primeira: é **Proposto** e está na dúvida 27 da planilha. Limite aceito: texto como "dia 10/12" vira duas parcelas, de 10 e 12 dias (antes virava uma, a 10 dias); a conta pode ser editada. Testes `condicao_30_60_gera_duas_parcelas`, `compra_30_60_parcial_cancelada_corta_da_ultima` e `prazos_da_condicao`. Ficha em `fichas/PB08.md`.
 
 ### BUG11 · A repetição com a mesma `Idempotency-Key` devolve 201 de novo
 
