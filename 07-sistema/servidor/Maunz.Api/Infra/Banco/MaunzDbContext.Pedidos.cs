@@ -143,6 +143,7 @@ public sealed partial class MaunzDbContext
             e.HasOne<Opcao>().WithMany().HasForeignKey(x => x.OpcaoId).OnDelete(DeleteBehavior.NoAction);
             e.Property(x => x.NomeOpcao).HasColumnName("nome_opcao").HasMaxLength(80);
             e.Property(x => x.Acrescimo).HasColumnName("acrescimo").HasColumnType("numeric(12,2)").HasDefaultValue(0m);
+            e.Property(x => x.Valor).HasColumnName("valor").HasColumnType("jsonb");
         });
 
         m.Entity<ItemConsumo>(e =>

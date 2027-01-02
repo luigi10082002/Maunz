@@ -1910,6 +1910,10 @@ namespace Maunz.Api.Infra.Banco.Migracoes
                         .HasColumnType("uuid")
                         .HasColumnName("opcao_id");
 
+                    b.Property<string>("Valor")
+                        .HasColumnType("jsonb")
+                        .HasColumnName("valor");
+
                     b.HasKey("ItemId", "ParteCodigo");
 
                     b.HasIndex("OpcaoId");

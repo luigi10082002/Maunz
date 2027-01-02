@@ -1,7 +1,8 @@
-import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react'
 import { chamar, type Modelo, type Pedido } from '../api/cliente'
 import { emReais } from '../numeros'
 import { Previa } from '../personalizador/Blocos'
+import { modeloDoPedido } from '../personalizador/doPedido'
 import { lerFundos } from '../personalizador/fotos'
 import { escolhasIniciais } from '../personalizador/regras'
 import { daApi } from '../personalizador/textos'
@@ -64,8 +65,9 @@ function Peca3d({ item }: { item: Item }) {
   return <PecaPronta modelo={dados} item={item} />
 }
 
-function PecaPronta({ modelo, item }: { modelo: Modelo; item: Item }) {
+function PecaPronta({ modelo: doCatalogo, item }: { modelo: Modelo; item: Item }) {
   const { token } = useSessao()
+  const modelo = useMemo(() => modeloDoPedido(doCatalogo, item), [doCatalogo, item])
   // O pedido guarda as escolhas pelo código da parte; a prévia trabalha pelo id.
   const [{ escolhas, textos, fundos, aproximada }] = useState(() => {
     const doItem: Record<string, string> = {}
@@ -89,6 +91,7 @@ function PecaPronta({ modelo, item }: { modelo: Modelo; item: Item }) {
     <>
       <Previa modelo={modelo} escolhas={escolhas} textos={blocos} fundos={naArte} />
       {aproximada && <p className="dica">Alguma opção saiu do catálogo: a prévia é aproximada. Vale o que está escrito no item.</p>}
+      {item.opcoes.some((o) => o.valor == null) && <p className="dica">Pedido anterior à cópia da aparência: a prévia usa as cores de hoje.</p>}
       {item.fotosRemovidas.length > 0 && <p className="dica">A foto já foi apagada no prazo de guarda.</p>}
       {Object.keys(erros).length > 0 && <p className="dica">Não deu para carregar a foto.</p>}
     </>

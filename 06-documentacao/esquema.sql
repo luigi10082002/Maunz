@@ -373,6 +373,7 @@ CREATE TABLE item_opcao (
   opcao_id uuid NOT NULL REFERENCES opcao(id),
   nome_opcao varchar(80) NOT NULL CHECK (trim(nome_opcao) <> ''),
   acrescimo numeric(12,2) NOT NULL DEFAULT 0,
+  valor jsonb,
   PRIMARY KEY (item_id, parte_codigo)
 );
 
