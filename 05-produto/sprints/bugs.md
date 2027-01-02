@@ -11,14 +11,14 @@ Lista para corrigir ao final do desenvolvimento, um por um. Cada defeito tem um 
 - **Média:** comportamento inconsistente ou falha em situação rara, com contorno.
 - **Baixa:** acabamento, desempenho ou processo.
 
-Situação em 02/01/2027: corrigidos o BUG01, o BUG24, o BUG25 e o BUG30; os demais continuam abertos.
+Situação em 02/01/2027: corrigidos o BUG01, o BUG02, o BUG24, o BUG25 e o BUG30; os demais continuam abertos.
 
 ## Resumo
 
 | Código | Prioridade | Módulo | Defeito |
 |---|---|---|---|
 | BUG01 | Alta | Usuários | Dois logins com o mesmo e-mail dão erro 500 (corrigido no S12 P11, commit 6da84db) |
-| BUG02 | Alta | Segurança | O filtro de log não redige os escopos (`BeginScope`) |
+| BUG02 | Alta | Segurança | O filtro de log não redige os escopos (`BeginScope`) (corrigido em 02/01/2027, PB01, #142) |
 | BUG03 | Média | Arquivos | A rotina apaga a foto do armazenamento antes de gravar no banco |
 | BUG04 | Média | Privacidade | Qualquer código na mesma transação pode ligar `maunz.anonimizacao` |
 | BUG05 | Média | Pedidos | Repetir a mudança para "Em produção" não confere a versão |
@@ -51,6 +51,7 @@ Situação em 02/01/2027: corrigidos o BUG01, o BUG24, o BUG25 e o BUG30; os dem
 | BUG32 | Média | Servidor | Servidor deixa trocar o fornecedor de uma conta de compra |
 | BUG31 | Baixa | Processo | `textos.spec` falha no ambiente local depois da suíte inteira |
 | BUG30 | Alta | Pedidos | A alteração aceita não muda os itens nem a ficha (corrigido no S12 P13, commit 3f3ceffrar) |
+| BUG35 | Baixa | Processo | Testes de contas a pagar com data fixa que vai vencer (prazo: 31/01/2027) |
 
 ---
 
@@ -81,6 +82,7 @@ Situação em 02/01/2027: corrigidos o BUG01, o BUG24, o BUG25 e o BUG30; os dem
 - **Impacto:** dado pessoal pode chegar ao log, o que contraria a LGPD e a regra de logs sem dado pessoal. Hoje o código não põe dado pessoal em escopo, mas nada impede.
 - **Correção recomendada:** no `BeginScope`, envolver o estado num objeto que aplique a mesma redação ao formatar (`ToString` e pares chave/valor). Conferir também os escopos do ASP.NET (`RequestPath` com e-mail na consulta).
 - **Teste a acrescentar:** `escopo_com_email_sai_redigido`.
+- **Corrigido em 02/01/2027, PB01 (#142):** o `BeginScope` do filtro passa a envolver o estado em `EscopoRedigido`, que redige o `ToString()` e os valores dos pares chave/valor (as chaves e os valores sem dado pessoal seguem como vieram), só quando algum destino lê o escopo. Testes novos em `LogSemDadoPessoalTestes.cs`: `escopo_com_email_sai_redigido` e `escopo_sem_dado_pessoal_segue_igual`. Suíte: 703 testes, 0 falhas. `IncludeScopes` continua desligado; conferir de novo quando entrar o OpenTelemetry.
 
 ## Média
 
@@ -405,6 +407,18 @@ Situação em 02/01/2027: corrigidos o BUG01, o BUG24, o BUG25 e o BUG30; os dem
 - **Impacto:** só na implantação, antes do cadastro da papelaria; confunde quem instala.
 - **Correção recomendada:** a mesma do BUG27 (fuso padrão `America/Sao_Paulo` ou resposta clara quando a papelaria não existe), num ponto só reaproveitado pelas rotas.
 - **Teste a acrescentar:** as duas rotas sem papelaria cadastrada não devolvem 500.
+
+---
+
+### BUG35 · Testes de contas a pagar com data fixa que vai vencer
+
+- **Onde:** `07-sistema/servidor/Maunz.Api.Testes/PagarTestes.cs:22` (`Vence = new(2027, 1, 31)`).
+- **Achado:** pelo arquiteto, na ficha do PB15 (02/01/2027).
+- **Sintoma:** os testes que tratam essa data como futura passam a falhar a partir de 01/02/2027, sem mudança de código.
+- **Impacto:** CI vermelho em todos os pacotes depois dessa data.
+- **Correção recomendada:** datas relativas a hoje no fuso da papelaria, ou relógio fixo injetado nos testes; conferir outras constantes de data nos testes.
+- **Teste a acrescentar:** a suíte de contas a pagar passa com o relógio adiantado um ano.
+- **Prioridade:** baixa, mas com prazo: corrigir antes de 31/01/2027 (pacote PB25).
 
 ---
 

@@ -1,3 +1,4 @@
+using System.Collections;
 using System.Text.RegularExpressions;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Options;
@@ -39,7 +40,7 @@ public static partial class LogSemDadoPessoal
 
     private sealed class Filtro(ILogger interno) : ILogger
     {
-        public IDisposable? BeginScope<TState>(TState state) where TState : notnull => interno.BeginScope(state);
+        public IDisposable? BeginScope<TState>(TState state) where TState : notnull => interno.BeginScope(new EscopoRedigido(state));
         public bool IsEnabled(LogLevel logLevel) => interno.IsEnabled(logLevel);
 
         public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter)
@@ -52,6 +53,29 @@ public static partial class LogSemDadoPessoal
             // Sem nada a esconder, segue como veio, com os campos estruturados.
             if (limpo == texto && erroLimpo == erro) interno.Log(logLevel, eventId, state, exception, formatter);
             else interno.Log(logLevel, eventId, limpo, erroLimpo is null ? null : new ExcecaoRedigida(erroLimpo), static (t, _) => t);
+        }
+    }
+
+    // Redige só quando o destino lê o escopo: com os escopos desligados não custa nada.
+    private sealed class EscopoRedigido(object estado) : IReadOnlyList<KeyValuePair<string, object?>>
+    {
+        private KeyValuePair<string, object?>[]? _pares;
+        private KeyValuePair<string, object?>[] Pares => _pares ??=
+            estado is IEnumerable<KeyValuePair<string, object?>> pares ? [.. pares.Select(Limpar)] : [];
+
+        public int Count => Pares.Length;
+        public KeyValuePair<string, object?> this[int index] => Pares[index];
+        public IEnumerator<KeyValuePair<string, object?>> GetEnumerator() => Pares.AsEnumerable().GetEnumerator();
+        IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
+        public override string ToString() => Redigir(estado.ToString() ?? "");
+
+        // O que não muda segue com o objeto e o tipo originais.
+        private static KeyValuePair<string, object?> Limpar(KeyValuePair<string, object?> par)
+        {
+            var texto = par.Value?.ToString();
+            if (texto is null) return par;
+            var limpo = Redigir(texto);
+            return limpo == texto ? par : new(par.Key, limpo);
         }
     }
 
