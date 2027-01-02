@@ -17,7 +17,7 @@ const campos: CampoConfig[] = [
   { nome: 'telefone', rotulo: 'Telefone ou WhatsApp', tipo: 'tel', maxLength: 20 },
   { nome: 'email', rotulo: 'E-mail', tipo: 'email', maxLength: 254 },
   { nome: 'prazoEntregaDias', rotulo: 'Prazo de entrega (em dias)', inputMode: 'numeric', validar: (v) => (v === '' || /^\d{1,9}$/.test(v) ? undefined : 'Use um número inteiro de dias, como 7.') },
-  { nome: 'condicaoPagamento', rotulo: 'Condição de pagamento', maxLength: 120, dica: 'Por exemplo: à vista, 30 dias.' },
+  { nome: 'condicaoPagamento', rotulo: 'Condição de pagamento', maxLength: 120, dica: 'Por exemplo: à vista, 30 dias, 30/60 (uma conta por prazo).' },
   { nome: 'observacao', rotulo: 'Observação', tipo: 'area' },
 ]
 

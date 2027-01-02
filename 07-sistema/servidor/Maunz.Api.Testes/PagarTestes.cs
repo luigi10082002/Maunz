@@ -325,6 +325,20 @@ public sealed class PagarTestes(BancoFixture banco) : IAsyncLifetime, IClassFixt
             Assert.Equal((condicao, dia.AddDays(dias)), (condicao, ContaPagar.VencimentoSugerido(condicao, dia)));
     }
 
+    // BUG10
+    [Fact]
+    public void prazos_da_condicao()
+    {
+        var demais = string.Join("/", Enumerable.Range(1, ContaPagar.MaximoDeParcelas + 1));
+        foreach (var (condicao, prazos) in new (string?, int[])[]
+            { ("30/60", [30, 60]), ("Boleto 30/60/90 dias", [30, 60, 90]), ("0/30", [0, 30]), ("28 dias", [28]), ("à vista", [0]), (null, [0]),
+                ("3x no cartão", [0]), ("60/30", [60]), ("30/30", [30]), (demais, [1]), ("30/60 e 90", [30]) })
+        {
+            var obtido = ContaPagar.Prazos(condicao);
+            Assert.True(prazos.SequenceEqual(obtido), $"{condicao ?? "null"}: [{string.Join(", ", obtido)}]");
+        }
+    }
+
     [Fact]
     public async Task migracao_aplica_reverte()
     {

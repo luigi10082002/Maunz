@@ -76,7 +76,7 @@ Um pacote junta defeitos que tocam um mesmo arquivo do sistema, de forma transit
 | PB05 | BUG06, BUG07 | nenhum arquivo: juntos pela mesma regra de estorno (exceção autorizada pelo usuário em 02/01/2027); `CaixaRotas.cs` e `Relatorios/Entrega/ConsumoRotas.cs` | Média (espera decisão) | 2,5 |
 | PB06 | BUG08 | (só ele) `Relatorios/Entrega/VendasRotas.cs` | Média | 1,5 |
 | PB07 | BUG09 | (só ele) `Relatorios/Entrega/PedidosDoPeriodoRotas.cs` | Média | 1,5 |
-| PB08 | BUG10 | (só ele) `Pagar/Aplicacao/ContasDeCompra.cs` | Média | 2 |
+| PB08 | BUG10 | (só ele) `Pagar/Aplicacao/ContasDeCompra.cs` | Média | 2 (**feito** em 02/01/2027; real: cerca de 1,5 h) |
 | PB09 | BUG11, BUG17, BUG20 | `Pagar/Entrega/CaixaRotas.cs` (BUG11 e BUG20), `Estoque/Entrega/MovimentoRotas.cs` (BUG11 e BUG17); também `web/src/api/cliente.ts` e `paginas/Caixa.tsx` | Média | 3,25 |
 | PB10 | BUG12, BUG13 | `07-sistema/copias/restaurar.sh` e `comum.sh` (a cópia em fluxo muda o formato que a restauração lê) | Média | 3,5 |
 | PB11 | BUG14 | `PedidoFluxoRotas.cs` (com o BUG05, se ainda aberto) | Média (espera decisão) | 4 |

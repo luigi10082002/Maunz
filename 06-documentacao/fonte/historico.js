@@ -96,4 +96,5 @@ module.exports = [
   ['1.93', '02/01/2027', 'Correção do BUG02 (PB01): o log redige e-mail, CPF e telefone também nos escopos (RN119).'],
   ['1.94', '02/01/2027', 'Correção do BUG32 e do BUG19 (PB15): conta de compra não troca de fornecedor (RN148, CA255) e filtro vencida documentado como atalho.'],
   ['1.95', '02/01/2027', 'Correção do BUG35 (PB25): testes de contas a pagar com relógio fixo, sem depender do calendário.'],
+  ['1.96', '02/01/2027', 'Correção do BUG10 (PB08): a condição 30/60 gera uma conta por prazo (RN90, CA256, proposto).'],
 ];
