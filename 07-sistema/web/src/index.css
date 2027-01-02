@@ -100,7 +100,7 @@ h3 .selo { margin-left: 0.5rem; }
 .movimentos :is(th, td):last-child { text-align: right; }
 .movimentos .dica { display: block; }
 .relatorio { width: 100%; border-collapse: collapse; margin: 1rem 0; }
-.relatorio th, .relatorio td { padding: 0.5rem 0.25rem; text-align: left; vertical-align: top; border-bottom: 1px solid var(--cor-linha); }
+.relatorio th, .relatorio td { overflow-wrap: anywhere; padding: 0.5rem 0.25rem; text-align: left; vertical-align: top; border-bottom: 1px solid var(--cor-linha); }
 /* Estreito, cada linha vira um bloco com o nome da coluna ao lado do valor. */
 @media (max-width: 899px) {
   .relatorio, .relatorio tbody, .relatorio tr, .relatorio td { display: block; }

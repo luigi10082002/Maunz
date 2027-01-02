@@ -398,7 +398,12 @@ public sealed class SegurancaTestes(BancoFixture banco)
         Assert.Equal(0, (await Listar("tabela=cliente&ate=2000-01-01T00:00:00Z")).Total);
         Assert.Equal(0, (await Listar("tabela=cliente&de=2999-01-01")).Total);
 
-        foreach (var invalido in new[] { "tabela=nada", "registroId=1", "de=ontem", "ate=31/12/2026", "ate=9999-12-31", "de=2026-02-01&ate=2026-01-01" })
+        var autor = daCarla.UsuarioId!.Value;
+        Assert.Equal(2, (await Listar($"tabela=cliente&usuarioId={autor}&acao=criou")).Total);
+        Assert.Equal(0, (await Listar($"tabela=cliente&usuarioId={Guid.NewGuid()}")).Total);
+        Assert.Equal(0, (await Listar("tabela=cliente&acao=excluiu")).Total);
+
+        foreach (var invalido in new[] { "usuarioId=1", "acao=apagou", "tabela=nada", "registroId=1", "de=ontem", "ate=31/12/2026", "ate=9999-12-31", "de=2026-02-01&ate=2026-01-01" })
             Assert.Equal(HttpStatusCode.UnprocessableEntity, (await admin.GetAsync("/api/v1/auditoria?" + invalido)).StatusCode);
     }
 

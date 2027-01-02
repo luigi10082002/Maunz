@@ -35,7 +35,7 @@ public sealed class AdminRotas : IRotas
 
         grupo.MapGet("/auditoria", Auditoria)
             .WithName("ListarAuditoria")
-            .WithSummary("Rastro das mudanças, o mais novo primeiro (tabela, registroId, de e ate opcionais; tamanho até 100).")
+            .WithSummary("Rastro das mudanças, o mais novo primeiro (tabela, registroId, usuarioId, acao, de e ate opcionais; tamanho até 100).")
             .Produces<ListaPaginada<AuditoriaResposta>>()
             .ProducesValidationProblem(StatusCodes.Status422UnprocessableEntity);
     }
@@ -55,7 +55,7 @@ public sealed class AdminRotas : IRotas
 
     // Os filtros chegam como texto para o valor mal escrito virar 422 com o campo, e não 400.
     private static async Task<IResult> Auditoria(MaunzDbContext banco, CancellationToken ct, string? tabela = null, string? registroId = null,
-        string? de = null, string? ate = null, int? pagina = null, int? tamanho = null)
+        string? usuarioId = null, string? acao = null, string? de = null, string? ate = null, int? pagina = null, int? tamanho = null)
     {
         var consulta = banco.Auditorias.AsNoTracking();
         if (Normalizacao.TextoOuNulo(tabela) is { } nome)
@@ -67,6 +67,17 @@ public sealed class AdminRotas : IRotas
         {
             if (!Guid.TryParse(texto, out var id)) return PedidoFluxoRotas.Campo("registroId", "Id inválido.");
             consulta = consulta.Where(a => a.RegistroId == id);
+        }
+        if (Normalizacao.TextoOuNulo(usuarioId) is { } quem)
+        {
+            if (!Guid.TryParse(quem, out var id)) return PedidoFluxoRotas.Campo("usuarioId", "Id inválido.");
+            consulta = consulta.Where(a => a.UsuarioId == id);
+        }
+        if (Normalizacao.TextoOuNulo(acao) is { } feita)
+        {
+            if (Enum.GetValues<AcaoAuditoria>().Where(a => PedidoRotas.Texto(a) == feita).ToList() is not [var qual])
+                return PedidoFluxoRotas.Campo("acao", "A ação é criou, alterou ou excluiu.");
+            consulta = consulta.Where(a => a.Acao == qual);
         }
         // Só a data é o dia da papelaria (RNF11).
         var zona = TimeZoneInfo.FindSystemTimeZoneById(await banco.Papelarias.Select(p => p.Fuso).SingleAsync(ct));

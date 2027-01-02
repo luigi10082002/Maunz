@@ -39,6 +39,10 @@ export const acessos = {
   estoque: ['papeleiro', 'estoque'],
   aparencia: ['papeleiro'],
   configuracoes: ['papeleiro'],
+  // O admin também tem o papel papeleiro no Keycloak; usuários e auditoria são só dele (RN120).
+  titulares: ['papeleiro'],
+  usuarios: ['admin'],
+  auditoria: ['admin'],
 } as const
 
 export type Area = keyof typeof acessos
@@ -65,6 +69,10 @@ const menu: { area: Area; para: string; texto: string }[] = [
   { area: 'modelos', para: '/modelos', texto: 'Modelos' },
   { area: 'aparencia', para: '/aparencia', texto: 'Aparência' },
   { area: 'configuracoes', para: '/configuracoes', texto: 'Configurações' },
+  // "LGPD", para não se confundir com os pedidos de peças.
+  { area: 'titulares', para: '/lgpd', texto: 'LGPD' },
+  { area: 'usuarios', para: '/usuarios', texto: 'Usuários' },
+  { area: 'auditoria', para: '/auditoria', texto: 'Auditoria' },
 ]
 
 // Quem também é papeleiro fica com um "Modelos" só, o do cadastro, e um "Pedidos" só, o da papelaria.

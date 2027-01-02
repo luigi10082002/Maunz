@@ -51,6 +51,10 @@ export type Inventario = components['schemas']['InventarioResposta']
 /** Item do 409 do inventário: vem no Problem Details, fora do OpenAPI. */
 export type SaldoMudado = { insumoId: string; nome: string; saldoVisto: number; saldoAtual: number }
 export type PedidoDeDados = components['schemas']['PedidoDeDadosResposta']
+export type PedidoNaFilaDeDados = components['schemas']['PedidoDeDadosNaFilaResposta']
+export type Anonimizado = components['schemas']['AnonimizacaoResposta']
+export type UsuarioNaLista = components['schemas']['UsuarioNaListaResposta']
+export type RegistroDeAuditoria = components['schemas']['AuditoriaResposta']
 export type Privacidade = components['schemas']['PrivacidadeResposta']
 
 /** Falha da API em Problem Details; `erros` traz as mensagens por campo (422 e 409 de repetido). */

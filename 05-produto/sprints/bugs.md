@@ -46,6 +46,7 @@ Situação em 01/01/2027: corrigidos o BUG01 e o BUG30; os demais continuam aber
 | BUG27 | Baixa | Privacidade | `GET /papelaria/fotos` dá 500 sem papelaria cadastrada |
 | BUG28 | Média | Pedidos | O 3D de um pedido antigo muda quando o cadastro da opção muda |
 | BUG29 | Média | Receber | O cliente aceita termos vazios |
+| BUG33 | Baixa | Web | Data de hoje da tela no fuso do aparelho, não no da papelaria |
 | BUG32 | Média | Servidor | Servidor deixa trocar o fornecedor de uma conta de compra |
 | BUG31 | Baixa | Processo | `textos.spec` falha no ambiente local depois da suíte inteira |
 | BUG30 | Alta | Pedidos | A alteração aceita não muda os itens nem a ficha (corrigido no S12 P13, commit 3f3ceffrar) |
@@ -376,6 +377,19 @@ Situação em 01/01/2027: corrigidos o BUG01 e o BUG30; os demais continuam aber
 - **Impacto:** a conta perde o vínculo com o fornecedor da compra; relatórios de compras por fornecedor e o contas a pagar divergem.
 - **Correção recomendada:** depois de `ConferirReferenciasAsync`, se `conta.CompraId != null && corpo.FornecedorId != conta.FornecedorId`, responder 422 no campo `fornecedorId` ("O fornecedor é o da compra.").
 - **Teste a acrescentar:** em `PagarTestes.cs`, `conta_de_compra_nao_troca_fornecedor` (422) e a mesma edição sem trocar o fornecedor passando.
+
+---
+
+### BUG33 · A data de hoje da tela vem do fuso do aparelho, não do fuso da papelaria
+
+- **Prioridade:** baixa.
+- **Onde:** `07-sistema/web/src/numeros.ts`, função `hoje()` (usa o fuso do navegador); o servidor confere as datas no fuso da papelaria (`Papelaria.cs`, padrão `America/Sao_Paulo`).
+- **Achado:** no PR #137 (S12 P21), quando o CI, com o navegador em UTC, rodou depois das 21h de Brasília: 12 testes de recebimento, pagamento e compra falharam com "data futura". O teste foi corrigido fixando o fuso do navegador no Playwright.
+- **Sintoma:** um aparelho com fuso diferente do da papelaria (viagem, celular mal configurado) sugere como "hoje" um dia que o servidor considera futuro ou passado; o lançamento é recusado ou sai com a data errada.
+- **Causa:** `hoje()` usa `toLocaleDateString` no fuso do aparelho.
+- **Impacto:** raro na papelaria (todos no mesmo fuso), mas confuso quando acontece.
+- **Correção recomendada:** a tela calcular "hoje" no fuso da papelaria (que já vem na configuração pública da papelaria), com `Intl.DateTimeFormat(..., { timeZone })`.
+- **Teste a acrescentar:** Vitest com o relógio às 23h de Brasília e o fuso do aparelho em UTC: `hoje()` devolve o dia de Brasília.
 
 ---
 
