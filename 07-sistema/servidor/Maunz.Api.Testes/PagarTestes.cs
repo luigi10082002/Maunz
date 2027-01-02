@@ -15,8 +15,7 @@ using Npgsql;
 namespace Maunz.Api.Testes;
 
 /// <summary>Contas a pagar e despesas (CA136), pagamento e estorno (CA138) e a migração ContasPagar. As contas das compras ficam em ComprasTestes (CA137).</summary>
-[Collection(BancoColecao.Nome)]
-public sealed class PagarTestes(BancoFixture banco) : IAsyncLifetime
+public sealed class PagarTestes(BancoFixture banco) : IAsyncLifetime, IClassFixture<BancoFixture>
 {
     private const string Contas = "/api/v1/contas-pagar";
     private const string Categorias = "/api/v1/categorias-despesa";

@@ -15,8 +15,7 @@ using Npgsql;
 namespace Maunz.Api.Testes;
 
 /// <summary>Fila de produção (CA131).</summary>
-[Collection(BancoColecao.Nome)]
-public sealed class ProducaoTestes(BancoFixture banco) : IAsyncLifetime
+public sealed class ProducaoTestes(BancoFixture banco) : IAsyncLifetime, IClassFixture<BancoFixture>
 {
     private const string Fila = "/api/v1/producao";
     // 2h UTC do dia 31 ainda é dia 30 em São Paulo.

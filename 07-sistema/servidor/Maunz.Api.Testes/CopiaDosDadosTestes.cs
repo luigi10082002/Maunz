@@ -21,8 +21,7 @@ using static Maunz.Api.Testes.Apoio.CenarioDePedido;
 namespace Maunz.Api.Testes;
 
 /// <summary>Cópia dos dados do titular (S6 P2: CA112, RN76), com PostgreSQL e MinIO reais.</summary>
-[Collection(BancoColecao.Nome)]
-public sealed class CopiaDosDadosTestes(BancoFixture banco, MinioFixture minio) : IAsyncLifetime, IClassFixture<MinioFixture>
+public sealed class CopiaDosDadosTestes(BancoFixture banco, MinioFixture minio) : IAsyncLifetime, IClassFixture<MinioFixture>, IClassFixture<BancoFixture>
 {
     private const string Meus = "/api/v1/eu/dados", Pedidos = "/api/v1/pedidos";
 

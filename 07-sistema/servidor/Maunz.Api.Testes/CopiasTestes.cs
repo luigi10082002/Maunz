@@ -30,9 +30,8 @@ public sealed class ImagemDeCopias : IAsyncLifetime
 }
 
 /// <summary>Cópia de segurança e restauração (S6 P5: CA118), com os scripts, o PostgreSQL e o MinIO reais.</summary>
-[Collection(BancoColecao.Nome)]
 public sealed class CopiasTestes(BancoFixture banco, MinioFixture minio, ImagemDeCopias imagem)
-    : IAsyncLifetime, IClassFixture<MinioFixture>, IClassFixture<ImagemDeCopias>
+    : IAsyncLifetime, IClassFixture<MinioFixture>, IClassFixture<ImagemDeCopias>, IClassFixture<BancoFixture>
 {
     // Um par de buckets por teste: o MinIO é o mesmo para a classe inteira.
     private readonly string _bucket = $"maunz-{Guid.NewGuid():N}", _restaurado = $"volta-{Guid.NewGuid():N}";

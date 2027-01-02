@@ -4,14 +4,14 @@ Lista para corrigir ao final do desenvolvimento, um por um. Cada defeito tem um 
 
 **Como corrigir cada um:** abrir uma *issue* `tipo:bug` com o código no título, escrever primeiro o teste que reproduz o defeito (ele deve falhar), corrigir, rodar a suíte inteira e registrar no `CHANGELOG.md` e numa nova versão do documento.
 
-**Quando (Definido pelo usuário em 01/01/2027):** logo depois do último pacote da sprint de front (S12 P22), um defeito de cada vez: uma *issue*, uma branch, um PR e a validação do QA por defeito, na ordem de prioridade (alta, média, baixa). **Atualizado pelo usuário em 01/01/2027:** ao fim do front, primeiro entregar uma estimativa de tempo das correções; as correções só começam depois que o usuário permitir.
+**Quando (Definido pelo usuário em 01/01/2027):** logo depois do último pacote da sprint de front (S12 P22), um defeito de cada vez: uma *issue*, uma branch, um PR e a validação do QA por defeito, na ordem de prioridade (alta, média, baixa). **Atualizado pelo usuário em 01/01/2027:** ao fim do front, primeiro entregar uma estimativa de tempo das correções; as correções só começam depois que o usuário permitir. **Regras da correção (Definido pelo usuário em 02/01/2027):** (1) modelos dos subagentes: arquiteto no Opus, dev e QA no Sonnet; (2) defeitos que mexem no mesmo arquivo entram juntos, numa issue, numa branch e num PR só (a lista dos grupos fica em `estimativa-bugs.md`). (3) **Fluxo por pacote:** 1. arquiteto (Opus) confirma cada defeito no código e entrega a ficha de correção: como reproduzir (passos ou chamada exata, esperado x atual), causa raiz (arquivo e linha), correção mínima (o que mudar e o que não mexer), testes (nomes e o que provam: um reproduz a falha, outro protege o caso certo), impacto (RN, telas, contrato, dados, risco) e decisão pendente (se houver, o pacote para e a dúvida vai ao usuário ou à papelaria); 2. QA (Sonnet) escreve os testes da ficha e confirma que falham no código atual; 3. dev (Sonnet) corrige seguindo a ficha, com a menor mudança, até os testes passarem; se achar a ficha errada, para e avisa; 4. QA roda a suíte do que foi tocado (servidor, web, navegador) e refaz a reprodução; 5. arquiteto confere se o diff bate com a ficha, marca o defeito como corrigido em `bugs.md`, atualiza o documento (RN/CA se mudarem), versão e CHANGELOG; 6. sessão principal faz commit, PR com `Closes #n`, merge com CI verde e limpeza do Docker, e segue ao próximo pacote. (4) **Dúvidas não param a fila (usuário, 02/01/2027):** se um pacote tiver dúvida ou decisão pendente, anotar em `duvidas.md` e seguir para o próximo pacote, sem esperar; ao final sobram só os pacotes com pendência, que esperam a resposta do usuário ou da papelaria.
 
 **Prioridade**
 - **Alta:** dado errado, dado pessoal exposto ou erro 500 que a pessoa encontra no uso normal.
 - **Média:** comportamento inconsistente ou falha em situação rara, com contorno.
 - **Baixa:** acabamento, desempenho ou processo.
 
-Situação em 01/01/2027: corrigidos o BUG01 e o BUG30; os demais continuam abertos.
+Situação em 02/01/2027: corrigidos o BUG01, o BUG24, o BUG25 e o BUG30; os demais continuam abertos.
 
 ## Resumo
 
@@ -41,11 +41,12 @@ Situação em 01/01/2027: corrigidos o BUG01 e o BUG30; os demais continuam aber
 | BUG22 | Baixa | Privacidade | A foto enviada pela equipe e ainda sem pedido entra na cópia da conta da equipe |
 | BUG23 | Baixa | Pedidos | Pedido sem linha no histórico nunca recebe lembrete |
 | BUG24 | Baixa | Processo | Os tipos gerados da web trazem a rota de teste `/teste/papeleiro` (corrigido) |
-| BUG25 | Baixa | Processo | `painel_volume` depende da máquina, e a suíte leva cerca de 55 min no WSL |
+| BUG25 | Baixa | Processo | `painel_volume` depende da máquina, e a suíte leva cerca de 55 min no WSL (corrigido em 02/01/2027, PB19, #140) |
 | BUG26 | Baixa | Usuários | A API aceita apagar os termos já salvos (só a tela recusa) |
 | BUG27 | Baixa | Privacidade | `GET /papelaria/fotos` dá 500 sem papelaria cadastrada |
 | BUG28 | Média | Pedidos | O 3D de um pedido antigo muda quando o cadastro da opção muda |
 | BUG29 | Média | Receber | O cliente aceita termos vazios |
+| BUG34 | Baixa | Servidor | Auditoria e pedidos dão 500 sem a papelaria cadastrada |
 | BUG33 | Baixa | Web | Data de hoje da tela no fuso do aparelho, não no da papelaria |
 | BUG32 | Média | Servidor | Servidor deixa trocar o fornecedor de uma conta de compra |
 | BUG31 | Baixa | Processo | `textos.spec` falha no ambiente local depois da suíte inteira |
@@ -291,6 +292,7 @@ Situação em 01/01/2027: corrigidos o BUG01 e o BUG30; os demais continuam aber
   - separar os testes de desempenho numa categoria própria, rodada no CI;
   - reaproveitar o contêiner do PostgreSQL entre classes de teste (fixture de coleção), para encurtar a suíte.
 - **Teste a acrescentar:** nenhum novo; ajustar o existente.
+- **Corrigido em 02/01/2027, PB19 (#140):** a causa era a coleção única do xUnit (`BancoColecao`), que punha quase todas as classes em fila. Agora o contêiner é um por execução, cada classe tem o seu `IClassFixture<BancoFixture>` e as classes rodam em paralelo, 4 de cada vez. A suíte caiu de 24 min 8 s para 17 min 56 s (701 testes, 0 falhas, na mesma máquina). O `painel_volume` está na categoria Desempenho, com 3 aquecimentos e 20 amostras: mediana de 215 ms e p95 de 233 a 243 ms, impressos. O CI o roda num passo próprio. Testes novos: `bancos_de_teste_nao_se_misturam` e `bancos_em_paralelo`. **Ressalva:** com o Ryuk desligado, o PostgreSQL dos testes continua ligado ao fim da suíte local; só limpeza, com o comando no README de `07-sistema`.
 
 ### BUG26 · A API aceita apagar os termos já salvos
 
@@ -390,6 +392,19 @@ Situação em 01/01/2027: corrigidos o BUG01 e o BUG30; os demais continuam aber
 - **Impacto:** raro na papelaria (todos no mesmo fuso), mas confuso quando acontece.
 - **Correção recomendada:** a tela calcular "hoje" no fuso da papelaria (que já vem na configuração pública da papelaria), com `Intl.DateTimeFormat(..., { timeZone })`.
 - **Teste a acrescentar:** Vitest com o relógio às 23h de Brasília e o fuso do aparelho em UTC: `hoje()` devolve o dia de Brasília.
+
+---
+
+### BUG34 · Auditoria e pedidos dão erro 500 sem a papelaria cadastrada
+
+- **Prioridade:** baixa.
+- **Onde:** `07-sistema/servidor/Maunz.Api/Modulos/Usuarios/Entrega/AdminRotas.cs:83` e `Modulos/Pedidos/Entrega/PedidoRotas.cs:99` (leitura do fuso com `SingleAsync`).
+- **Achado:** pelo arquiteto, ao agrupar os defeitos por arquivo (02/01/2027). É o mesmo caso do BUG27, em outras rotas.
+- **Sintoma:** numa instalação nova, antes de cadastrar a papelaria, a auditoria com filtro de data e a lista de pedidos com período respondem 500.
+- **Causa:** `SingleAsync` sobre `Papelarias` lança exceção quando não há registro.
+- **Impacto:** só na implantação, antes do cadastro da papelaria; confunde quem instala.
+- **Correção recomendada:** a mesma do BUG27 (fuso padrão `America/Sao_Paulo` ou resposta clara quando a papelaria não existe), num ponto só reaproveitado pelas rotas.
+- **Teste a acrescentar:** as duas rotas sem papelaria cadastrada não devolvem 500.
 
 ---
 

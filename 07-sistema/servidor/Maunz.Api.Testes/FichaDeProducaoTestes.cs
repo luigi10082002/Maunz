@@ -14,8 +14,7 @@ using static Maunz.Api.Testes.Apoio.CenarioDePedido;
 namespace Maunz.Api.Testes;
 
 /// <summary>Ficha de produção em PDF (S9 P4, CA135), lida pelo texto do próprio PDF.</summary>
-[Collection(BancoColecao.Nome)]
-public sealed class FichaDeProducaoTestes(BancoFixture banco, MinioFixture minio) : IAsyncLifetime, IClassFixture<MinioFixture>
+public sealed class FichaDeProducaoTestes(BancoFixture banco, MinioFixture minio) : IAsyncLifetime, IClassFixture<MinioFixture>, IClassFixture<BancoFixture>
 {
     private const string Rota = "/api/v1/pedidos";
     private ApiFactory _api = null!;

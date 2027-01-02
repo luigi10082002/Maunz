@@ -19,8 +19,7 @@ using Xunit.Abstractions;
 namespace Maunz.Api.Testes;
 
 /// <summary>Painel (CA140 e CA141), relatório de vendas (CA142), pedidos, consumo e CSV (CA143).</summary>
-[Collection(BancoColecao.Nome)]
-public sealed class PainelTestes(BancoFixture banco, ITestOutputHelper saida) : IAsyncLifetime
+public sealed class PainelTestes(BancoFixture banco, ITestOutputHelper saida) : IAsyncLifetime, IClassFixture<BancoFixture>
 {
     private const string Pedidos = "/api/v1/pedidos";
     private const string Painel = "/api/v1/painel";
@@ -213,6 +212,7 @@ public sealed class PainelTestes(BancoFixture banco, ITestOutputHelper saida) : 
     public async Task cliente_403() =>
         Assert.Equal(HttpStatusCode.Forbidden, (await Com("cliente").GetAsync(Painel)).StatusCode);
 
+    [Trait("Categoria", "Desempenho")]
     [Fact]
     public async Task painel_volume()
     {
@@ -251,18 +251,23 @@ public sealed class PainelTestes(BancoFixture banco, ITestOutputHelper saida) : 
         var painel = await PainelAsync(); // aquece
         Assert.Equal(5000, painel.Pedidos!.PorSituacao.Sum(s => s.Quantidade));
         Assert.True(painel.AReceber!.Quantidade > 4000);
+        await PainelAsync();
+        await PainelAsync();
 
-        // A mediana de cinco: uma pausa solta da máquina do CI não reprova, e o limite do CA141 fica o mesmo.
         var tempos = new List<long>();
-        for (var i = 0; i < 5; i++)
+        for (var i = 0; i < 20; i++)
         {
             var relogio = Stopwatch.StartNew();
             await PainelAsync();
             tempos.Add(relogio.ElapsedMilliseconds);
         }
         tempos.Sort();
-        saida.WriteLine($"painel com 5000 pedidos: {string.Join(", ", tempos)} ms");
-        Assert.True(tempos[2] <= 500, $"{string.Join(", ", tempos)} ms");
+        var mediana = (tempos[9] + tempos[10]) / 2.0;
+        var p95 = tempos[18];
+        var medida = $"painel com 5000 pedidos: mediana {mediana} ms, p95 {p95} ms; amostras: {string.Join(", ", tempos)} ms";
+        saida.WriteLine(medida);
+        Assert.True(mediana <= 500, medida); // CA141
+        Assert.True(p95 <= 500, medida); // RNF05
     }
 
     private Task<VendasResposta> VendasAsync(string consulta = "de=2027-01-01&ate=2027-01-31") =>

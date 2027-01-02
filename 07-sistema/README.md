@@ -122,7 +122,9 @@ docker compose logs copias
 dotnet test        # na pasta 07-sistema; sobe PostgreSQL, Mailpit e MinIO reais pelo Testcontainers
 ```
 
-Os testes não usam o Keycloak: geram tokens assinados com uma chave só dos testes. Se o Testcontainers falhar ao baixar a imagem do Ryuk com `unauthorized` (credenciais antigas no `~/.docker/config.json`), rode com `TESTCONTAINERS_RYUK_DISABLED=true`.
+Os testes não usam o Keycloak: geram tokens assinados com uma chave só dos testes. Se o Testcontainers falhar ao baixar a imagem do Ryuk com `unauthorized` (credenciais antigas no `~/.docker/config.json`), rode com `TESTCONTAINERS_RYUK_DISABLED=true`. Nesse caso, o PostgreSQL dos testes pode continuar ligado ao fim; remova com `docker ps -q -f label=org.testcontainers | xargs -r docker rm -fv` (com nenhuma suíte rodando).
+
+As classes rodam em paralelo, 4 de cada vez (`xunit.runner.json`). Na rodada local, deixe o desempenho de fora com `--filter "Categoria!=Desempenho"` e meça-o sozinho com `--filter "Categoria=Desempenho"`, como faz o CI.
 
 ## Testes de ponta a ponta do front
 

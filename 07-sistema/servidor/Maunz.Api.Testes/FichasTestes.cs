@@ -10,8 +10,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Maunz.Api.Testes;
 
-[Collection(BancoColecao.Nome)]
-public sealed class FichasTestes(BancoFixture banco) : IAsyncLifetime
+public sealed class FichasTestes(BancoFixture banco) : IAsyncLifetime, IClassFixture<BancoFixture>
 {
     private ApiFactory _api = null!;
     private HttpClient _papeleiro = null!, _estoque = null!, _cliente = null!, _anonimo = null!;

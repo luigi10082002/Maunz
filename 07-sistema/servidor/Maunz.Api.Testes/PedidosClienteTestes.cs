@@ -13,8 +13,7 @@ using static Maunz.Api.Testes.Apoio.CenarioDePedido;
 namespace Maunz.Api.Testes;
 
 /// <summary>Conta do cliente (S4 P6): CA11, CA45 e CA97, e o que o cliente pode em cada rota.</summary>
-[Collection(BancoColecao.Nome)]
-public sealed class PedidosClienteTestes(BancoFixture banco) : IAsyncLifetime
+public sealed class PedidosClienteTestes(BancoFixture banco) : IAsyncLifetime, IClassFixture<BancoFixture>
 {
     private const string Rota = "/api/v1/pedidos";
     private const string Solicitacoes = "/api/v1/solicitacoes";

@@ -11,8 +11,7 @@ using Npgsql;
 
 namespace Maunz.Api.Testes;
 
-[Collection(BancoColecao.Nome)]
-public sealed class ReceberBancoTestes(BancoFixture banco)
+public sealed class ReceberBancoTestes(BancoFixture banco) : IClassFixture<BancoFixture>
 {
     private const string Recusado = "P0001"; // RAISE EXCEPTION dos gatilhos
     private static readonly DateTimeOffset Agora = DateTimeOffset.UtcNow;

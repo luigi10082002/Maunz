@@ -12,8 +12,7 @@ using Microsoft.EntityFrameworkCore;
 namespace Maunz.Api.Testes;
 
 /// <summary>Registro do recebimento e aceite dos termos (S5 P2): CA33, CA36, CA38, CA104, CA105, CA106 e parte do CA44.</summary>
-[Collection(BancoColecao.Nome)]
-public sealed partial class ReceberRecebimentoTestes(BancoFixture banco) : IAsyncLifetime
+public sealed partial class ReceberRecebimentoTestes(BancoFixture banco) : IAsyncLifetime, IClassFixture<BancoFixture>
 {
     private const string Rota = "/api/v1/pedidos";
     private const int Prazo = 10;
