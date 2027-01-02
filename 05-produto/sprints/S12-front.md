@@ -252,6 +252,8 @@ Complemento de servidor (proposto): `PATCH /api/v1/pedidos/{id}/entrega-prevista
 
 - CA250: Dado um cliente, quando o papeleiro vai anonimizar, então a tela explica o que se perde e o que fica e exige confirmar o nome. Testes: `anonimizar_exige_confirmacao`, `auditoria_filtra`, `usuarios_so_admin`.
 
+**Feito (01/01/2027, versão 1.91).** `/lgpd`, `/usuarios` e `/auditoria`, e cópia e anonimização no cadastro do cliente (RN75); no servidor, filtros `usuarioId` e `acao` na auditoria, sem migração. Decisões propostas: na fila, cópia e anonimização só na exclusão pendente; o nome digitado confere sem diferenciar maiúsculas nem espaços nas pontas; link do Keycloak a partir de `VITE_KEYCLOAK_URL`; sem `Idempotency-Key`; anonimizar só com o papel papeleiro. Dívida: repetir pela tela a remoção da conta pendente no Keycloak. **Com o P22, o front terminou.**
+
 ## 6. Testes e acessibilidade
 
 - **Componentes (Vitest e Testing Library):** `web/src/**/*.test.tsx`; API simulada com os tipos de `esquema.d.ts`. Cobrem componentes, formatação, validação, estados de erro e `aplicarTema`.

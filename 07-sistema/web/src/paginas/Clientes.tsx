@@ -1,6 +1,8 @@
-import type { Cliente } from '../api/cliente'
+import { useNavigate } from 'react-router'
+import { chamar, type Cliente } from '../api/cliente'
 import type { CampoConfig } from '../componentes/Campo'
 import { FormularioCadastro } from '../componentes/FormularioCadastro'
+import { DadosDoTitular } from '../componentes/DadosDoTitular'
 import { ListaCadastro, type Coluna } from '../componentes/ListaCadastro'
 
 const colunas: Coluna<Cliente>[] = [
@@ -32,6 +34,7 @@ export function ListaClientes() {
 }
 
 export function FormularioCliente() {
+  const navegar = useNavigate()
   return (
     <FormularioCadastro<Cliente>
       recurso="/api/v1/clientes"
@@ -42,6 +45,19 @@ export function FormularioCliente() {
       vazio={{ nome: '', telefone: '', email: '', cpf: '', observacao: '' }}
       deResposta={(c) => ({ nome: c.nome, telefone: c.telefone ?? '', email: c.email ?? '', cpf: c.cpf ?? '', observacao: c.observacao ?? '' })}
       paraCorpo={(v) => v}
+      // Sem conta, a papelaria gera a cópia e anonimiza a pedido do cliente (RN75).
+      extra={({ registro, versao }) => (
+        <section className="secao" aria-labelledby="titulo-lgpd">
+          <h2 id="titulo-lgpd">Dados do titular (LGPD)</h2>
+          <DadosDoTitular
+            clienteId={registro.id}
+            nome={registro.nome}
+            versao={versao}
+            reler={(t) => chamar<Cliente>(t, 'GET', `/api/v1/clientes/${registro.id}`).then((c) => ({ nome: c.nome, versao: Number(c.versao) }))}
+            aoMudar={() => navegar('/clientes', { state: { aviso: 'Dados do cliente anonimizados.' } })}
+          />
+        </section>
+      )}
     />
   )
 }

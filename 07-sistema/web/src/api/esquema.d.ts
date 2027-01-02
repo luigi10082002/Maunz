@@ -436,7 +436,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Rastro das mudanças, o mais novo primeiro (tabela, registroId, de e ate opcionais; tamanho até 100). */
+        /** Rastro das mudanças, o mais novo primeiro (tabela, registroId, usuarioId, acao, de e ate opcionais; tamanho até 100). */
         get: operations["ListarAuditoria"];
         put?: never;
         post?: never;
@@ -4707,6 +4707,8 @@ export interface operations {
             query?: {
                 tabela?: string;
                 registroId?: string;
+                usuarioId?: string;
+                acao?: string;
                 de?: string;
                 ate?: string;
                 pagina?: number | string;

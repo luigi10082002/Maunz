@@ -52,6 +52,10 @@ const Aparencia = lazy(() => import('./paginas/Aparencia').then((m) => ({ defaul
 
 const Configuracoes = lazy(() => import('./paginas/Configuracoes').then((m) => ({ default: m.Configuracoes })))
 
+const PedidosDeDados = lazy(() => import('./paginas/PedidosDeDados').then((m) => ({ default: m.PedidosDeDados })))
+const Usuarios = lazy(() => import('./paginas/Usuarios').then((m) => ({ default: m.Usuarios })))
+const Auditoria = lazy(() => import('./paginas/Auditoria').then((m) => ({ default: m.Auditoria })))
+
 const abertas: RouteObject[] = [
   { path: 'catalogo', element: <Catalogo /> },
   { path: 'catalogo/:id', element: <Montagem /> },
@@ -108,6 +112,9 @@ export const rotas: RouteObject[] = [
       protegida('estoque', 'estoque/:id', <ExtratoDoInsumo />),
       protegida('aparencia', 'aparencia', <Aparencia />),
       protegida('configuracoes', 'configuracoes', <Configuracoes />),
+      protegida('titulares', 'lgpd', <PedidosDeDados />),
+      protegida('usuarios', 'usuarios', <Usuarios />),
+      protegida('auditoria', 'auditoria', <Auditoria />),
       { path: '*', element: <p>Esta página não existe. <Link to="/">Ir para o início</Link></p> },
     ],
   },

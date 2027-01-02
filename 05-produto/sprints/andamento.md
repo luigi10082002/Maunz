@@ -15,6 +15,7 @@ Desde 31/12/2026 a etiqueta e o fechamento do milestone saem junto com o último
 
 ## Para a sprint de front
 
+- S12 P22: com a conta de login "pendente", falta na `/lgpd` o botão "Conferir a conta de login" (RN115; `POST /clientes/{id}/anonimizacao` com `confirmacao: true`); a anonimização apaga o login do cliente.dev no Keycloak da cópia, então o roteiro da fila precisa de cliente novo; limite de 5 pedidos de dados por hora em memória estoura em testes repetidos; teclado das telas novas não testado; Vitest instável sob carga (3 testes passam sozinhos). BUG33 registrado (fuso do aparelho).
 - S12 P21: o mês de teste não tinha venda, então totais e CSV de vendas foram conferidos só com zero (falta teste com dados); teclado e o corte exato de 900 px não testados; `textos.spec` falhou de novo no computador e passou ao repetir (BUG31).
 - S12 P20: banco de teste vazio, então o total de cada lista só foi conferido pelo e2e `painel_leva_a_lista`; não há usuário admin no realm de dev; axe do painel não rodou a 1280 px; ligar as vendas do financeiro ao relatório fica para o P21. Dois testes Vitest (`envio_preco_mudou`, `aceite_409`) falharam só com o .NET rodando junto (carga).
 - S12 P19: fluxo previsto testado só vazio (sem cobranças e contas); teclado não rodado; no 409 não se confirmou a recarga dos dados; na cópia de QA falharam também `aparencia` (tema na entrada) e os dois testes de foto, que falham igual no HEAD e passam no CI (ambiente local: tema e MinIO da cópia).
@@ -134,5 +135,5 @@ A lista completa e detalhada dos defeitos, com códigos BUG01 em diante, fica em
 | S12 | P18b | #132 | Pronto (PR #134) | 4313b00 |
 | S12 | P19 | #111 | Pronto (PR #135) | 14e3ea7 |
 | S12 | P20 | #112 | Pronto (PR #136) | 5e780b4 |
-| S12 | P21 | #113 | Em revisão (PR) | |
-| S12 | P22 | #114 | A fazer | |
+| S12 | P21 | #113 | Pronto (PR #137) | cabc2a2 + eaed057 |
+| S12 | P22 | #114 | Em revisão (PR) | |

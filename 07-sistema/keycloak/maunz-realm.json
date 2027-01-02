@@ -119,6 +119,16 @@
       ]
     },
     {
+      "username": "admin.dev",
+      "enabled": true,
+      "emailVerified": true,
+      "firstName": "Admin",
+      "lastName": "Dev",
+      "email": "admin.dev@maunz.local",
+      "credentials": [{ "type": "password", "value": "dev123", "temporary": false }],
+      "realmRoles": ["admin", "papeleiro"]
+    },
+    {
       "username": "financeiro.dev",
       "enabled": true,
       "emailVerified": true,
