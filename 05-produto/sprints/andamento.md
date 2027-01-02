@@ -6,6 +6,7 @@ Desde 30/12/2026 (ordem do usuário): as sprints seguem sem parar, com commit, p
 Desde 31/12/2026 a etiqueta e o fechamento do milestone saem junto com o último pacote (CI verde e QA de acordo); a revisão com o usuário fica anotada aqui e vem depois.
 
 - **S11 · Painel e relatórios:** servidor pronto em 31/12/2026 (P1 a P3, documento 1.64 a 1.66); etiqueta `marco-2026-12-31-s11` e milestone fechado. Falta a revisão com o usuário. Próximo: marco Front (milestone 10).
+- **S12 · Front (tema da papelaria):** pronta em 02/01/2027 (P1 a P22 e P18b, PRs #115 a #138, documento 1.67 a 1.91); etiqueta `marco-2027-01-02` e milestone 10 fechado. As capturas do documento são do protótipo, que não mudou, então não foram refeitas. Falta a revisão com o usuário. Próximo: correção dos defeitos, só depois da permissão do usuário (estimativa em `estimativa-bugs.md`).
 - **S10 · Contas a pagar e caixa:** servidor pronto em 31/12/2026 (P1 a P3, documento 1.61 a 1.63); etiqueta `marco-2026-12-31-s10` e milestone fechado; P4 (taxa do cartão) no Backlog até a questão 29. Falta a revisão com o usuário.
 - **S9 · Produção:** servidor pronto em 31/12/2026 (P1 a P4, documento 1.57 a 1.60); etiqueta `marco-2026-12-31-s9` e milestone fechado. Falta a revisão com o usuário.
 - **S8 · Estoque:** servidor pronto em 31/12/2026 (P1 a P3, documento 1.54 a 1.56); etiqueta `marco-2026-12-31-s8` e milestone fechado. Falta a revisão com o usuário.
@@ -136,4 +137,4 @@ A lista completa e detalhada dos defeitos, com códigos BUG01 em diante, fica em
 | S12 | P19 | #111 | Pronto (PR #135) | 14e3ea7 |
 | S12 | P20 | #112 | Pronto (PR #136) | 5e780b4 |
 | S12 | P21 | #113 | Pronto (PR #137) | cabc2a2 + eaed057 |
-| S12 | P22 | #114 | Em revisão (PR) | |
+| S12 | P22 | #114 | Pronto (PR #138) | 43faf90 |
