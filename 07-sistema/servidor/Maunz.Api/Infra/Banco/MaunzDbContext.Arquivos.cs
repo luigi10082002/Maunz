@@ -21,6 +21,7 @@ public sealed partial class MaunzDbContext
             {
                 t.HasCheckConstraint("ck_arquivo_tamanho_bytes", "tamanho_bytes > 0");
                 t.HasCheckConstraint("ck_arquivo_tentativas_exclusao", "tentativas_exclusao >= 0");
+                t.HasCheckConstraint("ck_arquivo_objeto_apagado", "objeto_apagado_em IS NULL OR excluido_em IS NOT NULL");
             });
             Id(e);
             CriadoEm(e);
@@ -34,10 +35,12 @@ public sealed partial class MaunzDbContext
             e.Property(x => x.LarguraPx).HasColumnName("largura_px");
             e.Property(x => x.AlturaPx).HasColumnName("altura_px");
             e.Property(x => x.ExcluidoEm).HasColumnName("excluido_em");
+            e.Property(x => x.ObjetoApagadoEm).HasColumnName("objeto_apagado_em");
             e.HasIndex(x => x.UsuarioId).HasDatabaseName("arquivo_usuario");
             e.Property(x => x.TentativasExclusao).HasColumnName("tentativas_exclusao").HasDefaultValue((short)0);
             e.Property(x => x.ErroExclusao).HasColumnName("erro_exclusao");
             e.HasIndex(x => x.CriadoEm).HasDatabaseName("arquivo_a_excluir").HasFilter("excluido_em IS NULL");
+            e.HasIndex(x => x.Id).HasDatabaseName("arquivo_objeto_pendente").HasFilter("excluido_em IS NOT NULL AND objeto_apagado_em IS NULL");
         });
 
         m.Entity<ItemArquivo>(e =>

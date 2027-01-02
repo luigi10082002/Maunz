@@ -166,3 +166,5 @@ Cada pacote de alterações entra aqui, do mais novo para o mais antigo, com a s
 - Documento 1.97: correção do BUG28.
 - PB03 (#151), BUG04: migração `FuncaoDaAnonimizacao` com o papel `maunz_anonimizacao` (sem login) e a função `anonimizar_textos_protegidos` (`SECURITY DEFINER`, só para cliente já anonimizado); os quatro gatilhos liberam a limpeza só para esse papel, sem a variável `maunz.anonimizacao`. Proposto, dúvida 30 da planilha: a API ainda conecta como superusuário.
 - Documento 1.98: correção do BUG04 e confirmações do usuário de 02/01/2027 (EF Core sem Dapper, QuestPDF Community, ADR S12-1, tema, RF63, questão 37, Pix, contrato de vencida, fotos de crianças e cópia às 3 h) passadas a Definido.
+- PB02 (#155), BUG03: migração `20270102200000_ObjetoApagado` com `arquivo.objeto_apagado_em` (CHECK e índice parcial das pendentes; fotos já apagadas nascem confirmadas). `ExclusaoDeFotos` registra a exclusão e a auditoria no banco, depois apaga as duas chaves e confirma; falha do armazenamento grava `erro_exclusao` e repete na rodada seguinte. As pendentes saem mesmo sem prazo e com a simulação ligada (RN114).
+- Documento 1.99: correção do BUG03.

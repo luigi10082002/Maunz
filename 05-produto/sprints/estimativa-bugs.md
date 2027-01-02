@@ -74,7 +74,7 @@ Um pacote junta defeitos que tocam um mesmo arquivo do sistema, de forma transit
 | Pacote | Defeitos | Arquivos em comum | Prioridade do pacote | Horas |
 |---|---|---|---|---|
 | PB01 | BUG02 | (só ele) `Infra/Seguranca/LogSemDadoPessoal.cs` | Alta | 1,5 (**feito** em 02/01/2027; real: cerca de 2 h) |
-| PB02 | BUG03 | (só ele) `Arquivos/Aplicacao/ExclusaoDeFotos.cs`, `Arquivos/Dominio/Arquivo.cs`, migração nova | Média | 2 |
+| PB02 | BUG03 | (só ele) `Arquivos/Aplicacao/ExclusaoDeFotos.cs`, `Arquivos/Dominio/Arquivo.cs`, migração nova | Média | 2 (**feito** em 02/01/2027; real: cerca de 2,5 h, com o ajuste) |
 | PB03 | BUG04 | (só ele) `Privacidade/Aplicacao/Anonimizacao.cs`, migração nova | Média | 3 (**feito** em 02/01/2027; real: cerca de 2,5 h) |
 | PB04 | BUG05 | (só ele) `Pedidos/Entrega/PedidoFluxoRotas.cs`; o BUG14 sai até a decisão | Média | 1,5 |
 | PB05 | BUG06, BUG07 | nenhum arquivo: juntos pela mesma regra de estorno (exceção autorizada pelo usuário em 02/01/2027); `CaixaRotas.cs` e `Relatorios/Entrega/ConsumoRotas.cs`. Divide `CaixaRotas.cs` com o PB09: não se juntam porque passariam de 4 defeitos; o PB05 vai logo depois do PB09 | Média | 2,75 |
