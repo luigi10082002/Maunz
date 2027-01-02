@@ -83,7 +83,7 @@ Um pacote junta defeitos que tocam um mesmo arquivo do sistema, de forma transit
 | PB12 | BUG15 | (só ele) teste do extrato em `Estoque/Entrega/EstoqueRotas.cs`, que já usa o fuso padrão | Baixa | 1,25 |
 | PB13 | BUG16 | (só ele) `Usuarios/Entrega/AdminRotas.cs` ou `Infra/Entrega/Respostas.cs` (ver riscos) | Baixa | 1,25 |
 | PB14 | BUG18 | (só ele) `Compras/Entrega/CompraRotas.cs` e a tela de necessidades | Baixa (espera decisão) | 1,5 |
-| PB15 | BUG19, BUG32 | `Pagar/Entrega/ContaPagarRotas.cs` | Média | 1,75 |
+| PB15 | BUG19, BUG32 | `Pagar/Entrega/ContaPagarRotas.cs` | Média | 1,75 (**feito** em 02/01/2027; real: cerca de 1,5 h) |
 | PB16 | BUG21 | (só ele) `Migracoes/20261231053200_Anonimizacao.cs` (o Down) | Baixa | 1,5 |
 | PB17 | BUG22 | (só ele) `Privacidade/Aplicacao/CopiaDosDados.cs` | Baixa | 1,5 |
 | PB18 | BUG23 | (só ele) `Receber/Aplicacao/LembreteDeSinal.cs` | Baixa | 1,5 |

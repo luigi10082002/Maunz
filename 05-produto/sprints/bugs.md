@@ -11,7 +11,7 @@ Lista para corrigir ao final do desenvolvimento, um por um. Cada defeito tem um 
 - **Média:** comportamento inconsistente ou falha em situação rara, com contorno.
 - **Baixa:** acabamento, desempenho ou processo.
 
-Situação em 02/01/2027: corrigidos o BUG01, o BUG02, o BUG24, o BUG25 e o BUG30; os demais continuam abertos.
+Situação em 02/01/2027: corrigidos o BUG01, o BUG02, o BUG19, o BUG24, o BUG25, o BUG30 e o BUG32; os demais continuam abertos.
 
 ## Resumo
 
@@ -35,7 +35,7 @@ Situação em 02/01/2027: corrigidos o BUG01, o BUG02, o BUG24, o BUG25 e o BUG3
 | BUG16 | Baixa | Usuários | A paginação de `/usuarios` ajusta valores fora da faixa em silêncio |
 | BUG17 | Baixa | Estoque | O erro 503 está declarado na rota de movimento, mas nunca acontece |
 | BUG18 | Baixa | Compras | `/compras/necessidades` mostra o estoque mínimo sem `incluirMinimo` |
-| BUG19 | Baixa | Contas a pagar | "Vencida" não é um valor de `situacao` |
+| BUG19 | Baixa | Contas a pagar | "Vencida" não é um valor de `situacao` (corrigido em 02/01/2027, PB15, #143) |
 | BUG20 | Baixa | Caixa | O lançamento estornado some da API e o motivo fica só no banco |
 | BUG21 | Baixa | Privacidade | O Down da migração Anonimização deixa o CHECK como NOT VALID |
 | BUG22 | Baixa | Privacidade | A foto enviada pela equipe e ainda sem pedido entra na cópia da conta da equipe |
@@ -48,7 +48,7 @@ Situação em 02/01/2027: corrigidos o BUG01, o BUG02, o BUG24, o BUG25 e o BUG3
 | BUG29 | Média | Receber | O cliente aceita termos vazios |
 | BUG34 | Baixa | Servidor | Auditoria e pedidos dão 500 sem a papelaria cadastrada |
 | BUG33 | Baixa | Web | Data de hoje da tela no fuso do aparelho, não no da papelaria |
-| BUG32 | Média | Servidor | Servidor deixa trocar o fornecedor de uma conta de compra |
+| BUG32 | Média | Servidor | Servidor deixa trocar o fornecedor de uma conta de compra (corrigido em 02/01/2027, PB15, #143) |
 | BUG31 | Baixa | Processo | `textos.spec` falha no ambiente local depois da suíte inteira |
 | BUG30 | Alta | Pedidos | A alteração aceita não muda os itens nem a ficha (corrigido no S12 P13, commit 3f3ceffrar) |
 | BUG35 | Baixa | Processo | Testes de contas a pagar com data fixa que vai vencer (prazo: 31/01/2027) |
@@ -237,6 +237,7 @@ Situação em 02/01/2027: corrigidos o BUG01, o BUG02, o BUG24, o BUG25 e o BUG3
 - **Sintoma:** a resposta traz `situacao` aberta, parcial, paga ou cancelada, mais um campo `vencida: true`. Mas o filtro aceita `?situacao=vencida`, e o plano da sprint lista "vencida" como situação.
 - **Correção recomendada:** escolher um contrato só. Proposta: manter `vencida` como campo à parte (uma conta pode estar parcial e vencida) e documentar que o filtro `vencida` é um atalho.
 - **Teste a acrescentar:** `filtro_vencida_traz_aberta_e_parcial_vencidas`.
+- **Situação:** corrigido em 02/01/2027, no PB15 (#143), pela recomendação do arquiteto (**Proposto**), porque a dúvida 26 da planilha segue sem resposta: `vencida` continua campo à parte, e `?situacao=vencida` ficou documentado no OpenAPI como atalho para aberta ou parcial vencida. Só mudaram textos; testes `openapi_contas_pagar_explica_vencida` e `filtro_vencida_traz_aberta_e_parcial_vencidas`. Se a resposta da dúvida mudar o contrato, a ficha `fichas/PB15.md` lista o que muda.
 
 ### BUG20 · O lançamento estornado some da API e o motivo fica só no banco
 
@@ -381,6 +382,7 @@ Situação em 02/01/2027: corrigidos o BUG01, o BUG02, o BUG24, o BUG25 e o BUG3
 - **Impacto:** a conta perde o vínculo com o fornecedor da compra; relatórios de compras por fornecedor e o contas a pagar divergem.
 - **Correção recomendada:** depois de `ConferirReferenciasAsync`, se `conta.CompraId != null && corpo.FornecedorId != conta.FornecedorId`, responder 422 no campo `fornecedorId` ("O fornecedor é o da compra.").
 - **Teste a acrescentar:** em `PagarTestes.cs`, `conta_de_compra_nao_troca_fornecedor` (422) e a mesma edição sem trocar o fornecedor passando.
+- **Situação:** corrigido em 02/01/2027, no PB15 (#143): `Editar` responde 422 em `fornecedorId` quando a conta de compra recebe outro fornecedor ou nenhum (RN148, CA255). Testes em `ComprasContaAPagarTestes.cs`: `conta_de_compra_nao_troca_fornecedor` e `conta_de_compra_edita_mantendo_fornecedor`.
 
 ---
 
