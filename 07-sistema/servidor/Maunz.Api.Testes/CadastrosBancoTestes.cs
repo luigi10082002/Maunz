@@ -10,8 +10,7 @@ using System.Runtime.CompilerServices;
 namespace Maunz.Api.Testes;
 
 /// <summary>Restrições das tabelas de cadastros (módulo 2), conferidas no PostgreSQL real.</summary>
-[Collection(BancoColecao.Nome)]
-public sealed class CadastrosBancoTestes(BancoFixture banco)
+public sealed class CadastrosBancoTestes(BancoFixture banco) : IClassFixture<BancoFixture>
 {
     private const string ViolaCheck = PostgresErrorCodes.CheckViolation;
     private const string ViolaUnico = PostgresErrorCodes.UniqueViolation;

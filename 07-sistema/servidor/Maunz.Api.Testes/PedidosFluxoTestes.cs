@@ -15,8 +15,7 @@ using Npgsql;
 namespace Maunz.Api.Testes;
 
 /// <summary>Configurações, resumo, envio, devolução e aceite (S4 P4): CA10, CA33, CA39, CA40 e CA90 a CA93.</summary>
-[Collection(BancoColecao.Nome)]
-public sealed class PedidosFluxoTestes(BancoFixture banco) : IAsyncLifetime
+public sealed class PedidosFluxoTestes(BancoFixture banco) : IAsyncLifetime, IClassFixture<BancoFixture>
 {
     private const string Rota = "/api/v1/pedidos";
     private const string Papelaria = "/api/v1/papelaria";

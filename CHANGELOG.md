@@ -152,3 +152,5 @@ Cada pacote de alterações entra aqui, do mais novo para o mais antigo, com a s
 - Documento 1.90: Sprint 12, P21.
 - S12 P22 (#114): na web, usuários e auditoria (admin), fila de pedidos de dados e cópia e anonimização no cadastro do cliente; filtros `usuarioId` e `acao` em `GET /api/v1/auditoria`; `admin.dev` no realm de desenvolvimento. Front concluído.
 - Documento 1.91: Sprint 12, P22.
+- PB19 (#140), BUG25: suíte .NET com um PostgreSQL por execução e classes em paralelo (4), de 24 min 8 s para 17 min 56 s no local; `painel_volume` na categoria Desempenho, com 20 amostras, mediana e p95 impressos, num passo próprio do CI.
+- Documento 1.92: correção do BUG25.

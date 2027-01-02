@@ -15,8 +15,7 @@ using Npgsql;
 namespace Maunz.Api.Testes;
 
 /// <summary>Restrições das tabelas do pedido (S4 P1), conferidas no PostgreSQL real.</summary>
-[Collection(BancoColecao.Nome)]
-public sealed class PedidosBancoTestes(BancoFixture banco)
+public sealed class PedidosBancoTestes(BancoFixture banco) : IClassFixture<BancoFixture>
 {
     private const string ViolaCheck = PostgresErrorCodes.CheckViolation;
     private const string ViolaUnico = PostgresErrorCodes.UniqueViolation;

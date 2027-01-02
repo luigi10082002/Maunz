@@ -12,8 +12,7 @@ using Microsoft.EntityFrameworkCore;
 namespace Maunz.Api.Testes;
 
 /// <summary>Rotas do pedido lançado pelo papeleiro (S4 P2).</summary>
-[Collection(BancoColecao.Nome)]
-public sealed class PedidosApiTestes(BancoFixture banco) : IAsyncLifetime
+public sealed class PedidosApiTestes(BancoFixture banco) : IAsyncLifetime, IClassFixture<BancoFixture>
 {
     private const string Rota = "/api/v1/pedidos";
     private static readonly DateTimeOffset Agora = new(2026, 12, 25, 12, 0, 0, TimeSpan.Zero);

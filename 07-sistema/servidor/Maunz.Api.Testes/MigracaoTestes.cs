@@ -5,8 +5,7 @@ using Npgsql;
 
 namespace Maunz.Api.Testes;
 
-[Collection(BancoColecao.Nome)]
-public sealed class MigracaoTestes(BancoFixture banco)
+public sealed class MigracaoTestes(BancoFixture banco) : IClassFixture<BancoFixture>
 {
     private async Task<MaunzDbContext> ContextoMigradoAsync()
     {

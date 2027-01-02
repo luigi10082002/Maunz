@@ -12,8 +12,7 @@ using Microsoft.EntityFrameworkCore;
 namespace Maunz.Api.Testes;
 
 /// <summary>Caixa e fluxo de caixa (CA139).</summary>
-[Collection(BancoColecao.Nome)]
-public sealed class CaixaTestes(BancoFixture banco) : IAsyncLifetime
+public sealed class CaixaTestes(BancoFixture banco) : IAsyncLifetime, IClassFixture<BancoFixture>
 {
     private const string Pedidos = "/api/v1/pedidos";
     private const string Caixa = "/api/v1/caixa";

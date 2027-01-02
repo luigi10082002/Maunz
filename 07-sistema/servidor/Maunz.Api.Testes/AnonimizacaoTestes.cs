@@ -24,8 +24,7 @@ using static Maunz.Api.Testes.Apoio.CenarioDePedido;
 namespace Maunz.Api.Testes;
 
 /// <summary>Exclusão e anonimização (S6 P3: CA113 a CA115, RN65, RN74), com PostgreSQL e MinIO reais e o Keycloak falso.</summary>
-[Collection(BancoColecao.Nome)]
-public sealed class AnonimizacaoTestes(BancoFixture banco, MinioFixture minio) : IAsyncLifetime, IClassFixture<MinioFixture>
+public sealed class AnonimizacaoTestes(BancoFixture banco, MinioFixture minio) : IAsyncLifetime, IClassFixture<MinioFixture>, IClassFixture<BancoFixture>
 {
     private const string Meus = "/api/v1/eu/dados", Pedidos = "/api/v1/pedidos", Fila = "/api/v1/pedidos-de-dados";
     private const string Texto = "segredo-da-ana";

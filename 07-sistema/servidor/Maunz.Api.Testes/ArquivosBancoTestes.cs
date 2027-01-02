@@ -8,8 +8,7 @@ using Npgsql;
 namespace Maunz.Api.Testes;
 
 /// <summary>Restrições e reversão das tabelas de arquivos (S4 P7, CA50).</summary>
-[Collection(BancoColecao.Nome)]
-public sealed class ArquivosBancoTestes(BancoFixture banco)
+public sealed class ArquivosBancoTestes(BancoFixture banco) : IClassFixture<BancoFixture>
 {
     private async Task<MaunzDbContext> ContextoAsync()
     {

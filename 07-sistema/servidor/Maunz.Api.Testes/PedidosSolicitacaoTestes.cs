@@ -15,8 +15,7 @@ using Npgsql;
 namespace Maunz.Api.Testes;
 
 /// <summary>Solicitações, cancelamento e comentários (S4 P5): CA94, CA95 e CA96.</summary>
-[Collection(BancoColecao.Nome)]
-public sealed class PedidosSolicitacaoTestes(BancoFixture banco) : IAsyncLifetime
+public sealed class PedidosSolicitacaoTestes(BancoFixture banco) : IAsyncLifetime, IClassFixture<BancoFixture>
 {
     private const string Rota = "/api/v1/pedidos";
     private static readonly DateTimeOffset Agora = new(2026, 12, 25, 12, 0, 0, TimeSpan.Zero);

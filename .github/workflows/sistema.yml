@@ -19,7 +19,9 @@ jobs:
           dotnet-version: '10.0.x'
       - run: dotnet build --nologo -c Release
       # Os testes sobem um PostgreSQL real pelo Testcontainers (o Docker já vem no runner).
-      - run: dotnet test --nologo -c Release --no-build
+      - run: dotnet test --nologo -c Release --no-build --filter "Categoria!=Desempenho"
+      # O desempenho é medido sozinho, sem disputa com a suíte.
+      - run: dotnet test --nologo -c Release --no-build --filter "Categoria=Desempenho" --logger "console;verbosity=detailed"
 
   web:
     runs-on: ubuntu-latest

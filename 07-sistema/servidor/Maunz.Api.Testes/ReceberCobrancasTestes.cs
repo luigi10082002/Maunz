@@ -13,8 +13,7 @@ using Microsoft.Extensions.DependencyInjection;
 namespace Maunz.Api.Testes;
 
 /// <summary>Cobranças em aberto, texto dos termos e lembrete do sinal (S5 P5): CA109, CA44 e CA47.</summary>
-[Collection(BancoColecao.Nome)]
-public sealed class ReceberCobrancasTestes(BancoFixture banco) : IAsyncLifetime
+public sealed class ReceberCobrancasTestes(BancoFixture banco) : IAsyncLifetime, IClassFixture<BancoFixture>
 {
     private const string Rota = "/api/v1/pedidos";
     private const string Lista = "/api/v1/cobrancas";

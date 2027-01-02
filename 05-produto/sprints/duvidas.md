@@ -1,5 +1,8 @@
 # Dúvidas anotadas
 
+
+**Respostas (usuário, 02/01/2027):** as dúvidas abertas foram passadas para a planilha Google "Maunz ERP - Duvidas" (aba Dúvidas), com uma coluna de resposta. Antes de cada pacote, conferir ali se há resposta nova.
+
 Dúvidas que surgiram durante as sprints e que o arquiteto não tinha recomendação para resolver. O trabalho seguiu sem elas; cada uma espera a decisão do usuário ou da papelaria.
 
 | Data | Sprint e pacote | Dúvida | O que foi feito enquanto isso |

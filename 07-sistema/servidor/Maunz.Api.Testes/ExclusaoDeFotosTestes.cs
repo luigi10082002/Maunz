@@ -23,8 +23,7 @@ using static Maunz.Api.Testes.Apoio.CenarioDePedido;
 namespace Maunz.Api.Testes;
 
 /// <summary>Rotina de exclusão das fotos (S6 P1: CA12, CA110, CA111), com PostgreSQL e MinIO reais.</summary>
-[Collection(BancoColecao.Nome)]
-public sealed class ExclusaoDeFotosTestes(BancoFixture banco, MinioFixture minio) : IAsyncLifetime, IClassFixture<MinioFixture>
+public sealed class ExclusaoDeFotosTestes(BancoFixture banco, MinioFixture minio) : IAsyncLifetime, IClassFixture<MinioFixture>, IClassFixture<BancoFixture>
 {
     private const string Rota = "/api/v1/pedidos", Arquivos = "/api/v1/arquivos";
 

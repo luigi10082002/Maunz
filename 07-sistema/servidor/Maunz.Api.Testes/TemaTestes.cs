@@ -9,8 +9,7 @@ using NetVips;
 namespace Maunz.Api.Testes;
 
 /// <summary>Tema configurável (S12 P3: CA228 e CA229), com PostgreSQL e MinIO reais e um tema inventado.</summary>
-[Collection(BancoColecao.Nome)]
-public sealed class TemaTestes(BancoFixture banco, MinioFixture minio) : IClassFixture<MinioFixture>, IAsyncLifetime
+public sealed class TemaTestes(BancoFixture banco, MinioFixture minio) : IClassFixture<MinioFixture>, IAsyncLifetime, IClassFixture<BancoFixture>
 {
     private const string Tema = """
         {"versao_formato":1,"cores":{"marca":"#2E7D5B","tinta":"#101820"},"situacoes_do_pedido":{"pronto":{"fundo":"#E0F2E9","texto":"#14532D"}},

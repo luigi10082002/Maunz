@@ -14,8 +14,7 @@ using static Maunz.Api.Testes.Apoio.CenarioDePedido;
 namespace Maunz.Api.Testes;
 
 /// <summary>Fotos do cliente (S4 P7, CA99 e CA100), com PostgreSQL e MinIO reais. Só imagens geradas aqui.</summary>
-[Collection(BancoColecao.Nome)]
-public sealed class ArquivosTestes(BancoFixture banco, MinioFixture minio) : IAsyncLifetime, IClassFixture<MinioFixture>
+public sealed class ArquivosTestes(BancoFixture banco, MinioFixture minio) : IAsyncLifetime, IClassFixture<MinioFixture>, IClassFixture<BancoFixture>
 {
     private const string Rota = "/api/v1/pedidos", Arquivos = "/api/v1/arquivos";
     private const int Validade = 3;

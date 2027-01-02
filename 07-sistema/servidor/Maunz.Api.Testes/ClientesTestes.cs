@@ -9,8 +9,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Maunz.Api.Testes;
 
-[Collection(BancoColecao.Nome)]
-public sealed class ClientesTestes(BancoFixture banco) : IAsyncLifetime
+public sealed class ClientesTestes(BancoFixture banco) : IAsyncLifetime, IClassFixture<BancoFixture>
 {
     private const string Rota = "/api/v1/clientes";
     private ApiFactory _api = null!;

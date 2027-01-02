@@ -21,8 +21,7 @@ using static Maunz.Api.Testes.Apoio.CenarioDePedido;
 namespace Maunz.Api.Testes;
 
 /// <summary>Revisão de segurança e auditoria (S6 P4: CA11, CA116, CA117).</summary>
-[Collection(BancoColecao.Nome)]
-public sealed class SegurancaTestes(BancoFixture banco)
+public sealed class SegurancaTestes(BancoFixture banco) : IClassFixture<BancoFixture>
 {
     private static HttpClient Pessoa(ApiFactory api, params string[] papeis) =>
         api.ClienteCom(GeradorDeToken.Gerar(Guid.NewGuid(), "Pessoa", $"{Guid.NewGuid():N}@exemplo.com", papeis));

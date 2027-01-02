@@ -11,8 +11,7 @@ using static Maunz.Api.Testes.Apoio.CenarioDePedido;
 namespace Maunz.Api.Testes;
 
 /// <summary>Textos da capa guardados no pedido (S9 P1).</summary>
-[Collection(BancoColecao.Nome)]
-public sealed class TextosDaCapaTestes(BancoFixture banco) : IAsyncLifetime
+public sealed class TextosDaCapaTestes(BancoFixture banco) : IAsyncLifetime, IClassFixture<BancoFixture>
 {
     private const string Rota = "/api/v1/pedidos";
     private ApiFactory _api = null!;

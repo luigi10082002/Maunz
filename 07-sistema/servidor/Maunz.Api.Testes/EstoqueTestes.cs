@@ -14,8 +14,7 @@ using Npgsql;
 namespace Maunz.Api.Testes;
 
 /// <summary>Saldo, extrato e estoque baixo (CA125, CA126), saídas e estorno (CA127, CA128) e a migração do estoque.</summary>
-[Collection(BancoColecao.Nome)]
-public sealed partial class EstoqueTestes(BancoFixture banco) : IAsyncLifetime
+public sealed partial class EstoqueTestes(BancoFixture banco) : IAsyncLifetime, IClassFixture<BancoFixture>
 {
     private const string Estoque = "/api/v1/estoque";
     private static readonly DateTimeOffset Dia = new(2026, 12, 20, 12, 0, 0, TimeSpan.Zero);

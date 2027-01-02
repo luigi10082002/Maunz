@@ -52,8 +52,7 @@ public sealed class SmtpFalso : IAsyncLifetime
 }
 
 /// <summary>Avisos por e-mail (S4 P6): CA98.</summary>
-[Collection(BancoColecao.Nome)]
-public sealed class AvisosTestes(BancoFixture banco, SmtpFalso smtp) : IClassFixture<SmtpFalso>, IAsyncLifetime
+public sealed class AvisosTestes(BancoFixture banco, SmtpFalso smtp) : IClassFixture<SmtpFalso>, IAsyncLifetime, IClassFixture<BancoFixture>
 {
     private const int PortaFechada = 1;
     private readonly Relogio _relogio = new();
