@@ -387,7 +387,7 @@ CREATE TABLE item_consumo (
 CREATE FUNCTION item_de_versao_aceita_nao_muda() RETURNS trigger LANGUAGE plpgsql AS $$
 DECLARE linhas jsonb[] := '{}'; linha jsonb;
 BEGIN
-  IF TG_OP = 'UPDATE' AND TG_TABLE_NAME = 'item_versao' AND current_setting('maunz.anonimizacao', true) = 'on' THEN
+  IF TG_OP = 'UPDATE' AND TG_TABLE_NAME = 'item_versao' AND current_user = 'maunz_anonimizacao' THEN
     IF to_jsonb(NEW) - 'personalizacao' = to_jsonb(OLD) - 'personalizacao' THEN RETURN NEW; END IF;
   END IF;
   IF TG_OP <> 'INSERT' THEN linhas := linhas || to_jsonb(OLD); END IF;
@@ -455,7 +455,7 @@ CREATE TABLE historico_status (
   criado_em timestamptz NOT NULL DEFAULT now()
 );
 CREATE INDEX historico_pedido ON historico_status (pedido_id, criado_em);
-CREATE FUNCTION historico_somente_insercao() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN IF TG_OP = 'UPDATE' AND current_setting('maunz.anonimizacao', true) = 'on' THEN IF NEW.observacao IS NULL AND to_jsonb(NEW) - 'observacao' = to_jsonb(OLD) - 'observacao' THEN RETURN NEW; END IF; END IF; IF TG_OP = 'DELETE' AND OLD.de IS NULL AND OLD.para = 'rascunho' AND NOT EXISTS (SELECT 1 FROM pedido WHERE id = OLD.pedido_id) THEN RETURN OLD; END IF; RAISE EXCEPTION 'A tabela % só aceita inclusão.', TG_TABLE_NAME; END $$;
+CREATE FUNCTION historico_somente_insercao() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN IF TG_OP = 'UPDATE' AND current_user = 'maunz_anonimizacao' THEN IF NEW.observacao IS NULL AND to_jsonb(NEW) - 'observacao' = to_jsonb(OLD) - 'observacao' THEN RETURN NEW; END IF; END IF; IF TG_OP = 'DELETE' AND OLD.de IS NULL AND OLD.para = 'rascunho' AND NOT EXISTS (SELECT 1 FROM pedido WHERE id = OLD.pedido_id) THEN RETURN OLD; END IF; RAISE EXCEPTION 'A tabela % só aceita inclusão.', TG_TABLE_NAME; END $$;
 CREATE TRIGGER historico_imutavel BEFORE UPDATE OR DELETE ON historico_status FOR EACH ROW EXECUTE FUNCTION historico_somente_insercao();
 CREATE TRIGGER historico_sem_truncate BEFORE TRUNCATE ON historico_status FOR EACH STATEMENT EXECUTE FUNCTION somente_insercao();
 
@@ -519,7 +519,7 @@ CREATE TABLE recebimento (
 );
 CREATE INDEX recebimento_conta ON recebimento (conta_id);
 CREATE INDEX recebimento_data ON recebimento (recebido_em);
-CREATE FUNCTION recebimento_so_estorno() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN IF TG_OP = 'UPDATE' AND current_setting('maunz.anonimizacao', true) = 'on' THEN IF NEW.motivo_estorno = 'Removido.' AND OLD.motivo_estorno IS NOT NULL AND to_jsonb(NEW) - 'motivo_estorno' = to_jsonb(OLD) - 'motivo_estorno' THEN RETURN NEW; END IF; END IF; IF TG_OP = 'UPDATE' THEN IF OLD.estornado_em IS NULL AND NEW.estornado_em IS NOT NULL AND to_jsonb(NEW) - '{estornado_em,estornado_por,motivo_estorno}'::text[] = to_jsonb(OLD) - '{estornado_em,estornado_por,motivo_estorno}'::text[] THEN RETURN NEW; END IF; END IF; RAISE EXCEPTION 'O recebimento não muda nem se apaga: só se estorna, uma vez.'; END $$;
+CREATE FUNCTION recebimento_so_estorno() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN IF TG_OP = 'UPDATE' AND current_user = 'maunz_anonimizacao' THEN IF NEW.motivo_estorno = 'Removido.' AND OLD.motivo_estorno IS NOT NULL AND to_jsonb(NEW) - 'motivo_estorno' = to_jsonb(OLD) - 'motivo_estorno' THEN RETURN NEW; END IF; END IF; IF TG_OP = 'UPDATE' THEN IF OLD.estornado_em IS NULL AND NEW.estornado_em IS NOT NULL AND to_jsonb(NEW) - '{estornado_em,estornado_por,motivo_estorno}'::text[] = to_jsonb(OLD) - '{estornado_em,estornado_por,motivo_estorno}'::text[] THEN RETURN NEW; END IF; END IF; RAISE EXCEPTION 'O recebimento não muda nem se apaga: só se estorna, uma vez.'; END $$;
 CREATE TRIGGER recebimento_imutavel BEFORE UPDATE OR DELETE ON recebimento FOR EACH ROW EXECUTE FUNCTION recebimento_so_estorno();
 CREATE TRIGGER recebimento_sem_truncate BEFORE TRUNCATE ON recebimento FOR EACH STATEMENT EXECUTE FUNCTION somente_insercao();
 
@@ -538,9 +538,31 @@ CREATE TABLE devolucao (
   CHECK (causa = 'desistencia_depois_compra' OR custo_retido = 0)
 );
 CREATE INDEX devolucao_pedido ON devolucao (pedido_id);
-CREATE FUNCTION devolucao_somente_insercao() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN IF TG_OP = 'UPDATE' AND current_setting('maunz.anonimizacao', true) = 'on' THEN IF NEW.motivo = 'Removido.' AND to_jsonb(NEW) - 'motivo' = to_jsonb(OLD) - 'motivo' THEN RETURN NEW; END IF; END IF; RAISE EXCEPTION 'A tabela % só aceita inclusão.', TG_TABLE_NAME; END $$;
+CREATE FUNCTION devolucao_somente_insercao() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN IF TG_OP = 'UPDATE' AND current_user = 'maunz_anonimizacao' THEN IF NEW.motivo = 'Removido.' AND to_jsonb(NEW) - 'motivo' = to_jsonb(OLD) - 'motivo' THEN RETURN NEW; END IF; END IF; RAISE EXCEPTION 'A tabela % só aceita inclusão.', TG_TABLE_NAME; END $$;
 CREATE TRIGGER devolucao_imutavel BEFORE UPDATE OR DELETE ON devolucao FOR EACH ROW EXECUTE FUNCTION devolucao_somente_insercao();
 CREATE TRIGGER devolucao_sem_truncate BEFORE TRUNCATE ON devolucao FOR EACH STATEMENT EXECUTE FUNCTION somente_insercao();
+DO $$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'maunz_anonimizacao') THEN CREATE ROLE maunz_anonimizacao NOLOGIN; END IF; EXCEPTION WHEN duplicate_object OR unique_violation THEN NULL; END $$;
+GRANT USAGE ON SCHEMA public TO maunz_anonimizacao;
+GRANT SELECT, UPDATE ON item_versao, historico_status, recebimento, devolucao TO maunz_anonimizacao;
+GRANT SELECT ON pedido, pedido_versao, conta_receber, cliente TO maunz_anonimizacao;
+CREATE FUNCTION anonimizar_textos_protegidos(p_cliente uuid) RETURNS void
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = public, pg_temp AS $$
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM cliente WHERE id = p_cliente AND anonimizado_em IS NOT NULL) THEN
+    RAISE EXCEPTION 'Só se limpam os textos de um cliente anonimizado.';
+  END IF;
+  UPDATE item_versao SET personalizacao = jsonb_strip_nulls(jsonb_build_object('versao_formato', personalizacao->'versao_formato'))
+  WHERE versao_id IN (SELECT v.id FROM pedido_versao v JOIN pedido p ON p.id = v.pedido_id WHERE p.cliente_id = p_cliente);
+  UPDATE historico_status SET observacao = NULL
+  WHERE observacao IS NOT NULL AND pedido_id IN (SELECT id FROM pedido WHERE cliente_id = p_cliente);
+  UPDATE recebimento SET motivo_estorno = 'Removido.'
+  WHERE motivo_estorno IS NOT NULL
+    AND conta_id IN (SELECT c.id FROM conta_receber c JOIN pedido p ON p.id = c.pedido_id WHERE p.cliente_id = p_cliente);
+  UPDATE devolucao SET motivo = 'Removido.' WHERE pedido_id IN (SELECT id FROM pedido WHERE cliente_id = p_cliente);
+END $$;
+ALTER FUNCTION anonimizar_textos_protegidos(uuid) OWNER TO maunz_anonimizacao;
+REVOKE EXECUTE ON FUNCTION anonimizar_textos_protegidos(uuid) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION anonimizar_textos_protegidos(uuid) TO CURRENT_USER;
 
 -- Compras
 

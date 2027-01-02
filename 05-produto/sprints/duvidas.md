@@ -33,3 +33,4 @@ Dúvidas que surgiram durante as sprints e que o arquiteto não tinha recomenda�
 | 02/01/2027 | Respostas da planilha | Celular da equipe: o modelo rápido para um novo cliente só é mostrado na hora ou é salvo e enviado ao cliente para ele continuar o pedido? | Sem pacote até a resposta. |
 | 02/01/2027 | Respostas da planilha | Cópias: o backup do servidor de hospedagem fica em outra máquina ou região? Por quantos dias? | Com a sessão principal (hospedagem). |
 | 02/01/2027 | Respostas da planilha | Dúvidas 27 a 30 da planilha: sem resposta. | Seguem Proposto. |
+| 02/01/2027 | PB03 (BUG04) | A API conecta ao banco como superusuário e dono das tabelas: pode assumir o papel da anonimização ou desligar gatilhos. Separar um papel da API, sem superusuário, do papel das migrações? (dúvida 30 da planilha) | Proposto: separar os papéis em pacote próprio. O PB03 fechou só o caminho acidental. |

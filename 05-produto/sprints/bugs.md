@@ -11,7 +11,7 @@ Lista para corrigir ao final do desenvolvimento, um por um. Cada defeito tem um 
 - **Média:** comportamento inconsistente ou falha em situação rara, com contorno.
 - **Baixa:** acabamento, desempenho ou processo.
 
-Situação em 02/01/2027: corrigidos o BUG01, o BUG02, o BUG10, o BUG19, o BUG24, o BUG25, o BUG28, o BUG30, o BUG32 e o BUG35; os demais continuam abertos.
+Situação em 02/01/2027: corrigidos o BUG01, o BUG02, o BUG04, o BUG10, o BUG19, o BUG24, o BUG25, o BUG28, o BUG30, o BUG32 e o BUG35; os demais continuam abertos.
 
 ## Resumo
 
@@ -103,6 +103,7 @@ Situação em 02/01/2027: corrigidos o BUG01, o BUG02, o BUG10, o BUG19, o BUG24
 - **Impacto:** baixo hoje, porque só a anonimização liga a variável. Mas a proteção depende de disciplina, não do banco.
 - **Correção recomendada:** mover a anonimização para uma função `SECURITY DEFINER` no banco, dona de um papel próprio, e fazer o gatilho aceitar a alteração só quando ela vem dessa função (`current_user`, ou um papel dedicado). A API passa a chamar a função em vez de ligar a variável.
 - **Teste a acrescentar:** `ligar_variavel_fora_da_funcao_nao_libera`.
+- **Situação:** corrigido em 02/01/2027, no PB03 (#151): a migração `FuncaoDaAnonimizacao` cria o papel `maunz_anonimizacao` (sem login) e a função `anonimizar_textos_protegidos`, `SECURITY DEFINER`, dona desse papel, que só limpa os textos de cliente já anonimizado. Os quatro gatilhos liberam a limpeza só com `current_user = 'maunz_anonimizacao'`; a variável saiu (RN74, CA258). Testes `ligar_variavel_fora_da_funcao_nao_libera`, `funcao_recusa_cliente_nao_anonimizado` e dois casos no `testa-banco.mjs`. Fica **Proposto**, na dúvida 30 da planilha: a API conecta como superusuário e dono das tabelas, e um superusuário ainda pode assumir o papel ou desligar gatilhos; fechar esse caminho exige um papel da API sem superusuário, separado do das migrações. Ficha em `fichas/PB03.md`.
 
 ### BUG05 · Repetir a mudança para "Em produção" não confere a versão
 
@@ -238,7 +239,7 @@ Situação em 02/01/2027: corrigidos o BUG01, o BUG02, o BUG10, o BUG19, o BUG24
 - **Sintoma:** a resposta traz `situacao` aberta, parcial, paga ou cancelada, mais um campo `vencida: true`. Mas o filtro aceita `?situacao=vencida`, e o plano da sprint lista "vencida" como situação.
 - **Correção recomendada:** escolher um contrato só. Proposta: manter `vencida` como campo à parte (uma conta pode estar parcial e vencida) e documentar que o filtro `vencida` é um atalho.
 - **Teste a acrescentar:** `filtro_vencida_traz_aberta_e_parcial_vencidas`.
-- **Situação:** corrigido em 02/01/2027, no PB15 (#143), pela recomendação do arquiteto (**Proposto**), porque a dúvida 26 da planilha segue sem resposta: `vencida` continua campo à parte, e `?situacao=vencida` ficou documentado no OpenAPI como atalho para aberta ou parcial vencida. Só mudaram textos; testes `openapi_contas_pagar_explica_vencida` e `filtro_vencida_traz_aberta_e_parcial_vencidas`. Se a resposta da dúvida mudar o contrato, a ficha `fichas/PB15.md` lista o que muda.
+- **Situação:** corrigido em 02/01/2027, no PB15 (#143), pela recomendação do arquiteto (**Proposto**), porque a dúvida 26 da planilha segue sem resposta: `vencida` continua campo à parte, e `?situacao=vencida` ficou documentado no OpenAPI como atalho para aberta ou parcial vencida. Só mudaram textos; testes `openapi_contas_pagar_explica_vencida` e `filtro_vencida_traz_aberta_e_parcial_vencidas`. Se a resposta da dúvida mudar o contrato, a ficha `fichas/PB15.md` lista o que muda. **Confirmado pelo usuário em 02/01/2027** (Definido): o contrato fica como está.
 
 ### BUG20 · O lançamento estornado some da API e o motivo fica só no banco
 

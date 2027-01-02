@@ -202,8 +202,12 @@ const limpezas = [
   ['motivo da devolução', `update devolucao set motivo='Removido.'`],
 ];
 for (const [nome, sql] of limpezas) await falha(nome + ' fora da anonimização', sql);
-const anon = (sql) => `set maunz.anonimizacao='on'; ${sql}; set maunz.anonimizacao='off'`;
-for (const [nome, sql] of limpezas) await ok(nome + ' na anonimização', anon(sql));
+// BUG04: a variável não libera mais nada; só a função, e só para cliente já anonimizado.
+for (const [nome, sql] of limpezas) await falha(nome + ' com a variável ligada fora da função', `set maunz.anonimizacao='on'; ${sql}; set maunz.anonimizacao='off'`);
+await db.exec(`update cliente set anonimizado_em=now() where id=(select cliente_id from pedido where numero=1)`);
+try { await ok('limpeza pela função, cliente anonimizado', `select anonimizar_textos_protegidos(cliente_id) from pedido where numero=1`); }
+catch (e) { console.log('FALHOU (deveria aceitar): limpeza pela função:', e.message); process.exitCode = 1; }
+const anon = (sql) => `set role maunz_anonimizacao; ${sql}; reset role`;
 await falha('quantidade do item, mesmo anonimizando', anon(`update item_versao set quantidade=9`));
 await falha('valor recebido, mesmo anonimizando', anon(`update recebimento set valor=1 where motivo_estorno is not null`));
 await falha('valor devolvido, mesmo anonimizando', anon(`update devolucao set valor=1`));
